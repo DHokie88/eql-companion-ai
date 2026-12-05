@@ -1,16 +1,23 @@
 import { app, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import Store from 'electron-store'
-import { DEFAULT_ORACLE_CONNECTION, ORACLE_IPC, oracleConnection, oracleQuestion, oracleSourceUrl, type CommunityQuery, type OracleConnection, type OracleStatus } from '../../shared/oracle'
+import { DEFAULT_ORACLE_CONNECTION, ORACLE_IPC, migrateOracleConnection, oracleConnection, oracleQuestion, oracleSourceUrl, type CommunityQuery, type OracleConnection, type OracleStatus } from '../../shared/oracle'
 import { closeOracleWorker, communityFeed, searchReferences } from '../oracle/client'
 import { completionText, requestLocalModel } from '../oracle/provider'
 import { groundedAnswer, oracleMessages, sourcesAnswer } from '../oracle/prompt'
 import { registerOracleRefresh } from '../oracle/refresh'
 
-let connectionStore: Store<{ connection: OracleConnection }> | undefined
-function settings(): Store<{ connection: OracleConnection }> {
+let connectionStore: Store<{ connection: OracleConnection; qwen4MigrationDone?: boolean }> | undefined
+function settings(): Store<{ connection: OracleConnection; qwen4MigrationDone?: boolean }> {
   return connectionStore ??= new Store({ name: 'oracle-connection', defaults: { connection: DEFAULT_ORACLE_CONNECTION } })
 }
-function connection(): OracleConnection { return oracleConnection(settings().get('connection')) }
+function connection(): OracleConnection {
+  const stored = oracleConnection(settings().get('connection'))
+  if (settings().get('qwen4MigrationDone')) return stored
+  const current = migrateOracleConnection(stored)
+  if (current.model !== stored.model) settings().set('connection', current)
+  settings().set('qwen4MigrationDone', true)
+  return current
+}
 const active = new Map<number, { id: string; abort: AbortController }>()
 function mainFrame(event: IpcMainInvokeEvent): void {
   if (event.senderFrame !== event.sender.mainFrame) throw new Error('Assistant requests must come from the main window')
@@ -74,6 +81,7 @@ export function registerOracleIpc(): void {
     mainFrame(event)
     const c = oracleConnection(input)
     settings().set('connection', c)
+    settings().set('qwen4MigrationDone', true)
     return { connection: c, message: 'Global assistant connection saved.' }
   })
   ipcMain.handle(ORACLE_IPC.test, event => { mainFrame(event); return testConnection() })

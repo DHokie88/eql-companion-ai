@@ -21,6 +21,9 @@ export const UPSTREAM_BASE = {
 } as const
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
+  { version: '0.32.2', date: '2026-12-04', entries: [
+    { kind: 'fixed', text: 'Ask EQ Oracle now connects to your local Qwen4 model and preserves your saved computer address.' }
+  ] },
   {
     version: '0.32.1',
     date: '2026-11-25',

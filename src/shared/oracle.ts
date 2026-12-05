@@ -37,7 +37,13 @@ export interface OracleConnection {
   address: string
   model: string
 }
-export const DEFAULT_ORACLE_CONNECTION: OracleConnection = { host: 'aw', address: '', model: 'qwen38' }
+export const DEFAULT_ORACLE_CONNECTION: OracleConnection = { host: 'aw', address: '', model: 'qwen4' }
+
+/** Upgrade the former built-in local model while preserving custom SSH settings. */
+export function migrateOracleConnection(input: unknown): OracleConnection {
+  const current = oracleConnection(input)
+  return current.model === 'qwen38' ? { ...current, model: 'qwen4' } : current
+}
 export interface OracleStatus {
   connection: OracleConnection
   message: string

@@ -7,7 +7,8 @@ const remoteProgram = `import sys,json,urllib.request
 p=json.load(sys.stdin)
 path='/v1/models' if p.get('probe') else '/v1/chat/completions'
 body=None if p.get('probe') else json.dumps(p['body']).encode('utf-8')
-r=urllib.request.Request('http://127.0.0.1:8001'+path,data=body,headers={'Content-Type':'application/json'})
+port=8001 if p.get('backend')=='qwen38' else 8002
+r=urllib.request.Request('http://127.0.0.1:'+str(port)+path,data=body,headers={'Content-Type':'application/json'})
 with urllib.request.urlopen(r,timeout=55) as response:
  sys.stdout.write(response.read(2000000).decode('utf-8'))
 `
@@ -42,7 +43,7 @@ export function requestLocalModel(connection: OracleConnection, payload: unknown
     child.on('close', code => finish(code === 0 ? undefined : new Error(connectionError(diagnostics))))
     signal?.addEventListener('abort', abort, { once: true })
     if (signal?.aborted) { abort(); return }
-    child.stdin.end(JSON.stringify(payload))
+    child.stdin.end(JSON.stringify({ ...(payload as Record<string, unknown>), backend: connection.model === 'qwen38' ? 'qwen38' : 'qwen4' }))
   })
 }
 function connectionError(diagnostics: string): string {

@@ -1,5 +1,8 @@
 # AGENTS.md — EQ Oracle
 
+The retired EQL Spell Book parity and feature requests are tracked in
+`docs/spell-book-feature-gaps.md`; consult it when working on spell or assistant features.
+
 ## Completion and Git synchronization
 
 - Use `eqo` as the mainline branch. Give each feature its own named branch and
