@@ -6,10 +6,10 @@ connection. The global assistant searches items, spells, quests, mobs, classes,
 Discord and a small application help entry. Each question is independent.
 
 Open **Ask EQ Oracle → Global assistant connection** to save and test the computer
-alias, optional address override and model name. The default is `aw` / `qwen38`.
+alias, optional address override and model name. The default is `aw` / `qwen4`. Existing `qwen38` settings migrate to `qwen4` on launch, preserving the SSH alias and address override. Other custom model names are preserved.
 The connection uses existing SSH authentication and strict known-host checks. It
 sends bounded reference excerpts and the question to the model on aw’s loopback
-port 8001. No cloud AI key is needed. Connection settings stay in this install’s
+port 8002. A manually selected `qwen38` uses port 8001 after a coordinated rollback. No cloud AI key is needed. Connection settings stay in this install’s
 `oracle-connection.json`, outside the repository. Andrew’s VPN may require the
 verified LAN address override; no VPN or SSH configuration is changed by EQO.
 
