@@ -33,7 +33,7 @@ function rawInteger(record: ClientSpellRecord, index: number): number | null {
   return Number.isSafeInteger(value) ? value : null
 }
 
-/** Read the captured timer_id, not the recast duration. Layouts 174 and 190
+/** Read the captured timer_id, not the recast duration. Layouts 174, 190, and 191
  * insert one column at index 74, which shifts timer_id and the discipline flag.
  * Source rows remain unchanged, including snapshots imported by parser v1.
  */

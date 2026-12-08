@@ -26,7 +26,7 @@ export interface ClientSpellRecord {
   id: number
   name: string
   rank: string | null
-  layout: 173 | 174 | 190
+  layout: 173 | 174 | 190 | 191
   rawFields: string[]
   fields: Record<string, string | number | boolean | null>
   classes: ClientSpellClass[]

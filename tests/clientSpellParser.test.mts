@@ -4,7 +4,7 @@ import { parseClientSpellBundle } from '../src/shared/clientSpellParser'
 import { spellDifferences } from '../src/main/spellLibrary/differences'
 import { spellBundle, spellFields } from './fixtures/spell-library/synthetic'
 
-for (const layout of [173, 174, 190] as const) {
+for (const layout of [173, 174, 190, 191] as const) {
   test(`full ${layout}-column map joins strings, messages, effects and unmodified fields`, () => {
     const fields = spellFields(101, 'Test Beacon Rk. II', layout)
     fields[60] = 'opaque future value'
@@ -158,6 +158,27 @@ test('layout 190 reuses the 174 scalar shift and does not reinterpret shared col
   assert.equal(diffs[0].kind, 'format')
 })
 
+test('191-column rows keep old spell meaning and track their added raw column', () => {
+  const old = spellFields(101, 'Test Beacon', 190)
+  const current = spellFields(101, 'Test Beacon', 191)
+  current[189] = '7'
+  const [before] = parseClientSpellBundle(spellBundle([old.join('^')]))
+  const [after] = parseClientSpellBundle(spellBundle([current.join('^')]))
+  assert.deepEqual(spellDifferences(before, after).map((diff) => diff.field), ['layout'])
+  assert.equal(after.rawFields[189], '7')
+  assert.equal(after.effects[0].base, -40)
+  current[189] = '8'
+  const [changed] = parseClientSpellBundle(spellBundle([current.join('^')]))
+  assert.deepEqual(spellDifferences(after, changed).map((diff) => diff.field), ['rawFields[189] (191-layout column)'])
+  current.push('future field')
+  const [trailed] = parseClientSpellBundle(spellBundle([current.join('^')]))
+  assert.equal(trailed.layout, 191)
+  assert.equal(trailed.effects[0].base, -40)
+  current.pop()
+  current[190] = '1|79|invalid|0|100|0'
+  assert.throws(() => parseClientSpellBundle(spellBundle([current.join('^')])), /invalid number/)
+})
+
 test('a validated trailing column is kept and a short or unrecognized row fails', () => {
   const trailed = spellFields(101, 'Test Beacon', 190)
   trailed.push('optional-tail')
@@ -172,7 +193,7 @@ test('a validated trailing column is kept and a short or unrecognized row fails'
   const missing = spellFields(102, 'Test Beacon', 190)
   missing.pop()
   assert.equal(missing.length, 189)
-  assert.throws(() => parseClientSpellBundle(spellBundle([missing.join('^')])), /spells_us.txt row 1: unsupported row layout \(189 fields\).*173-, 174-, or 190-field/)
+  assert.throws(() => parseClientSpellBundle(spellBundle([missing.join('^')])), /spells_us.txt row 1: unsupported row layout \(189 fields\).*173-, 174-, 190-, or 191-field/)
   const malformed = spellFields(103, 'Test Beacon', 190)
   malformed[189] = '1|79|bad|0|100|0'
   assert.throws(() => parseClientSpellBundle(spellBundle([spellFields().join('^'), malformed.join('^')])), /invalid number/)
@@ -190,9 +211,9 @@ test('a validated trailing column is kept and a short or unrecognized row fails'
 })
 
 test('exact layouts accept a blank effect pack and trailing columns still need a validated pack', () => {
-  for (const layout of [173, 174, 190] as const) {
+  for (const layout of [173, 174, 190, 191] as const) {
     const fields = spellFields(101, 'Test Beacon', layout)
-    const slot = layout === 190 ? 189 : layout === 174 ? 173 : 172
+    const slot = layout === 191 ? 190 : layout === 190 ? 189 : layout === 174 ? 173 : 172
     fields[slot] = ''
     const [record] = parseClientSpellBundle(spellBundle([fields.join('^')]))
     assert.equal(record.layout, layout)

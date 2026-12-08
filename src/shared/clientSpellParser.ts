@@ -93,17 +93,17 @@ const SPELL_ID_LIMIT = new Set([232, 339, 340, 360, 374, 383, 481])
 const MESSAGE_KEYS = ['you_cast', 'other_casts', 'on_you', 'on_other', 'fades']
 const LATE_FIELDS: Record<string, number> = { resistMod: 78, recourse: 81, descriptionId: 85, categoryId: 86, subcategoryId: 87, aeMaxTargets: 143, displayNameId: 165 }
 const EARLY_FIELDS: Record<string, number> = { range: 4, aeRange: 5, castMs: 8, recoveryMs: 9, recastMs: 10, durationFormula: 11, durationCap: 12, aoeDurationMs: 13, mana: 14, beneficialCode: 28, resist: 29, target: 30, skill: 32 }
-/** Known widths. 174 and 190 both insert one column at 74. 190 also inserts 16 columns immediately before the packed slots, which land at 189. */
-export type ClientSpellLayout = 173 | 174 | 190
-const SLOT_INDEX: Record<ClientSpellLayout, number> = { 173: 172, 174: 173, 190: 189 }
+/** 174+ insert one column at 74. The packed slots move to 189 in 190 and to 190 in 191. */
+export type ClientSpellLayout = 173 | 174 | 190 | 191
+const SLOT_INDEX: Record<ClientSpellLayout, number> = { 173: 172, 174: 173, 190: 189, 191: 190 }
 
 export function clientSpellColumnShift(layout: ClientSpellLayout): number {
   return layout === 173 ? 0 : 1
 }
 
-/** 173-layout index to the index stored on this row. Only layout 190 moves the packed slot off the 174 shift. */
+/** Map an original 173-layout index to its position in this row. */
 export function clientSpellColumnIndex(layout: ClientSpellLayout, index: number): number {
-  if (layout === 190 && index === 172) return SLOT_INDEX[190]
+  if (index === 172) return SLOT_INDEX[layout]
   return index + (index >= 74 ? clientSpellColumnShift(layout) : 0)
 }
 
@@ -124,12 +124,18 @@ function packedSlotsValid(field: string | undefined): boolean {
   })
 }
 
+function detectWideLayout(rawFields: string[]): ClientSpellLayout | undefined {
+  if (rawFields.length === 191 && packedSlotsValid(rawFields[189])) return 190
+  return ([191, 190] as const).find((layout) => rawFields.length === layout || (rawFields.length > layout && packedSlotsValid(rawFields[SLOT_INDEX[layout]])))
+}
+
 function detectLayout(rawFields: string[]): ClientSpellLayout {
   const width = rawFields.length
-  if (width === 190 || (width > 190 && packedSlotsValid(rawFields[189]))) return 190
+  const wide = detectWideLayout(rawFields)
+  if (wide !== undefined) return wide
   if (width === 174 || (width > 174 && packedSlotsValid(rawFields[173]))) return 174
   if (width === 173 || (width > 173 && packedSlotsValid(rawFields[172]))) return 173
-  throw new Error(`unsupported row layout (${width} fields); expected a supported 173-, 174-, or 190-field layout`)
+  throw new Error(`unsupported row layout (${width} fields); expected a supported 173-, 174-, 190-, or 191-field layout`)
 }
 
 /** Original 173-layout indexes whose meaning Oracle interprets. Unknown columns remain raw. */

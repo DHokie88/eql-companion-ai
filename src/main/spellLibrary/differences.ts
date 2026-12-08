@@ -39,10 +39,13 @@ function legacyRawDifferences(before: ClientSpellRecord, after: ClientSpellRecor
   }
 }
 function wideRawDifferences(before: ClientSpellRecord, after: ClientSpellRecord, result: SpellFieldDifference[]): void {
-  if (before.layout !== 190 || after.layout !== 190) return
+  if (before.layout < 190 || after.layout < 190) return
   for (let i = 173; i <= 188; i++) {
     if (before.rawFields[i] === after.rawFields[i]) continue
     result.push({ field: `rawFields[${i}] (190-layout column)`, before: before.rawFields[i] ?? null, after: after.rawFields[i] ?? null, kind: 'raw-only' })
+  }
+  if (before.layout === 191 && after.layout === 191) {
+    pushRaw(result, 'rawFields[189] (191-layout column)', before.rawFields[189], after.rawFields[189])
   }
 }
 function trailingRawDifferences(before: ClientSpellRecord, after: ClientSpellRecord, result: SpellFieldDifference[]): void {
