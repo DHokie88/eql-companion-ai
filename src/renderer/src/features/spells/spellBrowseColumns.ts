@@ -38,7 +38,7 @@ export function selectableBrowseColumns(metric: SpellMetric, view: SpellColumnVi
     ...BROWSE_EXTRA_COLUMNS, { field: 'spa', label: 'SPA' }
   ]
   const selectable: BrowseColumn[] = [...common, { field: 'selected', label: 'Compare' }]
-  if (view === 'browse') return selectable
+  if (view === 'browse') return [{ field: 'level', label: 'Level' }, ...selectable]
   if (view === 'progression') return [...progressionColumns, ...selectable]
   if (view === 'compare-hp') return [compareRemove, ...common, ...compareHpColumns, compareEffectsColumns[0]]
   if (view === 'compare-effects') return [compareRemove, ...common.filter(({ field }) => !hpOnly.has(field)), ...compareEffectsColumns]

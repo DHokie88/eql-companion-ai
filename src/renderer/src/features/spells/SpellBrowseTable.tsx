@@ -34,6 +34,7 @@ function CompareCell({ record, selected, onToggle }: CellProps): JSX.Element {
 function SpellCell(props: CellProps): JSX.Element {
   const { record, field } = props
   if (field === 'name') return <NameCell {...props} />
+  if (field === 'level') return <>{record.learnedLevel ?? '-'}</>
   if (field === 'rank') return <SpellRowRank id={record.id} name={record.name} browseRank={record.browseRank} readOnly />
   if (field === 'selected') return <CompareCell {...props} />
   return <SpellDataCell record={record} field={field} display={props.display} />
