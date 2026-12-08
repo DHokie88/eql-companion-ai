@@ -63,6 +63,42 @@ async function progressionColumns(page: Page): Promise<void> {
   assert.deepEqual((await table.getByRole('columnheader').allTextContents()).map((value) => value.trim()), ['Spell'])
 }
 
+
+/** Browse Level follows the selected class, independently of the full Class/Level column. */
+async function browseLevelColumn(page: Page, installDir: string): Promise<void> {
+  const pal20 = spellFields(910, 'Test Shared A'); pal20[47] = '255'; pal20[37] = '5'; pal20[38] = '20'
+  const pal10 = spellFields(911, 'Test Shared B'); pal10[47] = '255'; pal10[37] = '30'; pal10[38] = '10'
+  const sources = spellBundle([pal20.join('^'), pal10.join('^')])
+  const prior = await page.evaluate(() => window.eq.spellLibrary.status())
+  for (const file of SPELL_SOURCE_FILES) writeFileSync(join(installDir, file), sources[file])
+  await page.evaluate(() => window.eq.spellLibrary.check())
+  const current = await settle(() => page.evaluate(() => window.eq.spellLibrary.status()),
+    (status) => status.phase === 'ready' && status.dataset?.contentId !== prior.dataset?.contentId, { timeoutMs: 120_000 })
+  assert.equal(current.phase, 'ready')
+  assert.notEqual(current.dataset?.contentId, prior.dataset?.contentId)
+  await page.getByTestId('spells-tab-browse').click()
+  await page.getByTestId('spells-classes').click(); await page.getByTestId('spells-classes-none').click()
+  await page.getByTestId('spells-classes').click(); await page.getByRole('option', { name: 'PAL', exact: true }).click(); await page.keyboard.press('Escape')
+  await page.getByTestId('spells-columns').click()
+  await page.getByTestId('spells-column-level').click()
+  await page.getByTestId('spells-column-classes').click()
+  await page.keyboard.press('Escape')
+  const table = page.getByRole('table', { name: 'Spell catalog' })
+  assert.equal(await table.getByTestId('spells-sort-classes').count(), 0)
+  assert.equal(await table.getByTestId('spells-sort-level').count(), 1)
+  await table.getByTestId('spells-sort-level').click()
+  const rows = async (): Promise<{ id: number; level: string }[]> => table.getByTestId('spells-record').evaluateAll((elements) => elements.map((element) => ({
+    id: Number(element.getAttribute('data-spell-id')), level: element.querySelector('td')?.textContent?.trim() ?? ''
+  })))
+  const expected = [{ id: 911, level: '10' }, { id: 910, level: '20' }]
+  assert.deepEqual(await settle(rows, (value) => JSON.stringify(value) === JSON.stringify(expected)), expected)
+  await table.getByTestId('spells-sort-level').click()
+  assert.deepEqual(await settle(rows, (value) => JSON.stringify(value) === JSON.stringify([...expected].reverse())), [...expected].reverse())
+  await page.getByTestId('spells-classes').click(); await page.getByRole('option', { name: 'CLR', exact: true }).click(); await page.keyboard.press('Escape')
+  const both = [{ id: 911, level: '10' }, { id: 910, level: '5' }]
+  assert.deepEqual(await settle(rows, (value) => JSON.stringify(value) === JSON.stringify(both)), both)
+}
+
 buildIfStale()
 const staged = stageFixture('e2e-combat.log'), profile = makeUserData()
 const sources = spellBundle(rows().map((r) => r.join('^')))
@@ -179,6 +215,7 @@ try {
   await page.getByRole('button', { name: 'Go to page 2', exact: true }).click(); await firstId(page, 211)
   assert.equal((await visibleIds(page)).at(-1), 7, 'Class/Level descending keeps the lowest class on the last page')
   await progressionColumns(page)
+  await browseLevelColumn(page, staged.installDir)
   console.log('PASS spell Browse controls: wrapped-name alignment, all data headers, global sorting/pagination, Class/Level numeric order across pages, level bounds and validation, type/category/subcategory/SPA/helpful-harmful filters, reset, selection, detail/back and Compare sorting.')
 } catch (error) { await dumpArtifacts(page, 'spell-browse-controls-failure'); throw error }
 finally { await launched.close(); await staged.dispose(); await removeUserData(profile) }
