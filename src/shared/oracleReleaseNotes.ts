@@ -21,6 +21,7 @@ export const UPSTREAM_BASE = {
 } as const
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
+  { version: '0.32.4', date: '2026-12-08', entries: [{ kind: 'fixed', text: 'Spell details stay in place while you scroll, including during routine catalog checks.', fromReport: true }] },
   { version: '0.32.3', date: '2026-12-08', entries: [{ kind: 'fixed', text: 'Spells refresh and spell resist details now read the latest EverQuest Legends spell files.', fromReport: true }] },
   { version: '0.32.2', date: '2026-12-04', entries: [
     { kind: 'fixed', text: 'Ask EQ Oracle now connects to your local Qwen4 model and preserves your saved computer address.' }

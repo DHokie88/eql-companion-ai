@@ -62,9 +62,11 @@ function SpellsWorkspace({ routing, status, modifiers }: { routing: AppRouting; 
 
 // Calculations use acknowledged preferences, so optimistic steps do not enqueue catalog queries.
 function useSpellEvaluation(context: SpellModifiersState['confirmedContext'], classKey: string): SpellEvaluationOptions | undefined {
-  return useMemo(() => context ? {
-    mode: context.preferences.mode, contextRevision: context.revision, classes: classKey ? classKey.split(',') as SpellClass[] : []
-  } : undefined, [context, classKey])
+  const mode = context?.preferences.mode
+  const revision = context?.revision
+  return useMemo(() => mode !== undefined && revision !== undefined ? {
+    mode, contextRevision: revision, classes: classKey ? classKey.split(',') as SpellClass[] : []
+  } : undefined, [mode, revision, classKey])
 }
 
 function casterLevel(picked: number | null, stated: number | null): number { return picked ?? stated ?? 50 }
@@ -79,6 +81,8 @@ function LibraryContent({ routing, state, modifiers, evaluation, analysis, class
   progressionLevel: number; autoMax: number; levelCaption: string; characterKey: string
 }): JSX.Element {
   const { tab, mode, selected, toggle } = state
+  // A status or character refresh must not refetch unchanged details and collapse the dialog.
+  const detailAnalysis = useMemo(() => ({ ...analysis, scope: state.previewScope, rainWithinPack: tab === 'compare' && state.previewScope === 'single' }), [analysis, state.previewScope, tab])
   const onHistory = (id: number): void => { state.setTimelineId(id); routing.clearLibrarySpellFocus(); state.setTab('history') }
   if (tab === 'history' && routing.librarySpellId === null) return <SpellHistory focusId={state.timelineId} onOpen={routing.openLibrarySpell} />
   if (!evaluation) return <CircularProgress size={22} aria-label="Loading calculation context" />
@@ -87,7 +91,7 @@ function LibraryContent({ routing, state, modifiers, evaluation, analysis, class
     {tab === 'compare' && <SpellCompare ids={selected} classes={classes} level={level} evaluation={evaluation} targets={analysis.targets} initialScope={state.focusScope} onFocusConsumed={() => state.setFocusScope(undefined)} onRemove={toggle} onClear={state.clearComparison} onOpen={state.open} controls={controls} />}
     {tab === 'by-level' && <SpellByLevel classes={classes} level={progressionLevel} evaluation={evaluation} analysis={analysis} selected={selected} onPreview={state.preview} onToggle={toggle} controls={controls} enabled={mode === 'all' || classes.length > 0} />}
     <Dialog fullScreen open={routing.librarySpellId !== null} onClose={routing.clearLibrarySpellFocus} data-testid="library-spell-dialog" slotProps={{ paper: { sx: { bgcolor: 'background.default', backgroundImage: 'none' } } }}><Box sx={{ p: { xs: 2, md: 4 }, width: '100%', maxWidth: 1440, mx: 'auto', boxSizing: 'border-box' }}>
-      {routing.librarySpellId !== null && <LibrarySpellDetail id={routing.librarySpellId} level={state.previewLevel ?? level} evaluation={evaluation} analysis={{ ...analysis, scope: state.previewScope, rainWithinPack: tab === 'compare' && state.previewScope === 'single' }} controls={<SpellModifierControls state={modifiers} />} onBack={() => { routing.clearLibrarySpellFocus(); if (routing.nav.origin) routing.nav.back() }} onWiki={routing.openSpell} onHistory={onHistory} />}
+      {routing.librarySpellId !== null && <LibrarySpellDetail id={routing.librarySpellId} level={state.previewLevel ?? level} evaluation={evaluation} analysis={detailAnalysis} controls={<SpellModifierControls state={modifiers} />} onBack={() => { routing.clearLibrarySpellFocus(); if (routing.nav.origin) routing.nav.back() }} onWiki={routing.openSpell} onHistory={onHistory} />}
     </Box></Dialog>
   </>
 }

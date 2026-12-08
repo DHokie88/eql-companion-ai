@@ -152,6 +152,28 @@ try {
   await settle(() => page.locator('[data-testid="spells-detail"]').innerText(), (text) => text.includes('Test Beacon I'))
   assert.match(await page.locator('[data-testid="spells-detail"]').innerText(), /Test Beacon I/)
 
+  // An unchanged catalog check changes status and re-renders the parent while details stay open.
+  // Watch the actual dialog: replacing the record collapses it and loses its scroll position.
+  await page.getByText('All 174 raw client columns', { exact: true }).click()
+  const scrollBefore = await page.locator('[data-testid="library-spell-dialog"] [role="dialog"]').evaluate((dialog) => {
+    const el = dialog as HTMLElement
+    el.scrollTop = el.scrollHeight
+    const heading = el.querySelector('h4')
+    if (!heading || el.scrollTop < 100) throw new Error('Spell detail must be scrollable before the check')
+    el.dataset.scrollBefore = String(el.scrollTop)
+    el.dataset.detailLost = 'false'
+    const observer = new MutationObserver(() => { if (!heading.isConnected) el.dataset.detailLost = 'true' })
+    observer.observe(el, { childList: true, subtree: true })
+    return el.scrollTop
+  })
+  const unchangedDetailCheck = await checkForUpdates(page)
+  assert.equal(unchangedDetailCheck.dataset?.contentId, baseline.dataset?.contentId)
+  const scrollAfter = await page.locator('[data-testid="library-spell-dialog"] [role="dialog"]').evaluate((dialog) => ({
+    top: (dialog as HTMLElement).scrollTop, detailLost: (dialog as HTMLElement).dataset.detailLost
+  }))
+  assert.equal(scrollAfter.detailLost, 'false', 'a status update must not unmount the spell details')
+  assert.equal(scrollAfter.top, scrollBefore, 'a status update must not reset the detail scroll position')
+
   // Same-length, same-mtime string changes must refresh an already-mounted exact-ID record.
   const stringsPath = join(staged.installDir, 'dbstr_us.txt'), stamp = statSync(stringsPath)
   writeFileSync(stringsPath, sources['dbstr_us.txt'].replace('Deal #1 points', 'Send #1 points'))
