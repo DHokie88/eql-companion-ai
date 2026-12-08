@@ -3867,3 +3867,16 @@ the tree, disabled.
   `externalizeDepsPlugin({ include })` so the emitted chunk carries bare
   unresolvable `require`s. Measure the built output; never trust the
   dependency graph's intuition.
+
+## Symbolication test build race (moved from AGENTS.md 2026-12-08)
+
+  - `symbolicate.test` emitted-map round trip · `out/preload/index.js.map is missing` during
+    a concurrent `npm run build` · 1 sighting (2026-10-18, Oracle Spells verification) · resolved
+    by sequencing build before unit verification; the ordering is now documented in the fork gate.
+
+
+## Pointer watch cadence test (moved from AGENTS.md 2026-12-08)
+
+  - `pointerWatch.test` registry cadence · expected two cursor reads after a 460 ms sleep,
+    observed one under concurrent build/E2E load · 1 sighting (2026-10-18, Spells controls) · resolved
+    with a controlled interval clock and exact read-count/cancellation assertions; runtime unchanged.

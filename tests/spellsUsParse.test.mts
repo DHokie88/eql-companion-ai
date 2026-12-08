@@ -322,6 +322,11 @@ test('layout 190 uses the 174 shift with slots at 189, and a 172-field row still
   assert.equal(wide.mana, 40)
   assert.equal(wide.axis, 'fire')
   assert.deepEqual(wide.hpSlot, { base: -20, max: 100, calc: 102 })
+  const latest = [...base.slice(0, 189), '0', base[189]]
+  assert.deepEqual(parseSpellsUs(latest.join('^'))['wide synthetic'], wide)
+  assert.deepEqual(parseSpellsUs([...latest, 'tail'].join('^'))['wide synthetic'], wide)
+  latest[190] = ''
+  assert.equal(parseSpellsUs(latest.join('^'))['wide synthetic'].hpSlot, undefined)
   const trailed = parseSpellsUs([...base, 'tail'].join('^'))['wide synthetic']
   assert.equal(trailed.resistAdj, -17)
   assert.deepEqual(trailed.hpSlot, wide.hpSlot)

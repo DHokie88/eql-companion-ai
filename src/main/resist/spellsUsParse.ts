@@ -302,19 +302,29 @@ function packedSlotsValid(field: string | undefined): boolean {
 /**
  * Project a row onto the legacy 173 column map.
  * Layout 174 drops the inserted column at 74. Layout 190 does that and also drops the 16
- * columns that sit immediately before the packed slots at 189. A 172-field row is unchanged
+ * columns that sit immediately before the packed slots at 189. Layout 191 adds one more.
+ * A 172-field row is unchanged
  * so its missing slot field still reads as no slots.
  * Returns null for a width that is not a known layout and has no validated pack.
  */
-function project190(sourceFields: string[]): string[] {
-  const projected = [...sourceFields.slice(0, 74), ...sourceFields.slice(75, 173), sourceFields[189] ?? '']
-  if (sourceFields.length > 190) projected.push(...sourceFields.slice(190))
+function projectWide(sourceFields: string[], slotIndex: number): string[] {
+  const projected = [...sourceFields.slice(0, 74), ...sourceFields.slice(75, 173), sourceFields[slotIndex] ?? '']
+  if (sourceFields.length > slotIndex + 1) projected.push(...sourceFields.slice(slotIndex + 1))
   return projected
+}
+function wideSlotIndex(sourceFields: string[]): number | undefined {
+  const width = sourceFields.length
+  if (width > 191 && packedSlotsValid(sourceFields[190])) return 190
+  if (width > 190 && packedSlotsValid(sourceFields[189])) return 189
+  if (width === 191) return 190
+  if (width === 190) return 189
+  return undefined
 }
 function projectSpellRow(sourceFields: string[]): string[] | null {
   const width = sourceFields.length
   if (width < F_SLOTS) return null
-  if (width === 190 || (width > 190 && packedSlotsValid(sourceFields[189]))) return project190(sourceFields)
+  const slotIndex = wideSlotIndex(sourceFields)
+  if (slotIndex !== undefined) return projectWide(sourceFields, slotIndex)
   if (width === 174 || (width > 174 && packedSlotsValid(sourceFields[173]))) {
     return [...sourceFields.slice(0, 74), ...sourceFields.slice(75)]
   }
@@ -327,9 +337,8 @@ function projectSpellRow(sourceFields: string[]): string[] | null {
  * exactly why the caller runs it on a worker thread (JOS-371: no synchronous multi-MB work on the
  * thread that tails the log).
  *
- * The owner's current client file (C:\Users\andrew\EQL\spells_us.txt, 2026-11) is 190 fields.
- * Smiting Strike's -250 sits at field 79 and the packed slots at field 189. projectSpellRow
- * restores the legacy indexes. The earlier 174-field November shift is not this file.
+ * The December 2026 client has 191 fields, with packed slots at field 190. Earlier
+ * interpreted columns match the previous 190-field snapshot.
  */
 export function parseSpellsUs(text: string): SpellResistTable {
   const table: SpellResistTable = {}
@@ -337,7 +346,7 @@ export function parseSpellsUs(text: string): SpellResistTable {
   for (const line of text.split('\n')) {
     if (!line) continue
     const sourceFields = line.replace(/\r$/, '').split('^')
-    // 174 and 190 insert one column at 74. 190's packed slots move to field 189.
+    // 174, 190 and 191 insert one column at 74; wide layouts move the packed slots.
     // Projection restores the legacy indexes. Rows shorter than 172 still drop.
     const f = projectSpellRow(sourceFields)
     if (!f || f.length < F_SLOTS) continue

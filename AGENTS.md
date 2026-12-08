@@ -158,16 +158,12 @@ docs/agents-archive.md.
     while Windows still listed the exiting owned process · 2 sightings (2026-10-20, concurrent
     spell and Sky verification) · teardown waits up to 10 seconds using OS process liveness
     rather than repeatedly spawning WMI queries that can still report an exited process.
-  - `symbolicate.test` emitted-map round trip · `out/preload/index.js.map is missing` during
-    a concurrent `npm run build` · 1 sighting (2026-10-18, Oracle Spells verification) · resolved
-    by sequencing build before unit verification; the ordering is now documented in the fork gate.
+  - `symbolicate.test` emitted-map round trip · concurrent build removed the map · 1 sighting · resolved: build before unit tests. Full history: docs/agents-archive.md.
   - `devFeedbackServer.test` inventory-only report and dump-policy cases · local `fetch failed` ·
     1 full-suite sighting (2026-10-24, Discord runtime integration); all 19 feedback tests passed
     in isolation and the subsequent full suite passed. No feedback code changed; cause unresolved,
     watch for recurrence rather than treating the rerun as a fix.
-  - `pointerWatch.test` registry cadence · expected two cursor reads after a 460 ms sleep,
-    observed one under concurrent build/E2E load · 1 sighting (2026-10-18, Spells controls) · resolved
-    with a controlled interval clock and exact read-count/cancellation assertions; runtime unchanged.
+  - `pointerWatch.test` registry cadence · one under-load timing failure · resolved with a controlled clock; runtime unchanged. Full history: docs/agents-archive.md.
   - `sky-filters.e2e` · remount race · **RESOLVED 9816cd34 (JOS-279)**
     (`tests/e2e/viewRemount.mts` holds the precondition); a SECOND distinct
     cause with the guard holding · 1 sighting 2026-08-13 · watch. Both rows
