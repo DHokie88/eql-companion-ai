@@ -5,6 +5,7 @@ import { compareSpellValues, matchesSpellType, spellBrowseSortValue } from '../.
 import { analysisArg, ANALYSIS_SORTS, choiceArg, RANKING_CATEGORIES } from './analysisValidation'
 import { matchesSpellSearch, SEARCH_QUERY_FIELDS, spellSearchLearnedLevel, spellSearchOptions } from './browseQuery'
 import { catalogSummary } from './searchCatalog'
+import { matchesSpellExpansion } from './catalogExpansion'
 import { levelArg, pageArgs, queryObject } from './queryValidation'
 import type { SpellModifierContext } from '../../shared/spellModifiers'
 import type { SpellLibraryStorage } from './storage'
@@ -103,6 +104,7 @@ export class SpellAnalysisQueries {
     const groups: RankingGroups = { ranked: [], zeroMana: [], excluded: [] }
     const result = { groups, categories: new Set<string>(), subcategories: new Set<string>(), counts: { dd: 0, dot: 0, aoe: 0, heal: 0, hot: 0 } }
     for (const record of dataset ? this.storage.records(dataset.snapshotId) : []) {
+      if (!matchesSpellExpansion(record, options.filters.expansionCutoff)) continue
       facets(record, options.filters, result)
       if (!matchesSpellSearch(record, options.filters, mechanics)) continue
       countCategories(record, result.counts, mechanics)
@@ -120,6 +122,7 @@ export class SpellAnalysisQueries {
     const rows: SpellSummary[] = [], result = { categories: new Set<string>(), subcategories: new Set<string>() }
     if (dataset && !options.empty) {
       for (const record of this.storage.records(dataset.snapshotId)) {
+        if (!matchesSpellExpansion(record, options.filters.expansionCutoff)) continue
         facets(record, options.filters, result)
         if (!matchesSpellSearch(record, options.filters, mechanics)) continue
         const learned = spellSearchLearnedLevel(record, options.filters)

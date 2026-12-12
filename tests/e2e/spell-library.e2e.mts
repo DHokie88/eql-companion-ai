@@ -8,6 +8,7 @@ import { spellBundle, spellFields } from '../fixtures/spell-library/synthetic'
 import { buildIfStale, settle, dumpArtifacts } from './appHarness.mjs'
 import { mainWindow, makeUserData, removeUserData } from './appWindow.mjs'
 import { launchOnFixture, stageFixture, type FixtureLog } from './logFixture.mjs'
+import { chooseSpellExpansion } from './spellExpansionSteps.mjs'
 
 async function ready(page: Page, priorCheck?: string | null): Promise<SpellLibraryStatus> {
   const status = await settle(() => page.evaluate(() => window.eq.spellLibrary.status()),
@@ -80,6 +81,7 @@ async function checkCharacterlessNavigation(log: FixtureLog, sources: Record<Spe
     await ready(page)
     await page.locator('[data-testid="nav-spells"]').click()
     await classAction(page, 'all')
+    await chooseSpellExpansion(page, 'all')
     await page.locator('[data-testid="spells-open-101"]').click()
     await page.getByRole('button', { name: 'Supplementary wiki / lineage' }).click()
     await page.locator('[data-testid="spell-page-back"]').waitFor()
@@ -134,6 +136,7 @@ try {
   const notice = page.getByTestId('telemetry-notice-off')
   if (await notice.isVisible()) await notice.click()
   await page.locator('[data-testid="nav-spells"]').click()
+  await chooseSpellExpansion(page, 'all')
   await classAndLevelControls(page)
   await page.locator('[data-testid="spells-search"]').fill('102')
   await page.locator('[data-testid="spells-open-102"]').waitFor()

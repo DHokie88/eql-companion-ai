@@ -9,6 +9,7 @@ import { spellBundle, spellFields } from '../fixtures/spell-library/synthetic'
 import { buildIfStale, settle, dumpArtifacts } from './appHarness.mjs'
 import { mainWindow, makeUserData, removeUserData } from './appWindow.mjs'
 import { launchOnFixture, stageFixture, type FixtureLog } from './logFixture.mjs'
+import { chooseSpellExpansion } from './spellExpansionSteps.mjs'
 
 async function context(page: Page, accepts: (value: SpellModifierContext) => boolean): Promise<SpellModifierContext> {
   return settle(() => page.evaluate(() => window.eq.spellLibrary.modifierContext()), accepts, { timeoutMs: 30_000 })
@@ -19,6 +20,7 @@ async function openSpells(page: Page): Promise<void> {
   await page.getByTestId('nav-spells').click()
   await page.getByTestId('spells-classes').click()
   await page.getByTestId('spells-classes-all').click()
+  await chooseSpellExpansion(page, 'all')
   await page.getByTestId('spells-open-101').waitFor()
 }
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']

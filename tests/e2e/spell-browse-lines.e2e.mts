@@ -9,6 +9,7 @@ import { spellBundle, spellFields } from '../fixtures/spell-library/synthetic'
 import { buildIfStale, settle, dumpArtifacts } from './appHarness.mjs'
 import { mainWindow, makeUserData, removeUserData } from './appWindow.mjs'
 import { launchOnFixture, stageFixture } from './logFixture.mjs'
+import { chooseSpellExpansion } from './spellExpansionSteps.mjs'
 
 function ward(id: number, name: string, strength: number, level: number): string[] {
   const fields = spellFields(id, name)
@@ -98,6 +99,7 @@ try {
     'NEC', 'PAL', 'RNG', 'ROG', 'SHD', 'SHM', 'WAR', 'WIZ'
   ])
   await page.getByTestId('spells-classes-all').click()
+  await chooseSpellExpansion(page, 'all')
   await page.getByTestId('spells-sort-id').click()
   await expectRows(page, [906, 907, 908, 909, 910, 911, 912])
 

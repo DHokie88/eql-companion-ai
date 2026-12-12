@@ -7,6 +7,17 @@ The catalog retains numeric IDs, full names, ranks, internal/NPC records, every 
 decoded effects, descriptions, messages, and category names. Legacy name-based links still
 open the supplementary wiki/lineage page with their existing Back navigation.
 
+## Expansion availability
+
+Browse and Progression share a saved Expansion selector. Current includes Classic and Kunark,
+and each named cutoff includes the expansions that came before it. All client spells includes
+rows with no expansion evidence. The worker filters before sorting, pagination and Best in line.
+
+Run `npm run gen:spell-expansions` after updating the committed EQL Wiki spell and class caches.
+Individual spell pages take precedence over class tables. Explicit vendor locations and drop
+notes fill gaps. The generated index is joined by name at query time, so existing spell snapshots
+do not need a recapture.
+
 ## Checks and publication
 
 Checks run at Oracle startup, when the existing five-second presence worker sees a new client

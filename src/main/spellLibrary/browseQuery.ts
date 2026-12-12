@@ -1,3 +1,4 @@
+import { SPELL_EXPANSION_OPTIONS, spellExpansionCutoff } from '../../shared/spellExpansion'
 import type { SpellMechanicsCatalog } from '../../shared/clientSpellMechanics'
 import { SPELL_BROWSE_SORTS, type ClientSpellRecord, type SpellBrowseSort, type SpellBrowseType, type SpellSortDirection } from '../../shared/spellLibrary'
 import { matchesSpellType, minimumSpellLevel } from '../../shared/clientSpellBrowse'
@@ -6,7 +7,7 @@ import { integerArg } from './workerProtocol'
 import { clientSpellDescription } from '../../shared/clientSpellDescriptions'
 
 export const SEARCH_QUERY_FIELDS = ['snapshotId', 'text', 'classes', 'level', 'category', 'subcategory', 'effect', 'allSpells', 'allLevels',
-  'minLevel', 'maxLevel', 'type', 'polarity', 'mana', 'sortBy', 'direction', 'selectedIds', 'page', 'pageSize', 'evaluation', 'analysis', 'group', 'metric', 'includeHighlights', 'bestInLine', 'hpFilter', 'includeEffects', 'browseRank']
+  'expansion', 'minLevel', 'maxLevel', 'type', 'polarity', 'mana', 'sortBy', 'direction', 'selectedIds', 'page', 'pageSize', 'evaluation', 'analysis', 'group', 'metric', 'includeHighlights', 'bestInLine', 'hpFilter', 'includeEffects', 'browseRank']
 
 function optionalChoice<T extends string>(value: unknown, name: string, choices: readonly T[]): T | undefined {
   if (value === undefined) return undefined
@@ -42,6 +43,7 @@ export function spellSearchOptions(query: Record<string, unknown>) {
     text: optionalText(query.text, 'text')?.toLowerCase(), category: optionalText(query.category, 'category', 256),
     subcategory: optionalText(query.subcategory, 'subcategory', 256),
     effect: query.effect === undefined ? undefined : integerArg(query.effect, 'effect', 0, 100000),
+    expansionCutoff: spellExpansionCutoff(optionalChoice(query.expansion, 'spell expansion', SPELL_EXPANSION_OPTIONS)),
     allSpells: optionalBoolean(query.allSpells, 'allSpells'), allLevels: optionalBoolean(query.allLevels, 'allLevels'), minLevel, maxLevel,
     type: spellTypeArg(query.type),
     bestInLine: optionalBoolean(query.bestInLine, 'bestInLine'),

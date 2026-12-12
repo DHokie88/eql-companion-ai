@@ -21,6 +21,7 @@ export const UPSTREAM_BASE = {
 } as const
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
+  { version: '0.34.0', date: '2026-12-12', entries: [{ kind: 'new', text: 'Browse spell rankings and progression through the current expansion, Classic plus Kunark. Use Expansion to preview later spells or view the full client catalog.', fromReport: true }] },
   { version: '0.33.0', date: '2026-12-08', entries: [{ kind: 'new', text: 'Choose a Level column in Spells to see and sort by the level for your selected classes.' }] },
   { version: '0.32.4', date: '2026-12-08', entries: [{ kind: 'fixed', text: 'Spell details stay in place while you scroll, including during routine catalog checks.', fromReport: true }] },
   { version: '0.32.3', date: '2026-12-08', entries: [{ kind: 'fixed', text: 'Spells refresh and spell resist details now read the latest EverQuest Legends spell files.', fromReport: true }] },

@@ -33,6 +33,35 @@ test('Browse sorts the entire filtered catalog before pagination, with determini
   } finally { f.close() }
 })
 
+test('expansion filters Browse and Progression before computing rankings or paging', () => {
+  const f = fixture([
+    spellRow(660, 'Frost Storm VII', 10, 150),
+    spellRow(1658, 'Sunstrike XI', 10, 200),
+    spellRow(1310, 'Porlos’ Fury VII', 10, 400),
+    spellRow(1311, "Hsagra's Wrath VII", 10, 400),
+    spellRow(2884, "Garrison's Superior Sundering VII", 10, 500),
+    spellRow(3000, 'Undocumented Bolt', 10, 600),
+    spellRow(43, 'Rune I VII', 10, 100)
+  ])
+  try {
+    const current = f.search({ expansion: 'current', level: 60, sortBy: 'amount', direction: 'desc', pageSize: 1 })
+    assert.equal(current.total, 3)
+    assert.deepEqual(ids(current), [1658])
+    assert.equal(current.records[0].expansion, 'kunark')
+    assert.deepEqual(ids(f.search({ expansion: 'classic' })), [43, 660])
+    assert.deepEqual(ids(f.search({ expansion: 'kunark' })), [43, 660, 1658])
+    assert.deepEqual(ids(f.search({ expansion: 'velious' })), [43, 660, 1310, 1311, 1658])
+    assert.deepEqual(ids(f.search({ expansion: 'luclin' })), [43, 660, 1310, 1311, 1658, 2884])
+    assert.deepEqual(ids(f.search({ expansion: 'all' })), [43, 660, 1310, 1311, 1658, 2884, 3000])
+    assert.deepEqual(ids(f.search({ expansion: 'current', text: 'garrison' })), [])
+    const progression = f.queries.handle('byLevel', {
+      installId: f.installId, query: { view: 'range', level: 1, throughLevel: 60, classes: ['WIZ'], expansion: 'current' }
+    }) as SpellByLevelResult
+    assert.deepEqual(ids(progression), [43, 660, 1658])
+    assert.throws(() => f.search({ expansion: 'unrecognized' as SpellSearchQuery['expansion'] }), /Invalid spell expansion/)
+  } finally { f.close() }
+})
+
 test('level bounds use earliest eligible class level and remain independent of calculation level', () => {
   const dual = spellRow(1, 'Dual'); dual[37] = '1'; dual[47] = '15'
   const high = spellRow(2, 'High'); high[47] = '40'
