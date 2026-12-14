@@ -58,3 +58,10 @@ item-scaling-rules.json (rules revision 4) in github.com/Maergoth/EQLWiki, porte
   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
+
+EQ Oracle upgrade planner
+=========================
+The mote and fragment calculations, planner controls and tests adapt work by
+JMFlin in https://github.com/JMFlin/everquest-companion at fa39f3b2, derived
+from everquest-companion, Copyright 2026 Josh Moyers, under FSL-1.1-MIT.
+See LICENSE and docs/upgrades/2026-12-integration.md.

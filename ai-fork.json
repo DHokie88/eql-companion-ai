@@ -14,7 +14,7 @@
     "repository": "https://github.com/brianmontanaweb/everquest-companion",
     "tag": "v1.17.0",
     "release_notes_date": "2026-09-19",
-    "identification": "Matches the user's pasted release notes exactly.",
+    "identification": "Historical v1.17.0 reference. See docs/upgrades/2026-12-integration.md for the current comparison.",
     "review_candidates": [
       "XP lines containing '(with a bonus)' and raid lockout credit",
       "Manual base-rung clears",
@@ -22,7 +22,7 @@
       "Character-name meter labels and combat scope selector",
       "Feedback log scrubbing and loot ledger scrolling"
     ],
-    "merge_status": "Reference only; no changes merged. Check equivalent fixes before importing."
+    "merge_status": "Compared through ad6857f2. The grouped loot headers use the Oracle toolbar and support reversing the order."
   },
   "existing_ai_backend": "Local Qwen via the configured Oracle endpoint",
   "verified_integration_surfaces": [

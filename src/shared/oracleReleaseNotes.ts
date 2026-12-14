@@ -21,7 +21,18 @@ export const UPSTREAM_BASE = {
 } as const
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
-  { version: '0.34.0', date: '2026-12-14', entries: [{ kind: 'new', text: 'Browse spell rankings and progression through Classic plus Kunark, preview later expansions, or view the full client catalog.' }, { kind: 'fixed', text: 'Dungeon crawl estimates can use measured goals for a specific difficulty, including Plane of Hate tier 4.' }] },
+  {
+    version: '0.34.0', date: '2026-12-14',
+    entries: [
+      { kind: 'new', text: 'Browse spells through Classic and Kunark, preview later expansions, or search the full client catalog.' },
+      { kind: 'new', text: 'Plan AA purchases and check reincarnation history and leveling estimates for your three classes.' },
+      { kind: 'new', text: 'Follow Kunark routes, open quest objectives on the map and track epic quest steps.' },
+      { kind: 'new', text: 'Plan spell and gear upgrades through +10 with your mote, fragment and spare item counts. Counts last for this session.' },
+      { kind: 'new', text: 'Look up items, star recipes for each character and reverse grouped loot order from the column headings.' },
+      { kind: 'fixed', text: 'Gear previews now account for displaced off-hand stats and avoid counting haste twice.' },
+      { kind: 'fixed', text: 'Dungeon crawl estimates can use measured goals for a specific difficulty, including Plane of Hate tier 4.' }
+    ]
+  },
   { version: '0.33.1', date: '2026-12-14', entries: [{ kind: 'fixed', text: 'The retired Discord refresh status uses its new EQ Oracle folder.' }] },
   { version: '0.33.0', date: '2026-12-08', entries: [{ kind: 'new', text: 'Choose a Level column in Spells to see and sort by the level for your selected classes.' }] },
   { version: '0.32.4', date: '2026-12-08', entries: [{ kind: 'fixed', text: 'Spell details stay in place while you scroll, including during routine catalog checks.', fromReport: true }] },
