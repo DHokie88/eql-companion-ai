@@ -6,6 +6,7 @@ import {
 const ENDURANCE_CLASSES = new Set(['BER', 'BRD', 'BST', 'MNK', 'PAL', 'RNG', 'ROG', 'SHD', 'WAR'])
 
 export interface SlotLeaders {
+  comparison: { slot: string; leader: GearPick; owned: GearPick | undefined }[]
   primary: string | null
   valetPrimary: string | null
   petPrimary: string | null
@@ -16,6 +17,7 @@ export interface SlotLeaders {
 
 /** Best, valet, pet, spare, empty sockets, and endurance, from the rows the build is already scoring. */
 export interface SlotLeaderInput {
+  excluded?: (row: GearRow) => boolean
   rows: readonly GearRow[]
   scoreOf: (row: GearRow) => number
   owned: (row: GearRow) => boolean
@@ -36,21 +38,27 @@ function asPick(row: GearRow, scoreOf: (row: GearRow) => number, owned: (row: Ge
   }
 }
 
-function collect(input: SlotLeaderInput): { picks: GearPick[]; wornPicks: GearPick[]; sockets: { slot: string; stone: string | null; wants: string[] }[]; endurance: number } {
-  const wornKeys = new Set<string>()
-  for (const row of input.worn) wornKeys.add(row.key)
+function candidates(input: SlotLeaderInput): GearPick[] {
   const picks: GearPick[] = []
+  for (const row of input.rows) {
+    if (input.excluded?.(row)) continue
+    if (input.classes.length && row.classes.length && !row.classes.some((c) => input.classes.includes(c))) continue
+    const pick = asPick(row, input.scoreOf, input.owned)
+    if (pick) for (const slot of row.slots) picks.push({ ...pick, slot })
+  }
+  return picks
+}
+
+function collect(input: SlotLeaderInput): { picks: GearPick[]; wornPicks: GearPick[]; sockets: { slot: string; stone: string | null; wants: string[] }[]; endurance: number } {
+  const picks = candidates(input)
   const wornPicks: GearPick[] = []
   const sockets: { slot: string; stone: string | null; wants: string[] }[] = []
   let endurance = 0
   const spends = input.classes.some((code) => ENDURANCE_CLASSES.has(code))
-  for (const row of input.rows) {
+  for (const row of input.worn) {
     endurance += enduranceScore(row.stats.END ?? 0, spends)
-    const pick = asPick(row, input.scoreOf, input.owned)
-    if (pick) {
-      picks.push(pick)
-      if (wornKeys.has(row.key)) wornPicks.push(pick)
-    }
+    const worn = asPick(row, input.scoreOf, input.owned)
+    if (worn) wornPicks.push(worn)
     for (const effect of row.effects) {
       if (!effect.socket) continue
       sockets.push({ slot: `${row.name}:${effect.socket}`, stone: effect.name || null, wants: [] })
@@ -65,6 +73,8 @@ export function slotLeaders(input: SlotLeaderInput): SlotLeaders {
   const valet = valetPicks(picks)
   const pet = petValetPicks(picks, valet)
   return {
+    comparison: Array.from(best, ([slot, leader]) => ({ slot, leader, owned: valet.get(slot) }))
+      .sort((a, b) => a.slot.localeCompare(b.slot)),
     primary: best.get('PRIMARY')?.name ?? best.values().next().value?.name ?? null,
     valetPrimary: valet.get('PRIMARY')?.name ?? null,
     petPrimary: pet.get('PRIMARY')?.name ?? null,
