@@ -327,7 +327,6 @@ export default function LootView(props: LootViewProps = {}): JSX.Element {
   const [groupByItem, setGroupByItem] = useState(true)
   const [questOnly, setQuestOnly] = useState(false)
   const order = useLootSort()
-  const { sort, setSort } = order
   const [showInventoryOnly, setShowInventoryOnly] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   // WHICH WORLD THIS LEDGER READS (JOS-484) — component state, because it is a comparison somebody
@@ -358,8 +357,7 @@ export default function LootView(props: LootViewProps = {}): JSX.Element {
     query,
     questOnly,
     showInventoryOnly,
-    sort,
-    reverse: order.reverse
+    sort: order.sort, reverse: order.reverse
   })
   const { events, grouped, groupRows, invOnlySource, invOnlyRows, invByKey } = rows
 
@@ -396,8 +394,8 @@ export default function LootView(props: LootViewProps = {}): JSX.Element {
         setGroupByItem={setGroupByItem}
         questOnly={questOnly}
         setQuestOnly={setQuestOnly}
-        sort={sort}
-        setSort={setSort}
+        sort={order.sort}
+        setSort={order.setSort}
         invOnlyCount={invOnlySource.length}
         showInventoryOnly={showInventoryOnly}
         onToggleInventoryOnly={() => setShowInventoryOnly((v) => !v)}
