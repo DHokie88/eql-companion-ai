@@ -13,6 +13,7 @@ export type View =
   | 'maps'
   | 'bosses'
   | 'posky'
+  | 'aa'
   | 'alerts'
   | 'leveling'
   | 'spells'
@@ -97,6 +98,7 @@ export const VIEW_LABELS: Record<View, string> = {
   maps: 'Maps',
   bosses: 'Raid Targets',
   posky: 'Plane of Sky',
+  aa: 'AAs',
   alerts: 'Alerts',
   leveling: 'Leveling',
   spells: 'Spells',
@@ -145,6 +147,7 @@ const KNOWN_VIEWS: View[] = [
   'maps',
   'bosses',
   'posky',
+  'aa',
   'alerts',
   'leveling',
   'spells',

@@ -122,6 +122,7 @@ const ROWS: NavRow[] = [
   { view: 'maps', icon: <MapIcon /> },
   { view: 'bosses', icon: <EmojiEventsIcon /> },
   { view: 'posky', icon: <ShieldMoonIcon /> },
+  { view: 'aa', icon: <AutoAwesomeIcon /> },
   { view: 'alerts', icon: <NotificationsActiveIcon /> },
   { view: 'leveling', icon: <TrendingUpIcon /> },
   { view: 'spells', icon: <MenuBookIcon /> },
