@@ -1,8 +1,8 @@
 {
-  "project": "eql-companion-ai",
+  "project": "eqo",
   "created": "2026-10-13",
   "status": "EQ Oracle desktop with upstream 1.28.0 integrated; AI implementation pending",
-  "fork_repository": "https://github.com/DHokie88/eql-companion-ai",
+  "fork_repository": "https://github.com/DHokie88/eqo",
   "baseline": {
     "repository": "https://github.com/Zeratfule/EQ-Zera",
     "tag": "v1.28.0",
@@ -45,7 +45,7 @@
     "ai_panel_implemented": false
   },
   "windows_development": {
-    "checkout": "C:/Users/andrew/eql-companion-ai",
+    "checkout": "C:/Users/andrew/EQO",
     "launcher": "Open-Fork.cmd",
     "desktop_shortcut": "EQ Oracle (EQO)",
     "settings": "%APPDATA%/everquest-companion-dev",
@@ -179,7 +179,7 @@
     "report": "docs/upgrades/community-20261022-wave2.md",
     "branch": "integration/community-safe-20261022",
     "review_base": "review/eqo-baseline-20261022",
-    "pull_request": "https://github.com/DHokie88/eql-companion-ai/pull/1",
+    "pull_request": "https://github.com/DHokie88/eqo/pull/1",
     "implemented": [
       "Bazaar Rust module, normal tab, analytics, quotes, filters, CSV and watch alerts",
       "Optional starred Sky quest overlay with shared counts and character/world isolation",
