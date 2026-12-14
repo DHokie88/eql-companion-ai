@@ -30,7 +30,6 @@ export function nonQuestReason(parsed: ParsedQuestPage): string | null {
 export function toQuestEntry(parsed: ParsedQuestPage, groundSpawns: readonly QuestGroundSpawn[] = []): QuestEntry {
   const entry: QuestEntry = { name: parsed.page, page: parsed.page }
   if (parsed.startZone) entry.startZone = parsed.startZone
-  if (parsed.startsIn) entry.startsIn = parsed.startsIn
   if (parsed.giver) entry.giver = parsed.giver
   if (parsed.minLevel != null) entry.minLevel = parsed.minLevel
   if (parsed.classes.length) entry.classes = parsed.classes
@@ -81,6 +80,8 @@ export function buildQuestCatalog(pages: readonly QuestSourcePage[], isItem: (ti
     if (reason) skipped.push({ page: p.title, reason })
     else quests.push(toQuestEntry(parsed, groundSpawnsOf(p.wikitext, isItem)))
   }
+  // A FIXED collation: the default locale is the machine's, and the committed file must be the same
+  // bytes wherever it is rebuilt (the committed-equals-rebuild law, tests/questHealth.test.mts).
   quests.sort((a, b) => a.page.localeCompare(b.page, 'en'))
   return { quests, skipped }
 }

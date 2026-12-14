@@ -173,7 +173,9 @@ test('zoneOptions over the REAL catalog: 158 zones, Cazic Thule folded to one 30
   // table's name (EC/WC/EFP/WFP/BBM, the Karana/Ro/Guk families, The Hole, Splitpaw Lair + Infected
   // Paw + The Lair of the Splitpaw, the three Runnyeye spellings, ...) - 41 duplicate options
   // gone, 11 renamed to the log's name. Each merge is a row of that table, never a matcher.
-  // The Kunark client unified East and West Cabilis into one zone.
+  // 159 -> 158 with the 2026-12-01 Kunark patch, again with no catalog change: Cabilis is one city
+  // now, so `East Cabilis` and `West Cabilis` merge into the table's `Cabilis` (and `Firiona Vie`
+  // is listed under its new name, `Tomar's Terrorfields`, one option either way).
   assert.equal(opts.length, 158, 'the committed catalog stopped yielding 158 zones')
   // The corpus spells it `Cazic Thule` (28 rows) AND `Cazic-Thule` (2); both resolve to the
   // table's `Temple of Cazic-Thule` (the log's spelling), and 30 is the number the picker states.
@@ -185,7 +187,7 @@ test('zoneOptions over the REAL catalog: 158 zones, Cazic Thule folded to one 30
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)))
 })
 
-test('zoneLootRows over the REAL catalog: Cazic Thule is 61 drops across 21 mobs', () => {
+test('zoneLootRows over the REAL catalog: Cazic Thule is 63 drops across 22 mobs', () => {
   // 42/15 -> 47/14 on the 2026-10-07 rescrape, all of it the wiki's own edits: `a lizard
   // ritualist` gained five Rubicite drops (1 -> 6), `Cazic Cenobite` and `Tae Ew Templar`/`Diviner`
   // gained Lizard Meat/Tail rows (+4), and `Tae Ew Archon` LEFT the table - its page (rev
@@ -195,8 +197,10 @@ test('zoneLootRows over the REAL catalog: Cazic Thule is 61 drops across 21 mobs
   // entry - Tae Ew Archon is back (+4), a lizard judicator (+3 Words), a lizard page (+2), a lizard
   // warder (+2), a lizard defender (+1), and the `Cazic-Thule`-spelled a dwarven merc / a gnomish
   // mage (+1 each). The group link "Fine Steel Weapons" on the Archon's list is NOT read.
+  // 61/21 -> 63/22 on the 2026-11-25 rescrape, both the wiki's own edits: `a lizard page` and
+  // `a lizard probationer` (no drops before) each gained a `{{:Lizardman Fang}}` loot entry.
   const rows = zoneLootRows({ zone: 'Cazic Thule', catalog: REAL, seenByItem: NO_SEEN })
-  assert.deepEqual(zoneLootSummary(rows), { mobs: 21, drops: 61, outOfEra: 0, seen: 0, upgrades: 0 })
+  assert.deepEqual(zoneLootSummary(rows), { mobs: 22, drops: 63, outOfEra: 0, seen: 0, upgrades: 0 })
   assert.ok(rows.every((r) => r.item.trim() !== ''), 'a drop row carried an empty item name')
   assert.ok(rows.every((r) => r.mobPage !== '' && r.era.key === r.itemKey))
   assert.equal(new Set(rows.map((r) => r.key)).size, rows.length, 'a row key collided')
@@ -234,6 +238,29 @@ test('zoneLootRows over the REAL catalog: Thurgadin folds 32 of its 43 drops out
   assert.equal(shown.length + summary.outOfEra, all.length)
   // …and nothing shown is one of the folded ones.
   assert.ok(!shown.some((r) => r.outOfEra))
+})
+
+test('zoneLootRows over the REAL catalog: Nektropos Castle is in era, drop for drop (GitHub #18)', () => {
+  // The Castle Nektropos patch zones are EQL-new, and before zones.ts carried them a drop found only
+  // here read `era?` — this surface asks the ZONE, never the item's banner (the header's stated limit).
+  // The wiki files these pages under {{Classic Era}} and zones.ts section 5 says so, so the whole
+  // table is in era from the zone layer alone. The log's own spelling (ZoneNames.txt `28^Nektropos
+  // Castle`) is the catalog's, so the raw log zone and the picker's option land on the same rows.
+  const rows = zoneLootRows({ zone: 'Nektropos Castle - Group 2', catalog: REAL, seenByItem: NO_SEEN })
+  assert.ok(rows.length >= 70, `expected the castle's drop table, got ${String(rows.length)} rows`)
+  assert.ok(rows.some((r) => r.item === 'Checkmate' && r.mob === 'The Game Master'))
+  for (const r of rows) assert.equal(eraChip(r.era), null, `${r.item} off ${r.mob} should read in era`)
+  assert.equal(zoneLootSummary(rows).outOfEra, 0)
+  // And its two neighbours from the same patch.
+  const nerius = zoneLootRows({ zone: 'Lake Nerius', catalog: REAL, seenByItem: NO_SEEN })
+  assert.ok(nerius.length > 0, 'Lake Nerius')
+  for (const r of nerius) assert.equal(eraChip(r.era), null, `Lake Nerius: ${r.item} should read in era`)
+  // The Undercrofts' 24 mob pages state NO loot (2026-11-25 cache): the nine rows it used to show
+  // were all "None", the `{{:None}}` placeholder read as an item, which the loot parser now refuses.
+  // So no non-empty check here; whatever the wiki adds later must still read in era.
+  const crofts = zoneLootRows({ zone: 'Nektropos Undercrofts', catalog: REAL, seenByItem: NO_SEEN })
+  assert.ok(crofts.every((r) => r.item !== 'None'), 'a placeholder reached the Undercrofts table')
+  for (const r of crofts) assert.equal(eraChip(r.era), null, `Nektropos Undercrofts: ${r.item} should read in era`)
 })
 
 test('filterRows over the REAL catalog: the search narrows within the era fold', () => {

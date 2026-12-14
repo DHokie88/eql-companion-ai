@@ -1,3 +1,4 @@
+import { setEffectScore } from '../../../../shared/build/effectScore'
 import { useBuildLoadout, type PlannedGear } from './useBuildLoadout'
 import { strategyAllows, strategyScorer, strategyWeights, type BuildStrategy } from '@shared/build/strategies'
 // THE BUILD TAB'S STATE (EQ Zera, 2026-09-06): the worn set read off the inventory dump, the
@@ -106,8 +107,11 @@ export interface BuildState {
   canLoadOwned: boolean
   weights: BuildWeights
   meters: Meters
-  /** the selected profile's score, and the best it could reach */
-  score: { current: number; best: number }
+  /**
+   * The selected profile's ITEM weight and the best it could reach (what ranks), and what the set's
+   * effects add on top (effectScore.ts: effects can usually be moved to other gear, so they are apart).
+   */
+  score: { current: number; best: number; effects: number }
   kit: SoloKit
   solo: SoloReading
   upgrades: CellUpgrade[]
@@ -190,7 +194,7 @@ export function useBuild(): BuildState {
     const current = buildScore(set, weights, rowScore, hasteScore) + gearManaScore(manaBaseline, worn.values(), set.values())
     const bestSet = bestBuild(candidates, BUILD_CELLS, { classes, weights, excluded, score: rowScore, hasteScore, mana })
     const estimate = buildScore(bestSet, weights, rowScore, hasteScore) + gearManaScore(manaBaseline, worn.values(), bestSet.values())
-    return { current, best: Math.max(current, estimate) }
+    return { current, best: Math.max(current, estimate), effects: setEffectScore(set.values(), weights) }
   }, [set, weights, rowScore, hasteScore, manaBaseline, worn, candidates, classes, excluded, mana])
 
 

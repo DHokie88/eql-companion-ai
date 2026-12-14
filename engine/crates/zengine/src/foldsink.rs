@@ -29,6 +29,7 @@ use crate::ingest::{
     CombatOpts, CombatSnapshot, Event, EventSink, FightHit, FightSearch, ModuleSnapshot,
     SinkFactory, SinkInputs, SinkReport,
 };
+use crate::module_query::ModuleQuery;
 use crate::views;
 
 /// The factory `main.rs` hands the world: every attach folds the whole registry.
@@ -206,10 +207,16 @@ fn cluster_deps(inputs: &SinkInputs<'_>, launch_ms: i64) -> fold::ClusterDeps {
 /// `log`: a fold that cannot say whose log it is cannot file its counts under a character. A real
 /// attach cannot reach it — `ingest::run` already refuses a nameless log.
 fn source_key(inputs: &SinkInputs<'_>) -> String {
-    let Some(name) = inputs.character else {
+    source_key_of(inputs.log, inputs.character)
+}
+
+/// [`source_key`] from its two inputs, for the checkpoint key, which has to name the same bucket
+/// the seed discards.
+pub fn source_key_of(log: &std::path::Path, character: Option<&str>) -> String {
+    let Some(name) = character else {
         return "log".to_owned();
     };
-    let server = server_of(inputs.log).unwrap_or_default();
+    let server = server_of(log).unwrap_or_default();
     format!("{name}_{server}").to_lowercase()
 }
 
@@ -309,12 +316,25 @@ impl EventSink for FoldSink {
     /// This splits the module's `{ seq, state }` pair rather than re-deriving either half: four
     /// modules publish a private revision counter instead of an event seq, and reading it off
     /// anything but the module's own answer would be a second opinion about a number it owns.
-    fn snapshot(&self, module: &str) -> Option<ModuleSnapshot> {
-        let published = self.fold.registry.snapshot_of(module)?;
-        Some(ModuleSnapshot {
+    ///
+    /// A PROJECTED question (`module_query.rs`) keeps only the keys it names. `buffs` projected to
+    /// `active` is answered from the module's own pull seam without building the rest: the same
+    /// `active_buffs()` list and the same `revision()` seq its `snapshot()` publishes, never the
+    /// message-overlay diagnostics a phone does not read.
+    fn snapshot(&self, query: &ModuleQuery) -> Option<ModuleSnapshot> {
+        if query.is_buffs_active() {
+            let buffs = self.fold.registry.buffs()?;
+            let active = serde_json::to_value(buffs.active_buffs()).ok()?;
+            return Some(ModuleSnapshot {
+                seq: buffs.revision(),
+                state: serde_json::json!({ "active": active }),
+            });
+        }
+        let published = self.fold.registry.snapshot_of(&query.id)?;
+        Some(query.project(ModuleSnapshot {
             seq: published.get("seq").and_then(serde_json::Value::as_i64)?,
             state: published.get("state").cloned()?,
-        })
+        }))
     }
 
     /// The view layer's door. One `match` on the source, and each arm reads its module through that
@@ -451,14 +471,38 @@ impl EventSink for FoldSink {
     /// The roster is pulled from the registry, exactly as `Fold::observe` pulls it on every event.
     /// Anywhere else would be a second answer to "who am I grouped with" beside the one the meter's
     /// rows were attributed under, and the scope chip and the rows it filters must not disagree.
+    ///
+    /// TWO THINGS THE LANE KNOWS RIDE THE ANSWER (`fold::lane`'s header has the report):
+    ///
+    ///   * `engineFault` - the lane's thread is gone, so its engine is frozen wherever it stopped
+    ///     (usually still `hydrating`) and the meter would otherwise draw "still loading" forever.
+    ///   * the lines it SKIPPED because folding them panicked: `combatSkipped` for the session, and
+    ///     on the selected fight `skippedLines` (the lines whose timestamp falls in that fight's
+    ///     span, `CombatEngine::skip_window`) plus `skippedApproximate` when any of them was skipped
+    ///     past the lane's rollback budget - the only case where the numbers may be slightly off.
+    ///   * `combatSkippedMessages`: non-line messages skipped the same way, counted apart.
     fn combat_snapshot(&self, opts: &CombatOpts) -> Option<CombatSnapshot> {
         let lane = self.fold.lane.as_ref()?;
         let now = self.combat_now();
-        Some(CombatSnapshot {
-            now,
-            state: lane
-                .with(|engine, roster| engine.snapshot(now, &snapshot_opts(opts), Some(roster))),
-        })
+        let (mut state, window) = lane.with(|engine, roster| {
+            let state = engine.snapshot(now, &snapshot_opts(opts), Some(roster));
+            let window = state["selectedId"]
+                .as_str()
+                .and_then(|id| engine.skip_window(id));
+            (state, window)
+        });
+        if let Some(fault) = lane.fault() {
+            state["engineFault"] = serde_json::Value::String(fault);
+        }
+        if lane.skipped() > 0 {
+            state["combatSkipped"] = serde_json::Value::from(lane.skipped());
+            mark_skipped(&mut state, window.map(|(a, b)| lane.skipped_between(a, b)));
+        }
+        let messages = lane.skipped_messages();
+        if messages > 0 {
+            state["combatSkippedMessages"] = serde_json::Value::from(messages);
+        }
+        Some(CombatSnapshot { now, state })
     }
 
     /// The fight search. The corpus is the engine's — uncapped history plus the open fight, through
@@ -584,6 +628,20 @@ impl EventSink for FoldSink {
 
 /// The ingest's opts, in the fold's vocabulary. The one place the two spellings meet — see
 /// [`crate::ingest::CombatOpts`] for why there are two.
+/// Put the selected fight's skipped-line count (and whether it is approximate) on its view.
+fn mark_skipped(state: &mut serde_json::Value, in_selected: Option<(u32, bool)>) {
+    let Some((n, approximate)) = in_selected else {
+        return;
+    };
+    if n == 0 || !state["selected"].is_object() {
+        return;
+    }
+    state["selected"]["skippedLines"] = serde_json::Value::from(n);
+    if approximate {
+        state["selected"]["skippedApproximate"] = serde_json::Value::Bool(true);
+    }
+}
+
 fn snapshot_opts(opts: &CombatOpts) -> fold::combat::SnapshotOpts {
     fold::combat::SnapshotOpts {
         selected_id: opts.selected_id.clone(),

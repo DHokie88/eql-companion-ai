@@ -16,8 +16,8 @@ export type { ReleaseEntry, ReleaseEntryKind, ReleaseNote, WhatsNewState, WhatsN
 
 export const UPSTREAM_BASE = {
   project: 'EQ-Zera',
-  version: '1.28.0',
-  commit: '61029a77297584e2bbb6f18ab0b5096eefb03094'
+  version: '1.31.17',
+  commit: '3b4508ef52e5cb257b253ca010bce345ed76ac48'
 } as const
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [

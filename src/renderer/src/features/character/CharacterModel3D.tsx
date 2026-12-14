@@ -15,8 +15,8 @@ import { type JSX, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { PALETTE } from '../../../../shared/palette'
+import { attachBone, gripMount, hangPieces } from './figureMounts'
 import type { EqModelClip, EqModelHands, EqModelMaterial, EqModelMesh, EqModelPayload, EqModelWear, Tint } from '@shared/eqModel'
-import { attachPointMounts } from './figureMounts'
 
 /** A texture from a data URL, in the game's pixel look: nearest magnification, sRGB, repeating. */
 function loadTexture(loader: THREE.TextureLoader, url: string): THREE.Texture {
@@ -108,6 +108,8 @@ function buildSkeleton(model: EqModelPayload): THREE.Skeleton {
     bone.name = b.name
     bone.position.set(b.t[0], b.t[1], b.t[2])
     bone.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3])
+    // A Luclin rig states per-bone scales (a folded-away buttock, bulked deltoids); classic never does.
+    if (b.s !== undefined) bone.scale.setScalar(b.s)
     return bone
   })
   model.bones.forEach((b, i) => {
@@ -132,6 +134,7 @@ function buildClip(clip: EqModelClip, skeleton: THREE.Skeleton): THREE.Animation
     }
     tracks.push(new THREE.VectorKeyframeTrack(`${bone.name}.position`, times, pad(track.t, 3)))
     tracks.push(new THREE.QuaternionKeyframeTrack(`${bone.name}.quaternion`, times, pad(track.q, 4)))
+    if (track.s) tracks.push(new THREE.VectorKeyframeTrack(`${bone.name}.scale`, times, pad(track.s.flatMap((v) => [v, v, v]), 3)))
   }
   return new THREE.AnimationClip(clip.name, (clip.frames * clip.frameMs) / 1000, tracks)
 }
@@ -202,14 +205,6 @@ function buildGeometry(m: EqModelMesh, mc: MaterialCache): { geo: THREE.BufferGe
   return { geo, mats }
 }
 
-function hangPointMounts(model: EqModelPayload, skeleton: THREE.Skeleton, mc: MaterialCache): void {
-  const mounts = (model.mounts ?? []).map((mount) => {
-    const { geo, mats } = buildGeometry(mount.mesh, mc)
-    return { point: mount.point, mesh: new THREE.Mesh(geo, mats) }
-  })
-  attachPointMounts(skeleton.bones, model.actor, mounts)
-}
-
 /** Build the figure: skinned body meshes on one skeleton, weapons on their bones, the idle playing. */
 function buildFigure(model: EqModelPayload): Built {
   const built: Built = { group: new THREE.Group(), geometries: [], materials: [], textures: [], mixer: null, flipbooks: [], turning: [] }
@@ -235,8 +230,9 @@ function buildFigure(model: EqModelPayload): Built {
   built.group.updateMatrixWorld(true)
   for (const mesh of skinned) mesh.bind(skeleton)
   for (const w of model.weapons) {
-    const bone = skeleton.bones.find((b) => b.name.endsWith(`${w.attach}_DAG`))
-    if (!bone) continue
+    const found = attachBone(skeleton, model.actor, w.attach)
+    if (!found) continue
+    const bone = gripMount(found, w.grip)
     const { geo, mats } = buildGeometry(w.mesh, mc)
     const held = new THREE.Mesh(geo, mats)
     if (!w.mesh.rigged) {
@@ -251,7 +247,10 @@ function buildFigure(model: EqModelPayload): Built {
     for (const m of mats) if (m instanceof THREE.MeshLambertMaterial && m.blending === THREE.AdditiveBlending) glows.push(m)
     built.turning.push({ pivot, glows })
   }
-  hangPointMounts(model, skeleton, mc)
+  hangPieces(model, skeleton, (mesh) => {
+    const { geo, mats } = buildGeometry(mesh, mc)
+    return new THREE.Mesh(geo, mats)
+  })
   const idle = model.clips[0]
   if (idle && root) {
     built.mixer = new THREE.AnimationMixer(root)
@@ -272,6 +271,11 @@ interface CameraView {
   actor: string
   pos: THREE.Vector3
   target: THREE.Vector3
+}
+
+/** The body a camera view belongs to: the actor, and which of its two models (a Luclin figure is a different body and is framed afresh). */
+function viewKey(model: EqModelPayload): string {
+  return model.luclin === true ? `${model.actor}:luclin` : model.actor
 }
 
 export function CharacterModel3D({ model, spin }: { model: EqModelPayload; spin: boolean }): JSX.Element {
@@ -357,7 +361,7 @@ export function CharacterModel3D({ model, spin }: { model: EqModelPayload; spin:
     // …unless this is the same character wearing something different, in which case the reader's
     // own orbit is restored over the freshly framed default.
     const kept = lastView.current
-    if (kept?.actor === model.actor) {
+    if (kept?.actor === viewKey(model)) {
       camera.position.copy(kept.pos)
       controls.target.copy(kept.target)
     }
@@ -370,15 +374,19 @@ export function CharacterModel3D({ model, spin }: { model: EqModelPayload; spin:
     ring.position.y = -size.y / 2
     scene.add(ring)
 
-    const clock = new THREE.Clock()
+    // `Timer`, not `Clock`: three r183 deprecated Clock. A Timer advances only on `update()`, so
+    // every read in one frame sees the same instant.
+    const timer = new THREE.Timer()
     let raf = 0
     let alive = true
     const tick = (): void => {
       if (!alive) return
-      const dt = clock.getDelta()
+      timer.update()
+      const dt = timer.getDelta()
+      const elapsed = timer.getElapsed()
       built.mixer?.update(dt)
-      advanceFlipbooks(built.flipbooks, clock.elapsedTime * 1000)
-      advanceTurning(built.turning, clock.elapsedTime, dt)
+      advanceFlipbooks(built.flipbooks, elapsed * 1000)
+      advanceTurning(built.turning, elapsed, dt)
       if (spinning.current) figure.rotation.z += 0.003
       controls.update()
       renderer.render(scene, camera)
@@ -388,7 +396,7 @@ export function CharacterModel3D({ model, spin }: { model: EqModelPayload; spin:
     return () => {
       alive = false
       // FIRST, before anything is disposed: where the reader was looking from.
-      lastView.current = { actor: model.actor, pos: camera.position.clone(), target: controls.target.clone() }
+      lastView.current = { actor: viewKey(model), pos: camera.position.clone(), target: controls.target.clone() }
       cancelAnimationFrame(raf)
       controls.dispose()
       renderer.dispose()
@@ -510,9 +518,10 @@ function remember(key: string, model: EqModelPayload | null): void {
 }
 
 /** Fetch the model for a race code, dressed and armed; null while loading or when the game is not installed. */
-export function useEqModel(code: string, wear: EqModelWear, hands: EqModelHands): { model: EqModelPayload | null; ready: boolean } {
-  // Compared by VALUE: a fresh object per render must not refetch a five-megabyte parse.
-  const argsKey = JSON.stringify([wear, hands])
+export function useEqModel(code: string, wear: EqModelWear, hands: EqModelHands, luclin = false): { model: EqModelPayload | null; ready: boolean } {
+  // Compared by VALUE: a fresh object per render must not refetch a five-megabyte parse. The Luclin
+  // switch is part of the key, so flipping it back is a cache hit and not a second parse.
+  const argsKey = JSON.stringify([wear, hands, luclin])
   const key = `${code}|${argsKey}`
   const [state, setState] = useState<{ model: EqModelPayload | null; ready: boolean }>(() =>
     PAYLOADS.has(key) ? { model: PAYLOADS.get(key) ?? null, ready: true } : { model: null, ready: false }
@@ -527,9 +536,9 @@ export function useEqModel(code: string, wear: EqModelWear, hands: EqModelHands)
     }
     let alive = true
     setState((s) => ({ ...s, ready: false }))
-    const [w, h] = JSON.parse(argsKey) as [EqModelWear, EqModelHands]
+    const [w, h, lu] = JSON.parse(argsKey) as [EqModelWear, EqModelHands, boolean]
     void window.eq
-      .eqModel(code, w, h)
+      .eqModel(code, w, h, lu)
       .then((model) => {
         remember(key, model)
         if (alive) setState({ model, ready: true })

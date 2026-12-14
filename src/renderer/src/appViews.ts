@@ -17,6 +17,7 @@ export type View =
   | 'travel'
   | 'bosses'
   | 'posky'
+  | 'races'
   | 'aa'
   | 'alerts'
   | 'leveling'
@@ -109,6 +110,7 @@ export const VIEW_LABELS: Record<View, string> = {
   travel: 'Travel',
   bosses: 'Raid Targets',
   posky: 'Plane of Sky',
+  races: 'Races',
   aa: 'AAs',
   alerts: 'Alerts',
   leveling: 'Leveling',
@@ -139,7 +141,7 @@ export const VIEW_LABELS: Record<View, string> = {
   crafting: 'Crafting',
   buffs: 'Buffs',
   timers: 'Timers',
-  patchnotes: 'Patch Notes',
+  patchnotes: 'EQL News',
   worth: 'New tools',
   preferences: 'Preferences',
   triage: 'Triage',
@@ -162,6 +164,7 @@ const KNOWN_VIEWS: View[] = [
   'travel',
   'bosses',
   'posky',
+  'races',
   'aa',
   'alerts',
   'leveling',

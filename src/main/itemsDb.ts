@@ -24,7 +24,7 @@
 //     rare; otherwise the title IS the name.
 // Both are restored in ONE place, `knowledgeFromDb`, so no caller ever sees the compact form.
 
-import { hasBonusDamage, itemBaseName, parseStatsBlock } from '../shared/itemStats'
+import { itemBaseName, withFlagFiledStats, withQualifiedDamage } from '../shared/itemStats'
 // The rename overlay (JOS-415) — items.json is a scrape rewritten wholesale, so a name the wiki
 // has since changed is corrected at LOAD, never in the file. Read its header before adding a row.
 import { renamedItems } from '../shared/itemRenames'
@@ -86,9 +86,8 @@ export function knowledgeFromDb(entry: ItemDbEntry): Omit<ItemKnowledge, 'cached
 
 /** Correct old parsed records without discarding separately supplied classes, slots or effects. */
 function repairStoredDamage(entry: ItemDbEntry): ItemDbEntry {
-  if (!entry.stats || !entry.statsBlock || !hasBonusDamage(entry.statsBlock)) return entry
-  const parsed = parseStatsBlock(entry.statsBlock)
-  return { ...entry, stats: { ...entry.stats, dmg: parsed.dmg, extras: parsed.extras } }
+  if (!entry.stats) return entry
+  return { ...entry, stats: withFlagFiledStats(withQualifiedDamage(entry.stats, entry.statsBlock)) }
 }
 
 /** Apply a reviewed base AC correction to both bundled and newly downloaded wiki records. */
@@ -120,6 +119,22 @@ export function canonicalTitle(title: string): string {
  */
 export function corpusItemTest(items: Readonly<Record<string, ItemDbEntry>>): (title: string) => boolean {
   const pages = new Set(Object.values(items).map((e) => canonicalTitle(e.page)))
+  return (title) => pages.has(canonicalTitle(title))
+}
+
+/**
+ * PURE: "is this wiki page title a SPELL SCROLL item page?" A scroll's statsblock is the only one
+ * that states `Mana Cost:` (measured 2026-11-25: 30 corpus pages, all scrolls). Three of them are
+ * titled without the `Spell: ` prefix (`Improved Invis vs Undead`), and a loot link labelled
+ * `Spell: Improved Invis vs Undead` reaches only that page; `Tears of Prexus`, reached the same
+ * way, is a research component and is NOT the scroll.
+ */
+export function corpusScrollTest(items: Readonly<Record<string, ItemDbEntry>>): (title: string) => boolean {
+  const pages = new Set(
+    Object.values(items)
+      .filter((e) => e.stats?.flags.some((f) => f.startsWith('Mana Cost:')) === true)
+      .map((e) => canonicalTitle(e.page))
+  )
   return (title) => pages.has(canonicalTitle(title))
 }
 

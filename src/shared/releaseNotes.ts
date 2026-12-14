@@ -135,6 +135,500 @@ export interface ReleaseNote {
  * still sees exactly the releases above it.
  */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
+  // Out-of-date skin toast; second post-Kunark quest refresh.
+  {
+    version: '1.31.17',
+    date: '2026-12-12',
+    entries: [
+      {
+        kind: 'new',
+        text: 'If your EQZera in-game skin is out of date after a game patch, EQ Zera now tells you at launch and can update it in one click. An old skin hides windows the patch added, like Collections.'
+      },
+      {
+        kind: 'changed',
+        text: 'Quest data is refreshed again from the latest wiki edits. Claw of the Spiritual Elder grows from 10 to 30 steps, Patriarch Armor from 26 to 32, and the Sebilis and Veeshan\'s Peak key picks up three more.'
+      },
+      {
+        kind: 'changed',
+        text: 'The Cleric, Druid and Ranger epics, Necromancer Skullcap Quests and Crusader\'s Tests are updated, with smaller wording fixes to five more quests. Ticked steps reset on quests whose steps changed.'
+      }
+    ]
+  },
+  // Quest data refresh from the wiki edits made since the Kunark launch.
+  {
+    version: '1.31.16',
+    date: '2026-12-09',
+    entries: [
+      {
+        kind: 'changed',
+        text: 'Quest data is refreshed from the wiki edits made since Kunark launched. The Sebilis and Veeshan\'s Peak key now follows the Kunark route: Trakanon\'s Tooth, then a Karnor\'s Keep raid for the VP key.'
+      },
+      {
+        kind: 'changed',
+        text: 'The Berserker Epic guide drops its duplicate steps, and the Patriarch Armor quest grows from 20 to 26 steps. Claw of the Spiritual Elder, Shaman Skull Quests and four class epics pick up smaller wiki fixes.'
+      },
+      {
+        kind: 'changed',
+        text: 'Ticked steps reset on the quests whose step lists changed, so your checklist lines up with the new guide.'
+      }
+    ]
+  },
+  // Item weight ranks; effects shown apart. Bane procs and haste fixed.
+  {
+    version: '1.31.15',
+    date: '2026-12-09',
+    entries: [
+      {
+        kind: 'changed',
+        text: 'Build scores now rank gear by its stats alone. Procs, focus and worn effects show beside each score as +~N fx, since an effect can usually be moved to other gear, so a weak item with a good proc no longer outranks much better gear.'
+      },
+      {
+        kind: 'fixed',
+        text: 'Procs that only hit undead or summoned mobs, like Banish Undead on DawnFire, are no longer counted as DPS. They are listed as undead only.'
+      },
+      {
+        kind: 'fixed',
+        text: 'Haste now counts once in Build scores, as it does in game. A worn haste effect or Haste stat adds nothing beside gear that already gives as much.'
+      }
+    ]
+  },
+  // Quest guides you can follow in game: next step, item sources, map buttons.
+  {
+    version: '1.31.14',
+    date: '2026-12-09',
+    entries: [
+      {
+        kind: 'new',
+        text: 'Quest guides now open on a Next step card: the first step you have not done, where it happens, a map of that zone, and a Travel route from the zone you are in. It is on the Epics tab too.'
+      },
+      {
+        kind: 'new',
+        text: 'The Items section shows where to get each item you still need, grouped by zone: which mob drops it, or which NPC hands it to you and at what step, with map chips. Items you have looted are ticked.'
+      },
+      {
+        kind: 'new',
+        text: 'Show on map buttons under each quest title pin all of that quest\'s known spots for a zone at once, and steps get a Where row listing the items and NPCs they mention.'
+      },
+      {
+        kind: 'fixed',
+        text: 'The map no longer pins quest spots in Cabilis or Tomar\'s Terrorfields that are from before the Kunark rebuild.'
+      }
+    ]
+  },
+  // Epics tab, Kunark raid targets, new and fuller quest guides.
+  {
+    version: '1.31.13',
+    date: '2026-12-09',
+    entries: [
+      {
+        kind: 'new',
+        text: 'A new Epics tab, right under Quests. Pick a class (it opens on yours) to see the epic weapon, who starts it and where, the key pieces you have already looted, and the steps as a checklist with a progress bar.'
+      },
+      {
+        kind: 'new',
+        text: 'Epic progress is shared with the Quests tab, so a step ticked in one is ticked in the other. Each class also links to its eqlwiki page and its 1.0 epic guide on eqprogression.com.'
+      },
+      {
+        kind: 'new',
+        text: 'Raid Targets now has a Kunark section: the four Kunark dragons, Venril Sathir, the Chardok royals, Trakanon and the Veeshan\'s Peak dragons. Kills count from your log like the classic targets.'
+      },
+      {
+        kind: 'new',
+        text: 'The Berserker epic is now in the Quests tab, along with the first Kunark Beastlord quests. The Quests tab also has an Epic guides filter that lists one epic per class.'
+      },
+      {
+        kind: 'fixed',
+        text: 'Many quest guides were missing their indented steps. They now show in full, so Monk Shackles lists all seven shackles and the epics keep their endings. If you tracked one of these quests, its hand ticks reset.'
+      },
+      {
+        kind: 'changed',
+        text: 'Cabilis was rebuilt and Firiona Vie is now Tomar\'s Terrorfields, so quest /locs in those zones are marked as from before the rebuild instead of being shown as reliable.'
+      }
+    ]
+  },
+  // Rulers of Kunark: level cap 55, spell ranks to +11, Kunark is the current era.
+  {
+    version: '1.31.12',
+    date: '2026-12-08',
+    entries: [
+      {
+        kind: 'changed',
+        text: 'Rulers of Kunark is live, and EQ Zera now treats Kunark as the current era. Kunark drops, epics and armor sets count as available in the Gear tab, and only Velious and later are marked as not yet released.'
+      },
+      {
+        kind: 'changed',
+        text: 'The level cap is now 55. The Level Guide, the leveling pace and the reincarnation forecast all go to 55, and reincarnations you made at 50 still count.'
+      },
+      {
+        kind: 'changed',
+        text: 'The spell rank slider now goes to +11. The +11 numbers follow the same per-rank rule as +1 to +10 until a real +11 cast shows up in a log.'
+      },
+      {
+        kind: 'fixed',
+        text: 'The Reincarnation: Class Completionist AA is read under its new name, so the AA planner keeps counting it.'
+      }
+    ]
+  },
+  // Dungeon Crawl estimate: per-tier goals.
+  {
+    version: '1.31.11',
+    date: '2026-12-08',
+    entries: [
+      {
+        kind: 'new',
+        text: 'Getting to Kunark: the Travel tab now routes you through the translocators on the Butcherblock dock (/loc 852, 3179) and the Oasis of Marr dock (/loc 883, -833). Both take you to Timorous Deep.'
+      },
+      {
+        kind: 'fixed',
+        text: 'The Run tracker\'s Dungeon Crawl estimate no longer reads 100% too early at higher tiers. A tier 4 Plane of Hate crawl now counts toward about 189 kills and 10 rares instead of 137 and 11.'
+      }
+    ]
+  },
+  // The EQ Zera community Discord.
+  {
+    version: '1.31.10',
+    date: '2026-12-03',
+    entries: [
+      {
+        kind: 'new',
+        text: 'EQ Zera has a Discord! Preferences, Feedback has a Join the Discord button. It has help, bug reports, feature requests, patch notes for EQ Zera and the game, and a channel for every EverQuest Legends server.'
+      }
+    ]
+  },
+  // Kunark 51-60 disciplines from the player's own spell file, shown from launch day.
+  {
+    version: '1.31.9',
+    date: '2026-12-03',
+    entries: [
+      {
+        kind: 'new',
+        text: 'On December 8 the Leveling tab adds the level 51-60 disciplines for every melee and hybrid class. No wiki lists them yet, so EQ Zera reads them from your own game files, and each one opens a spell card with its endurance cost, reuse time and effects.'
+      },
+      {
+        kind: 'new',
+        text: 'From launch day, spell cards also cover the new Bloodbound and Vigor Convert spells and the patch changes to existing spells, such as the new Manifest Elements cast time. Nothing appears early, and it shows up without restarting the app.'
+      }
+    ]
+  },
+  // Performance pass and Kunark zone/travel prep.
+  {
+    version: '1.31.8',
+    date: '2026-12-03',
+    entries: [
+      {
+        kind: 'changed',
+        text: 'EQ Zera now uses about 40% less memory. The log engine frees finished fights, item and quest data loads only when needed, and the app no longer starts unused audio and video services.'
+      },
+      {
+        kind: 'changed',
+        text: 'Relaunching after a play session picks up where the engine left off instead of re-reading your whole log, so the meter is live in seconds. Every number is the same as before.'
+      },
+      {
+        kind: 'changed',
+        text: 'The phone link now only works while a phone is actually connected, which cuts background CPU use to almost nothing. Open windows also share one read of your data instead of each fetching their own.'
+      },
+      {
+        kind: 'new',
+        text: 'The Performance overlay now lists memory and CPU for every part of the app.'
+      },
+      {
+        kind: 'new',
+        text: "Ready for Rulers of Kunark: Firiona Vie is now Tomar's Terrorfields, Cabilis is one city, and Veksar is added. On December 8 the Travel tab adds the Timorous Deep hub and the Kunark translocators, with unconfirmed routes clearly marked."
+      }
+    ]
+  },
+  // Combat never spins forever, EQL News, spells_us.txt after the Dec 1 patch, spell lines.
+  {
+    version: '1.31.7',
+    date: '2026-12-03',
+    entries: [
+      {
+        kind: 'fixed',
+        text: 'The combat meter can no longer get stuck on "Reading log..." forever. A log line the meter cannot read is skipped and the fight is rebuilt without it, so the numbers stay exact, and that fight notes how many lines were skipped.'
+      },
+      {
+        kind: 'fixed',
+        text: 'If the combat meter ever cannot answer, it now says so with a Send a bug report button instead of spinning, and the engine shows a notice if it keeps restarting.'
+      },
+      {
+        kind: 'fixed',
+        text: "Mob resist estimates and spell figures work again after the December 1 game patch changed spells_us.txt."
+      },
+      {
+        kind: 'new',
+        text: 'The Patch Notes tab is now EQL News: developer news posts and patch notes in one list, with filters and unread counts for each.'
+      },
+      {
+        kind: 'fixed',
+        text: "Summon Companion no longer claims to replace Vigilant Spirit. Pet utility spells, weapon proc hits and recourse effects are no longer listed as upgrades in spell lines (Ranger Call of Fire, Shadow Knight Shroud of Hate)."
+      }
+    ]
+  },
+  // Effect tooltips, quest links, item scaling rev 4, supporters.
+  {
+    version: '1.31.6',
+    date: '2026-12-01',
+    entries: [
+      {
+        kind: 'new',
+        text: "Hover any item effect (combat, worn, click, focus or proc) to see what it does. When the wiki has no description, the app reads the effect straight from the game's own spell file, and says so when nothing is known."
+      },
+      {
+        kind: 'new',
+        text: '"Used in quest" names on an item now link to that quest in the Quests tab, or to the Plane of Sky tracker for Sky tests.'
+      },
+      {
+        kind: 'fixed',
+        text: 'Upgraded item stats (+1 to +10) now use the latest EQLWiki scaling engine, calibrated against in-game screenshots. It matches 32 of 33 known in-game readings, up from 18, and adds Backstab, Range, Weapon Accuracy and the newer SV Void rule.'
+      },
+      {
+        kind: 'new',
+        text: 'Preferences, Thanks now has a Supporters list. Thank you, Michael Y., for the first coffee.'
+      }
+    ]
+  },
+  // The Level Guide and Travel tabs.
+  {
+    version: '1.31.5',
+    date: '2026-11-29',
+    entries: [
+      {
+        kind: 'new',
+        text: 'New Level Guide tab: the best places to level for your level, your three classes, your gear and solo or group play. Each spot shows its zone XP bonus, how many sources agree, what your trio is missing, and links to its sources.'
+      },
+      {
+        kind: 'new',
+        text: 'The Level Guide also lists where you leveled fastest yourself, measured from your own log, and which trio you ran there.'
+      },
+      {
+        kind: 'new',
+        text: "New Travel tab: pick where you are and where you want to go, and get turn-by-turn directions with a /loc for every zone line. It uses NPC translocators and boats, never other players' ports, and each step opens that zone's map with the exit marked."
+      },
+      {
+        kind: 'new',
+        text: 'Travel can also use your own Gate, Origin or self ports if you turn them on, and can avoid boats or dangerous zones. Kunark routes switch on once the way in is known.'
+      },
+      {
+        kind: 'new',
+        text: "Preferences, Thanks now credits the ProjectEQ database behind the travel routes, Brewall's maps and the players behind the Level Guide."
+      }
+    ]
+  },
+  // The Items tab: a general item lookup.
+  {
+    version: '1.31.4',
+    date: '2026-11-28',
+    entries: [
+      {
+        kind: 'new',
+        text: 'New Items tab: look up any of the 11,500+ items in the game by typing part of its name. Click an item to open its full item window.'
+      },
+      {
+        kind: 'new',
+        text: 'Narrow the list with dropdowns for category, slot, weapon type, class, race and era. Each row shows the key stats and where the item drops.'
+      }
+    ]
+  },
+  // AA per-rank potency in the planner, and the one-click Brewall map pack installer.
+  {
+    version: '1.31.3',
+    date: '2026-11-28',
+    entries: [
+      {
+        kind: 'new',
+        text: 'The AA planner now shows what each AA gives at the rank you hold and at the rank you plan to reach. Open an AA to see every rank side by side, with its cost.'
+      },
+      {
+        kind: 'new',
+        text: "Where the wiki leaves a rank blank, the planner fills it in from the game's own spell files or from other EQ Legends sites, and says where each number came from. Lay on Hands, Harm Touch and Turn Summoned now show every rank."
+      },
+      {
+        kind: 'new',
+        text: "New Brewall map pack installer under Preferences, Game. One click downloads Brewall's newest maps from eqmaps.info into your EverQuest maps folder, then you pick Brewall from the folder list at the top left of your in-game map."
+      },
+      {
+        kind: 'new',
+        text: 'The map pack installer is off until you turn it on, and Remove takes out only what it added.'
+      }
+    ]
+  },
+  // The Dirge lockout overlay for the 11/10 Denon's Desperate Dirge change.
+  {
+    version: '1.31.2',
+    date: '2026-11-27',
+    entries: [
+      {
+        kind: 'new',
+        text: "New Dirge lockout overlay: after your Denon's Desperate Dirge lands, it counts down until the same mobs can be hit again. Open it from the Overlay menu."
+      },
+      {
+        kind: 'new',
+        text: 'Since the 11/10 patch the Dirge can only land on the same target once every two ticks, and the game says nothing when it is blocked. The overlay shows how many mobs your last Dirge hit, red while they are locked, amber once they may be ready, and green when they surely are.'
+      },
+      {
+        kind: 'fixed',
+        text: 'The /loc map marker keeps working after your PC clock moves back, such as at the end of daylight saving time.'
+      }
+    ]
+  },
+  // Per-item +N projection on the item page, and the /loc map marker read from the log.
+  {
+    version: '1.31.1',
+    date: '2026-11-27',
+    entries: [
+      {
+        kind: 'new',
+        text: "Item pages now let you preview a piece of gear at any level from +0 to +10. Drag the slider and each stat that grows shows its +0 value beside the new one, starting at the item's own level."
+      },
+      {
+        kind: 'new',
+        text: 'Type /loc in game and the Maps tab marks where you are in your current zone. Each new /loc moves the marker, and it clears when you change zones.'
+      },
+      {
+        kind: 'fixed',
+        text: 'Times just after midnight now read 00:05 instead of 24:05.'
+      }
+    ]
+  },
+  // Quest locations, game-patch detection, AA tab additions, zone and data fixes, fresh wiki data.
+  {
+    version: '1.31.0',
+    date: '2026-11-25',
+    entries: [
+      {
+        kind: 'new',
+        text: 'Quest pages now show where things are: a location chip under each step, and a "Where to get it" line for each needed item, with ground spawns. Click a chip to open the Maps tab on that spot. Only places the wiki states are shown.'
+      },
+      {
+        kind: 'new',
+        text: 'Quest pins on the Maps tab: the NPCs, drops and spots for the quests you track are marked on the map of the zone you are in. Toggle them from the map legend.'
+      },
+      {
+        kind: 'new',
+        text: "If a game patch changes a file EQ Zera reads, the app now tells you which feature is paused instead of showing wrong numbers. Mob resist estimates pause until EQ Zera updates."
+      },
+      {
+        kind: 'new',
+        text: 'AAs tab: set your race to see only your Race Reincarnation AA, plans respect the Steadfast Will rank cap for your classes, and an "I respecced" button clears refunded ranks (with undo).'
+      },
+      {
+        kind: 'fixed',
+        text: 'Zone Loot counts your loot whatever spelling the game uses for the zone, such as Northern Felwithe or East Cabilis, and Temple of Cazic-Thule and the Liberated Citadel of Runnyeye now match everywhere.'
+      },
+      {
+        kind: 'fixed',
+        text: 'Spell scrolls now show up in mob loot tables, and 56 class and armor quests show their rewards again. Wiki data is refreshed as of today.'
+      },
+      {
+        kind: 'changed',
+        text: 'Updated Electron with its latest security fixes, and the window remembers its place more reliably on high-DPI displays.'
+      }
+    ]
+  },
+  // Quest steps for the Nektropos-patch quest pages, and a fresh quest scrape.
+  {
+    version: '1.30.1',
+    date: '2026-11-24',
+    entries: [
+      {
+        kind: 'fixed',
+        text: 'Quests from the Nektropos patch, like Hate, Betrayal, and Trust, now show their step-by-step walkthrough, starting zone and rewards. Quest data is refreshed from the wiki as of today.'
+      },
+      {
+        kind: 'fixed',
+        text: "Mob resist estimates work again. The game's latest patch changed the layout of its spell file, and the app had stopped reading it."
+      }
+    ]
+  },
+  // Reincarnation tracking and the AA planner.
+  {
+    version: '1.30.0',
+    date: '2026-11-24',
+    entries: [
+      {
+        kind: 'new',
+        text: 'Reincarnation tracking on the Leveling tab: the app spots a reincarnation in your log, marks it on the chart, and restarts the level estimate at 1 instead of calling it a class swap. It also shows your extra XP requirement and how long the next run to 50 should take.'
+      },
+      {
+        kind: 'new',
+        text: 'The Leveling tab now lists the rank you hold in every Class and Race Reincarnation AA, plus your progress toward Completionist. Set counts by hand for reincarnations the app never saw.'
+      },
+      {
+        kind: 'new',
+        text: 'New AAs tab: browse every AA your classes can buy with the ranks you already hold, then plan a purchase order with points needed, points short, and when you can afford each step at your last 24 hours of AA pace.'
+      }
+    ]
+  },
+  // The Luclin hair fix.
+  {
+    version: '1.29.1',
+    date: '2026-11-23',
+    entries: [
+      {
+        kind: 'fixed',
+        text: 'Luclin models on the Character tab: hair now sits on the head. It had been stretched down to the waist, and on some races the whole hairpiece was drawn at the hips.'
+      }
+    ]
+  },
+  // The Luclin model switch on the Character tab, and the patch-note day fix.
+  {
+    version: '1.29.0',
+    date: '2026-11-23',
+    entries: [
+      {
+        kind: 'new',
+        text: "New Races tab: type /outputfile achievements in game and every race unlock shows a progress bar of the factions you have maxed, sorted so the race closest to unlocking comes first."
+      },
+      {
+        kind: 'new',
+        text: "Open a race to see each faction it needs, whether it is maxed, the change your log has seen, and the mobs and turn-ins that raise it most, with level and zone. Kills that would lower another faction the same race needs are flagged."
+      },
+      {
+        kind: 'new',
+        text: "Combat tab panels are resizable. Drag the gaps between the meter, procs, DPS over time, damage by mob and the combat log, and your layout is remembered. Double-click a divider or use Reset layout to go back."
+      },
+      {
+        kind: 'new',
+        text: "Loot rows show every tag an item earns, so an item used in a quest and a tradeskill recipe shows both. Crafters can turn the Tradeskill tag off in Preferences, Loot."
+      },
+      {
+        kind: 'fixed',
+        text: "Castle Nektropos, Lake Nerius and the Nektropos Undercrofts now open their maps when you zone in, with the wiki's mobs pinned. Loot there counts toward the zone in Zone Loot and Gear, and their drops no longer show an era? chip."
+      },
+      {
+        kind: 'fixed',
+        text: "Copy this view as text now includes the DPS of each skill and pet in a breakdown, as the panel shows it."
+      },
+      {
+        kind: 'new',
+        text: "Build tab scores now count weapon procs, focus effects and worn effects, shown as an estimate (~) with a breakdown on hover and on each upgrade. Two focus effects of the same kind are no longer counted twice, and summoned temporary items are never suggested."
+      },
+      {
+        kind: 'new',
+        text: "Endurance counts toward Build scores for the classes that spend it (Warrior, Monk, Rogue, Berserker and Ranger), and no best set wears the same item in two slots."
+      },
+      {
+        kind: 'fixed',
+        text: "The Build tab no longer pairs a two-handed weapon with a shield in its best set, which made every meter read low. A two-hander upgrade now counts the off-hand it takes off."
+      },
+      {
+        kind: 'fixed',
+        text: "Weapons with fire, cold, poison, magic or bane damage show their real base damage; Handmaiden's Handwrap read 25 instead of 5. Void resist now counts toward Build scores."
+      },
+      {
+        kind: 'new',
+        text: 'The Character tab has a Luclin model switch beside Show helmet. Turn it on to see your character as the Luclin-era model from your own game files, with its idle, faces, armour, dye and weapons.'
+      },
+      {
+        kind: 'new',
+        text: 'Luclin figures wear the game\'s own Luclin helms, plate breastplates, shoulder pads, bracers and boots, and robes with their skirts and hoods, all in your gear\'s colours. Without a helm, most races show their default hair.'
+      },
+      {
+        kind: 'fixed',
+        text: 'Patch notes show the date in their title again. Notes posted near midnight UTC were listed a day early in US time zones, so the September 29 hotfix read as September 28.'
+      }
+    ]
+  },
   // The in-game UI skin (docs/plans/eql-ui-skin.md): EQ Zera's own drawn art on the layout of the
   // game's Modern skin, generated on the player's PC; held from 1.27.0 for the redraw.
   {

@@ -306,7 +306,7 @@ test('a malformed row is skipped rather than half-read', () => {
   assert.deepEqual(Object.keys(table), ['tashani'])
 })
 
-test('layout 190 uses the 174 shift with slots at 189, and a 172-field row still has no slots', () => {
+test('layout 190 uses the 174 shift with slots at 189, and a truncated row cannot be a spell', () => {
   const base = row({ id: 7, name: 'Wide Synthetic', castMs: 2500, recastMs: 6000, mana: 40, resistType: 2, targetType: 5, resistAdj: -17, classes: { 11: 20 }, slots: '1|0|-20|0|102|100' }).split('^')
   base.splice(74, 0, '6789')
   const slots = base.pop() ?? ''
@@ -324,7 +324,7 @@ test('layout 190 uses the 174 shift with slots at 189, and a 172-field row still
   assert.deepEqual(wide.hpSlot, { base: -20, max: 100, calc: 102 })
   const latest = [...base.slice(0, 189), '0', base[189]]
   assert.deepEqual(parseSpellsUs(latest.join('^'))['wide synthetic'], wide)
-  assert.deepEqual(parseSpellsUs([...latest, 'tail'].join('^'))['wide synthetic'], wide)
+  assert.deepEqual(parseSpellsUs([...latest, 'tail'].join('^')), {}, '192 is an unmeasured layout')
   latest[190] = ''
   assert.equal(parseSpellsUs(latest.join('^'))['wide synthetic'].hpSlot, undefined)
   const trailed = parseSpellsUs([...base, 'tail'].join('^'))['wide synthetic']
@@ -336,7 +336,19 @@ test('layout 190 uses the 174 shift with slots at 189, and a 172-field row still
   legacy[1] = 'Legacy Short'
   legacy[78] = '-4'
   const short = parseSpellsUs(legacy.join('^'))['legacy short']
-  assert.equal(short.resistAdj, -4)
-  assert.equal(short.hpSlot, undefined)
+  assert.equal(short, undefined, '172 can be a dropped column anywhere in the row')
   assert.deepEqual(parseSpellsUs(new Array<string>(171).fill('1').join('^')), {})
+})
+
+test('the late-November 2026 client (190 fields: sixteen more columns before the slots) reads the same', () => {
+  // Measured 2026-11-24: every row is 190 wide, -250 still at 79, aemaxtargets still at 144, and
+  // the effect slots are the last field (189).
+  const old = row({ id: 74037, name: 'Smiting Strike', resistType: 5, targetType: 5, resistAdj: -250, classes: { 2: 10 }, slots: '1|0|-82|0|104|157' })
+  const f = old.split('^')
+  const nov = [...f.slice(0, 77), '7', ...f.slice(77)]
+  const late = [...nov.slice(0, 173), ...new Array<string>(16).fill('3'), nov[173]].join('^')
+  assert.equal(late.split('^').length, 190)
+  const b = parseSpellsUs(late)['smiting strike']
+  assert.equal(b?.resistAdj, -250)
+  assert.deepEqual(b, parseSpellsUs(old)['smiting strike'], 'every field the parser reads agrees across the layouts')
 })

@@ -7,11 +7,13 @@ import { Box, Button, Chip, IconButton, Paper, Stack, Typography } from '@mui/ma
 import CloseIcon from '@mui/icons-material/Close'
 import type { GearRow } from '@shared/planner/gear'
 import { planSlotLabel, type PlanSlotId } from '@shared/planner/types'
-import type { CellUpgrade } from '../../../../shared/build/optimizer'
+import { coverExcept, type CellUpgrade } from '../../../../shared/build/optimizer'
+import { PROFILE_LABEL } from '../../../../shared/build/profiles'
 import { FONTS } from '../../../../shared/palette'
 import { itemIconUrl } from '../../lib/ItemWindow'
 // The item hover card, in this tab's one safe mode - see BuildItemName.tsx's header.
 import { BuildItemName } from './BuildItemName'
+import { BuildEffectGain, BuildEffectNote, BuildRowScore } from './BuildEffects'
 import { BUILD_CELLS, type BuildState, type WornUnknown } from './useBuild'
 
 const SCORE_SX = { fontFamily: FONTS.mono, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const
@@ -85,11 +87,7 @@ function SetRow({ cell, build, onOpenLoot }: { cell: PlanSlotId; build: BuildSta
       <Icon row={row} />
       <SetRowName row={row} unknown={unknown} swapped={swapped} tier={build.swaps.get(cell)?.planTier} onOpenLoot={onOpenLoot} />
       {swapped && <Chip size="small" label="trying" color="primary" variant="outlined" sx={{ height: 18, fontSize: 9 }} />}
-      {row && (
-        <Typography variant="caption" sx={{ ...SCORE_SX, color: 'text.secondary' }}>
-          {fmt(build.rowScore(row))}
-        </Typography>
-      )}
+      {row && <BuildRowScore row={row} weights={build.weights} cover={coverExcept(build.set, [cell])} />}
       {swapped && (
         <IconButton size="small" aria-label="Undo this swap" onClick={() => build.unswap(cell)} sx={{ p: 0.25 }}>
           <CloseIcon sx={{ fontSize: 14 }} />
@@ -109,6 +107,11 @@ export function BuildSetPanel({ build, onOpenLoot }: { build: BuildState; onOpen
         <Typography variant="caption" sx={{ ...SCORE_SX, color: 'primary.main' }} data-testid="build-score">
           {fmt(build.score.current)} / {fmt(build.score.best)} estimated best
         </Typography>
+        {Math.round(build.score.effects) > 0 && (
+          <Typography variant="caption" sx={{ ...SCORE_SX, color: 'secondary.main' }} title="What the set's procs, focus and worn effects add on top of its items" data-testid="build-score-effects">
+            +~{fmt(build.score.effects)} effects
+          </Typography>
+        )}
         {build.swaps.size > 0 && (
           <Button size="small" onClick={build.reset} data-testid="build-reset">
             Reset swaps
@@ -161,8 +164,9 @@ function UpgradeCell({ up, build, onOpenLoot }: { up: CellUpgrade; build: BuildS
             {o.mana && (o.mana.raw !== 0 || o.mana.derived !== 0) && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
               Mana: raw {signed(o.mana.raw)} · INT/WIS estimate {signed(o.mana.derived)} · mana weight ×{o.mana.weight}
             </Typography>}
+            <BuildEffectNote row={o.row} weights={build.weights} cover={coverExcept(build.set, [up.cell])} />
           </Box>
-          <Typography variant="caption" sx={{ ...SCORE_SX, color: 'success.main' }}>
+          <Typography variant="caption" sx={{ ...SCORE_SX, color: 'success.main' }} data-testid="build-upgrade-gain">
             +{fmt(o.delta)}
           </Typography>
           <Button size="small" variant="outlined" onClick={() => build.swap(up.cell, o.row, build.candidateTier(o.row))} sx={{ flexShrink: 0 }}>

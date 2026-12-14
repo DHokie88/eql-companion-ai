@@ -24,6 +24,8 @@ import { currentWornFocus } from '../planner/wornFocusCurrent'
 // `spellTable()` is the load promise itself; it settles once per run and every later await is
 // already-resolved, so the wait is paid exactly where the race was.
 import { spellTable } from '../resist/spellTable'
+import { clientSpellEffects } from '../resist/clientSpellRows'
+import { clientSpellSupplement } from '../resist/clientSpellCatalog'
 import type { AlertsSnap } from '../../shared/alertTypes'
 import { resolvedClasses, type ClassAbbr, type ComboSnap } from '../../shared/classCombo'
 import {
@@ -103,7 +105,8 @@ export function registerKnowledgeIpc(): void {
     // re-parse — Supernova at the default four targets all session. `spellTable()` resolves when
     // the parse settles (ok, missing or unloadable), so the one pull now always carries whatever
     // client facts this machine has; a missing install still folds clientless, as a value.
-    if (isUnlocksRequest(req)) return buildLevelUnlocks(await spellTable())
+    // …and the rows the player's own spell file adds, from Kunark's launch on (2026-12-03 ruling).
+    if (isUnlocksRequest(req)) return buildLevelUnlocks(await spellTable(), await clientSpellSupplement())
     const usage = new Map<string, number>()
     const lastSeen = new Map<string, number>()
     const snap = (await moduleState('buffs')) as BuffsSnap | undefined
@@ -146,15 +149,21 @@ export function registerKnowledgeIpc(): void {
   // than at answer, an always-wrong read that the extra milliseconds turned into a reliable failure.
   // The spec's own wait is fixed there (wave E3's law); this is the other half, and it makes the
   // card FASTER than it was before this ticket rather than merely no slower.
+  // The item-effect card's client-file fallback (2026-12-01): see resist/clientSpellRows.ts.
+  ipcMain.handle(IPC.spellsClientEffects, (_e, name: unknown) =>
+    typeof name === 'string' && name.trim() !== '' && name.length <= 200 ? clientSpellEffects(name) : null
+  )
   ipcMain.handle(IPC.spellsDetail, async (_e, name: unknown) => {
     const wanted = typeof name === 'string' ? name : ''
-    const [snap, rankSnap, client, combo] = await Promise.all([
+    const [snap, rankSnap, client, combo, supplement] = await Promise.all([
       moduleState('alerts') as Promise<AlertsSnap | undefined>,
       moduleState(OBSERVED_SPELL_RANKS_MODULE_ID) as Promise<ObservedSpellRanksSnap | undefined>,
       // Awaited for the unlocks handler's reason, one hover earlier: a card opened in the first
       // seconds of a launch would otherwise state clientless facts for that one open.
       spellTable(),
-      currentCombo()
+      currentCombo(),
+      // The rows the player's own spell file adds (Kunark-gated; resist/clientSpellCatalog.ts).
+      clientSpellSupplement()
     ])
     return buildSpellDetail(appSpellDb(), wanted, Object.keys(snap?.spellLastCast ?? {}), {
       client,
@@ -162,7 +171,8 @@ export function registerKnowledgeIpc(): void {
       // JOS-452 — the same worn-focus answer the planner's inventory payload carries, from the same
       // memoized resolution, so the card and the leveling table can never credit a different item.
       focus: currentWornFocus(),
-      combo
+      combo,
+      supplement
     })
   })
 

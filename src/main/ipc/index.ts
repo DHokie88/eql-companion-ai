@@ -81,6 +81,8 @@ import { registerSoundsIpc } from './sounds'
 import { registerSpeechIpc } from './speech'
 // The in-game UI skin (docs/plans/eql-ui-skin.md): build, status and removal of uifiles/EQZera.
 import { registerUiSkinIpc } from './uiSkin'
+// The Brewall map pack (shared/mapPack.ts): check, download, install and removal of <EQ root>/maps/Brewall.
+import { registerMapPackIpc } from './mapPack'
 import { registerTelemetryIpc } from './telemetry'
 import { registerUiScaleIpc } from './uiScale'
 // The celebration toast's producer channel. It lives beside the window it feeds (src/main/toast.ts)
@@ -108,6 +110,8 @@ import { registerRendererBrokerIpc } from '../dataServer/rendererBroker'
 // rather than beside the broker because the retry reaches the composition root — see its header.
 import { registerEngineLaunchIpc } from './engine'
 import { registerLuclinIpc } from './luclinModels'
+// Did this build recognise the game's own files? One check a launch, and its notice (./gameFileHealth.ts).
+import { registerGameFileHealthIpc } from './gameFileHealth'
 // WHO DRAWS THE CON CARD (JOS-496, boundary verdict 2). Under serve the engine resolves the card
 // and `dataServer/conCardServe.ts` opens the window, so the TypeScript hook — which today calls
 // synchronously into Electron from inside the fold — stands down. Composed HERE and passed as a
@@ -178,6 +182,7 @@ export function registerIpc(): void {
   registerUiScaleIpc()
   registerReleaseNotesIpc()
   registerUiSkinIpc()
+  registerMapPackIpc()
   registerPatchNotesIpc()
   // Registered in EVERY build, and a no-op in a packaged one — the refusal lives inside the
   // handler rather than around this call, so it is a decision a test can watch being made.
@@ -192,4 +197,5 @@ export function registerIpc(): void {
   // answer with is most interesting precisely on the launches where there is no engine at all.
   registerEngineLaunchIpc()
   registerLuclinIpc()
+  registerGameFileHealthIpc()
 }

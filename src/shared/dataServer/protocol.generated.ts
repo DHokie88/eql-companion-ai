@@ -8,7 +8,7 @@
 // schema edit that lands without regenerating turns tests/protocolSchema.test.mts red on the
 // TypeScript side and the protocol-codegen staleness test red on the Rust side.
 //
-// schema-digest: sha256:1c34b0bdaa8b52d0c337caee659d287bb33df6fb9c4d1d380e205b11e3cc9c92
+// schema-digest: sha256:4ba68cf99e1a4c18593ce3a80cc7b5070059ddce1f7f3df59629304706e158b2
 
 /**
  * Anything that can travel the wire, in either direction. The transport adapters are generic over exactly this: a transport moves ProtocolMessages and knows nothing else about the protocol.
@@ -278,6 +278,10 @@ export interface ModuleSnapshotParams {
    * The module's id, exactly as the registry spells it — `loot`, `kills`, `buffTimers`. Not a view source: a view is filtered, sorted and windowed, and this is the module's whole state.
    */
   module: string
+  /**
+   * A PROJECTION, for a reader that needs part of a large state (perf plan E2, 2026-12-03). When present, the answered `state` keeps only these TOP-LEVEL keys of the module's object state; `seq` is unchanged, so a cursor compares exactly as it would against the whole answer. A key the state does not carry is simply absent, and a non-object state is answered whole. Absent (or empty) means the whole state, which is what every reader except the phone asks for. The engine may build a projected answer without building the parts left out (the buffs module's message-overlay diagnostics), which is the point.
+   */
+  only?: string[]
 }
 /**
  * THE ENGINE'S OWN PERFORMANCE, ASKED FOR (owner ruling 19 surface, JOS-483). Everything `session.health` says about where the fold has got to, plus what the ingest cost to build and what the serve path has cost since — the counters `views::meter` already keeps, read WITHOUT resetting them so two asks read as a progression rather than as two disconnected windows. It is answered through the same one door `module.snapshot` uses: the meter lives on the ingest thread, the request arrives on a connection thread, and the ingest answers at a boundary it already reaches. THE APP MUST NOT POLL THIS IDLY. It is the in-app performance panel's data and the panel is open a few seconds at a time; a perf surface that costs a round trip a second while nobody is looking at it is the bug it exists to find.

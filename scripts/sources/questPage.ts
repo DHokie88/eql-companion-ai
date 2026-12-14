@@ -60,7 +60,6 @@ export interface ParsedQuestPage extends QuestTopTable {
   expReward: boolean
   /** the quest's steps, one plain-text line each (see `extractSteps`) */
   steps: string[]
-  /** `Starts In:` label, when the page states one */
   startsIn?: string
   /** per step, its links (item links left out) — index-aligned with `steps` */
   stepLinks: QuestStepLink[][]
@@ -313,9 +312,11 @@ const EXP_MARKER = /\{\{\s*(yougainexperience|exp)\s*\}\}|you gain experience/i
  * pasted in, so it is the fallback and gets the dialogue stripped.
  */
 export const STEP_HEADINGS: RegExp[] = [
-  /^summary$/i,
   /quick list$/i,
-  /checklist$|^checkbox$/i, // Checklist or Checkbox
+  /checklist$|^checkbox$/i, // "Checklist", "High-level Checklist", "Checkbox" (Monk Shackle Quests' Stone stage)
+  // "Summary": a {{CheckboxList}} of steps on the Nektropos-patch pages (2026-11), a bullet list
+  // on the handful of older pages that have one. Never prose on any cached page.
+  /^summary$/i,
   /^short walkthrough$/i,
   /^walkthrough$/i,
   /walkthrough/i // "Walkthrough with Dialogue", "Long Walkthrough with Dialogue"
@@ -564,28 +565,19 @@ export function parseQuestPage(
   const { rewards, requiredItems } = pageItems(withoutTable, header, isItem)
   const stepLines = extractStepLines(withoutTable)
 
-  const startsIn = startsInLabel(wikitext)
   return {
     page,
     ...header,
+    startsIn: header.startZone ?? startsInLabel(wikitext),
     rewards,
     requiredItems,
     expReward: EXP_MARKER.test(wikitext),
     steps: stepLines.map((l) => l.text),
     stepLinks: stepLines.map((l) => stepLinksOf(l.raw, isItem)),
     stepLocs: stepLines.map((l) => stepLocsOf(l.raw, l.text)),
-    startsIn,
     disambiguation: /\{\{\s*disambig/i.test(wikitext),
     hasTopTable: top !== null
   }
-}
-
-/** `Starts In: East Freeport` and the wiki's `'''Starts In:''' [[East Freeport]]`. */
-export function startsInLabel(wikitext: string): string | undefined {
-  const match = /starts in\s*:\s*'''?\s*(.+)/i.exec(wikitext)
-  if (!match) return undefined
-  const text = stripMarkup(match[1]).replace(/['*]+/g, ' ').replace(/\s+/g, ' ').trim()
-  return text.length > 0 ? text : undefined
 }
 
 /** A parse is "empty" when it yielded nothing worth committing (logged, never dropped silently). */
@@ -597,4 +589,12 @@ export function isEmptyParse(q: ParsedQuestPage): boolean {
     !q.giver &&
     !q.startZone
   )
+}
+
+/** `Starts In: East Freeport` and the wiki's `'''Starts In:''' [[East Freeport]]`. */
+export function startsInLabel(wikitext: string): string | undefined {
+  const match = /starts in\s*:\s*'''?\s*(.+)/i.exec(wikitext)
+  if (!match) return undefined
+  const text = stripMarkup(match[1]).replace(/['*]+/g, ' ').replace(/\s+/g, ' ').trim()
+  return text.length > 0 ? text : undefined
 }

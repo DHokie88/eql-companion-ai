@@ -21,7 +21,8 @@ it exists today. Numbers in this document are **counts I took**, not estimates.
 | 4 | **Hybrid render**: geometry on canvas, the ~350 point labels as absolutely-positioned DOM. | Labels need hit-testing, tooltips, non-scaling text and search-jump focus. Measured max 316 points per zone — DOM is free at that scale. |
 | 5 | **Zone long→short mapping is a HAND-AUTHORED, committed table.** | Measured: naive normalization resolves **7 of 51** real zone names from the live log. This is the feature's critical path (§5). |
 | 6 | **Layer `_2` is a LEGEND, not map geometry** — off by default and **excluded from the bounds computation**. | Measured: `brewall\airplane_2.txt` spans y ∈ [-250, 4800] while the actual map is y ∈ [-1668, 1737]. Naively unioning it makes every map render as a speck. |
-| 7 | **No AUTOMATIC player-position marker. Confirmed impossible.** | `Your Location` appears **0 times** in the log (re-measured 2026-08-08 across the whole 116.8 MB `eqlog_Primitive_freeport.txt` and every log beside it). The log states the zone and nothing else positional (law 6 — say what the log cannot say). |
+| 7 | **No AUTOMATIC player-position marker. Confirmed impossible.** (SUPERSEDED 2026-11-27 - see the corrections below the table.) | `Your Location` appears **0 times** in the log (re-measured 2026-08-08 across the whole 116.8 MB `eqlog_Primitive_freeport.txt` and every log beside it). The log states the zone and nothing else positional (law 6 — say what the log cannot say). |
+| 8 | **Height filter: manual z-slice, default OFF, last wave.** | The in-game filter is *player-relative*, and per #7 we have no player Z. A manual discrete-floor selector is the honest substitute (§8). |
 
 > **CORRECTED 2026-08-08 (JOS-98).** #7 said "no player-position marker", and the UI said so too.
 > The measurement is unchanged and still decides the AUTOMATIC case — nothing in the log will ever
@@ -33,7 +34,16 @@ it exists today. Numbers in this document are **counts I took**, not estimates.
 > else — §2.1's, unchanged — and the marker reaches the screen through the same `project` as every
 > other mark. Read #7 as: **the app will never claim to know where you are; it will remember where
 > you said you were.**
-| 8 | **Height filter: manual z-slice, default OFF, last wave.** | The in-game filter is *player-relative*, and per #7 we have no player Z. A manual discrete-floor selector is the honest substitute (§8). |
+
+> **CORRECTED AGAIN 2026-11-27 — the measurement behind #7 was wrong.** EverQuest Legends DOES
+> write `/loc` output to the log. Real line, owner's log `eqlog_<Char>_freeport.txt`:
+> `[Fri Nov 27 16:44:57 2026] Your Location is 218.95, 91.12, 17.90`. The 0-count was a log nobody
+> had typed /loc into. So the engine now parses the line (eqlog `parse/loc.rs`, anchored on the
+> system line so chat quoting it is never a position) and the character module files a LIVE reading
+> under the current zone, dropping it on any zone line or new session; the map draws it as
+> "You (from /loc, HH:MM)" (`loggedLoc.ts`, `useLoggedLoc.ts`). Still no live TRACKING: one reading
+> per /loc, nothing between readings, no memory reading. A replayed (backfilled) /loc places
+> nothing. The pasted marker above is unchanged and is a separate mark.
 
 ---
 
@@ -673,6 +683,12 @@ something other than the player would be a lie.
 > input — a lie with a number attached. The stepper stays manual (and `mobPins.ts` carries the
 > matching reason for why pins do not slice either).
 
+> **Amended 2026-11-27 (logged /loc, §0 #7's correction).** A FRESH logged `/loc` is the one input
+> allowed to move the floor, and only when the map follows you AND a specific floor is already on
+> screen (`loggedLoc.floorForNewLoc`): it jumps to the band holding the reading's z. Pinned and All
+> levels are never moved, nothing happens on mount or tab switch, and the logged marker dims (never
+> hides) when it sits off the floor on screen; clicking its chip centres on it and shows its floor.
+
 Recommendation — **include, in the last wave, as a manual control**, and label it as such:
 
 - Compute `MapData.zLevels` in main: the distinct `min(z1, z2)` of every segment, clustered.
@@ -741,6 +757,56 @@ So:
   ("every time EverQuest starts, it overwrites 100 zones with default maps"), which is a second
   reason for `<userData>` over the game dir: **we must never write into `<eqRoot>`.**
 
+> **2026-11-28 — THE DOWNLOADER IS BUILT (owner: "load a map pack into the game so people don't
+> have to search around online for updated maps"; he chose Brewall).** It supersedes the
+> never-write-into-`<eqRoot>` line above for this ONE opt-in feature, and only for
+> `<eqRoot>\maps\Brewall` (plus two transient staging folders beside `maps`). Code:
+> `src/main/mapPack/` (source, archive, install, manifest, run, service), card
+> `MapPackSetting.tsx` (Preferences -> Game), tests `tests/mapPack.test.mts` +
+> `tests/e2e/map-pack.e2e.mts`. Research, a handful of requests through Electron's `net.fetch`:
+>
+> * **Current release:** `brewall-20240109.zip`, posted 2024-01-09, 21,769,826 bytes,
+>   `Last-Modified: Tue, 09 Jan 2024 16:44:58 GMT`,
+>   https://www.eqmaps.info/wp-content/uploads/2024/01/brewall-20240109.zip — the same file the
+>   "Download Brewall's Map Files" link on https://www.eqmaps.info/eq-map-files/ points at. The index
+>   query the app uses, `/wp-json/wp/v2/media?search=brewall&mime_type=application/zip&per_page=100`,
+>   lists 28 zips: three dated full sets (2023-05-31, 2023-06-23, 2024-01-09) and undated
+>   `brewall.zip` uploads back to 2016. Newer uploads exist (`ToB-20241021.zip`, `ToB-20241126.zip`)
+>   but they are The Outer Brood ADD-ONS for live EQ ("should be placed after this set is
+>   installed") — not EQL content, and not picked. Electron's own browser User-Agent gets 200; the
+>   406 is for non-browser agents only.
+> * **Layout:** ONE pack, no EQL or overwrite variant. 1,707 entries, flat (no folders), every name
+>   `[a-z0-9_]+.txt`, 580 zone stems, 149.6 MB inflated, largest file 1.6 MB, 19 empty files; every
+>   file passes the `L`/`P`-only text check. Compression: 1,687 deflate, 20 stored (the 19 empty
+>   files plus one). Re-verified after the review fixes: the app's own check + unpack of the real
+>   zip into a temp folder writes all 1,707 files (19 empty) in 1.7 s.
+> * **Electron's `net.fetch` never fills `Response.url`** (it is `''` on the real 200), and with
+>   `redirect: 'error'` it throws on eqmaps.info's own bare-domain redirect ("Attempted to redirect,
+>   but redirect policy was 'error'"). So `redirect: 'error'` is the redirect guard; an empty url
+>   cannot be read as a failure.
+> * **How the game picks the folder:** Brewall's install steps: "Create a new folder called Brewall
+>   under Everquest's map folder ... Open your map window, in the upper left corner, you should see a
+>   dropdown box. Select Brewall", and "I do not recommend placing custom maps in the main maps
+>   folder ... every time EverQuest starts, it overwrites 100 zones with default maps." The client's
+>   `MVW_MapsDirCombobox` is that dropdown. **No setting a file edit could set:** the
+>   `[MapViewWnd]` keys eqgame.exe reads and writes (strings beside `LayersVisible`) are
+>   LayersVisible, ActiveLayer, HeightFilter, HeightFadePercent, HeightAutoFade, HeightLow,
+>   HeightHigh, LabelsActive, Show*, FindAutoZoom, SwapCtrlRightClick, FindPathColor.* — no folder
+>   key, and no `MapDir`/`MapsDir`/`MapFolder` string exists anywhere in eqgame.exe (the only
+>   "MapFolder" ini key found in community sources is MQ2Radar's, a third-party plugin). So the app
+>   does not guess one: the card and the post-install message say the one step left.
+> * **Would the main maps folder survive? No (measured).** The owner's `maps` folder had the
+>   2024-01-09 set copied straight in (1,493 files dated 2026-08-09). Today 1,491 of the zip's 1,707
+>   files are byte-identical there and **216 hold other bytes** — 214 of them in the game's own
+>   4-decimal format (139 base maps, 75 `_1`, 2 `_2`), dated 2026-05-11 / 06-25 / 07-27 (restored
+>   with the game's original stamps) and 2026-08-17 / 09-11 / 10-22 (patches after the copy). The
+>   game takes those files back; a subfolder it never ships is left alone. So the installed copy is
+>   Brewall's CURRENT release, but 216 of its zones are not showing.
+> * **GitHub mirror** (RedGuides/brewall-maps): no tags, no licence, last push 2026-01-21; it merges
+>   the ToB add-ons into a nested `Brewall's Maps` folder. Not used as a fallback: different content
+>   than the author's set and no version signal. eqmaps.info being down is a stated failure on the
+>   card, not a silent switch of source.
+
 ---
 
 ## 10. Renderer feature structure
@@ -777,7 +843,8 @@ Bound by the stated UI conventions:
 
 | Can | Cannot |
 |---|---|
-| Auto-open the **current zone's** map from the log | Show **where you are** on its own — no positional line exists in the log (verified: 0 `Your Location`, re-measured over 116.8 MB) |
+| Auto-open the **current zone's** map from the log | Show **where you are** between `/loc`s — the log states a position only when you type one |
+| Mark where you stood at your last `/loc` this visit, from the log, cleared on zoning (2026-11-27) | Replay an old `/loc` as current — backfilled lines place nothing |
 | Mark a `/loc` **you type or paste**, per zone, until you replace or clear it (JOS-98) | **Follow** you — the mark is a fact you stated once, not live tracking |
 | Search POI labels in-zone and corpus-wide | Show live mob positions, spawn timers, or anything not in the file |
 | Toggle layers, pick per-layer packs, step floors | Follow the player's Z (that is what the in-game filter does; we have no Z) |

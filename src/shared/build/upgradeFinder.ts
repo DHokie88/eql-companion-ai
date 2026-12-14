@@ -1,7 +1,9 @@
+import { effectScore, type FocusCover } from './effectScore'
+import { coverExcept, handsCost, isTwoHander } from './optimizer'
 // THE UPGRADE FINDER (EQ Zera): one row, against what is on your body, under one profile — and the
 // zones that would sell you the ones that win.
 //
-// WHY A VERDICT IS CHEAP, AND WHY THAT IS THE WHOLE DESIGN. `itemScore` is per row and a set's
+// WHY A VERDICT IS CHEAP, AND WHY THAT IS THE WHOLE DESIGN. `rowScore` is per row and a set's
 // score is the SUM over its cells (optimizer.ts), so "does this item improve my set" needs nothing
 // but the row and the worn item in each cell the row could occupy. No re-optimisation, no second
 // `bestBuild`: a Zone Loot table of 6,896 rows can ask this question once per row on a keystroke.
@@ -33,6 +35,11 @@ export interface UpgradeVerdict {
   currentScore: number
   /** the cell is empty or its worn item is unknown to the index - the gain is the whole score */
   againstNothing: boolean
+  /**
+   * What this row's effects add, apart from the item gain that decides the verdict (effectScore.ts:
+   * effects can usually be moved to other gear, so they never make an item an upgrade on their own).
+   */
+  effect: number
 }
 
 export interface UpgradeContext {
@@ -46,9 +53,34 @@ export interface UpgradeContext {
   excluded?: (row: GearRow) => boolean
 }
 
+/**
+ * The focus the rest of the worn set holds, per cell (effectScore.ts `FocusCover`: a focus adds only
+ * what it holds above the best of its group elsewhere). Cached per worn set, because the Zone Loot
+ * table asks once per row on a keystroke and the set does not change between them.
+ */
+const COVERS = new WeakMap<BuildSet, Map<PlanSlotId, FocusCover>>()
+
+function coverFor(worn: BuildSet, cell: PlanSlotId): FocusCover {
+  let byCell = COVERS.get(worn)
+  if (!byCell) {
+    byCell = new Map()
+    COVERS.set(worn, byCell)
+  }
+  let cover = byCell.get(cell)
+  if (!cover) {
+    cover = coverExcept(worn, [cell])
+    byCell.set(cell, cover)
+  }
+  return cover
+}
+
 /** One cell's answer, or null where this file refuses to speak. */
 function cellVerdict(row: GearRow, cell: PlanSlotId, score: number, ctx: UpgradeContext): UpgradeVerdict | null {
   if (ctx.unknownCells.has(cell)) return null
+  if (cell === 'PRIMARY' && isTwoHander(row) && ctx.unknownCells.has('SECONDARY')) return null
+  const cost = handsCost(row, cell, ctx.worn, ctx.weights)
+  if (cost === null) return null
+  const cover = coverFor(ctx.worn, cell)
   const current = ctx.worn.get(cell) ?? null
   if (current !== null && current.key === row.key) return null
   const currentScore = current === null ? 0 : itemScore(current.stats, ctx.weights)
@@ -56,11 +88,11 @@ function cellVerdict(row: GearRow, cell: PlanSlotId, score: number, ctx: Upgrade
   for (const [otherCell, item] of ctx.worn) if (otherCell !== cell && item) otherHaste = Math.max(otherHaste, hastePoints(item, ctx.weights))
   const currentHaste = current ? hastePoints(current, ctx.weights) : 0
   const nextHaste = hastePoints(row, ctx.weights)
-  const delta = score - nextHaste - (currentScore - currentHaste)
+  const delta = score - cost - nextHaste - (currentScore - currentHaste)
     + Math.max(otherHaste, nextHaste) - Math.max(otherHaste, currentHaste)
     + (ctx.mana ? estimatedManaGain(ctx.mana, current, row) : 0)
   if (delta <= 0) return null
-  return { cell, delta, score, currentScore, againstNothing: current === null }
+  return { cell, delta, score, currentScore, againstNothing: current === null, effect: effectScore(row, ctx.weights, cover) }
 }
 
 /**
@@ -70,7 +102,7 @@ function cellVerdict(row: GearRow, cell: PlanSlotId, score: number, ctx: Upgrade
  * 40 and your stronger by 5 is a 40-point upgrade, because that is the swap you would make.
  */
 export function upgradeVerdict(row: GearRow, ctx: UpgradeContext): UpgradeVerdict | null {
-  if (!wearable(row, ctx.classes)) return null
+  if (row.flags?.includes('Temporary') || !wearable(row, ctx.classes)) return null
   if (ctx.excluded?.(row) === true) return null
   if (alreadyWorn(row, ctx)) return null
   const score = itemScore(row.stats, ctx.weights)

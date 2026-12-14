@@ -9,6 +9,7 @@ import {
   ListItemIcon,
   ListItemText,
 } from '@mui/material'
+import { RacesMark } from './railIcons'
 import SettingsIcon from '@mui/icons-material/Settings'
 import NewspaperIcon from '@mui/icons-material/Newspaper'
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
@@ -125,6 +126,7 @@ const ROWS: NavRow[] = [
   { view: 'travel', icon: <TravelExploreIcon /> },
   { view: 'bosses', icon: <EmojiEventsIcon /> },
   { view: 'posky', icon: <ShieldMoonIcon /> },
+  { view: 'races', icon: <RacesMark /> },
   { view: 'aa', icon: <AutoAwesomeIcon /> },
   { view: 'alerts', icon: <NotificationsActiveIcon /> },
   { view: 'leveling', icon: <TrendingUpIcon /> },

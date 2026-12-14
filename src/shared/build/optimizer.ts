@@ -1,3 +1,5 @@
+import { WEAPON_CATEGORY_MEMBERS, weaponTypeOf } from '../planner/weaponType'
+import { focusCover, rowScore, type FocusCover } from './effectScore'
 // THE BUILD OPTIMIZER (EQ Zera, 2026-09-06): candidates per slot, the best reachable set, and the
 // upgrades from here to there — pure functions over the gear index rows the Gear tab already has.
 //
@@ -47,15 +49,15 @@ export function wearable(row: GearRow, classes: readonly ClassAbbr[]): boolean {
   return row.classes.some((c) => classes.includes(c))
 }
 
-/** Every row that fits `cell` under the context, best first. */
-export function candidatesForCell(rows: readonly GearRow[], cell: PlanSlotId, ctx: BuildContext): Scored[] {
+/** Every row that fits `cell` under the context, best first, each focus scored above `cover`. */
+export function candidatesForCell(rows: readonly GearRow[], cell: PlanSlotId, ctx: BuildContext, _cover?: FocusCover): Scored[] {
   const slot = equipSlotOf(cell)
   const out: Scored[] = []
   for (const row of rows) {
     if (slot !== null && !row.slots.includes(slot)) continue
     if (slot === null && row.slots.length === 0) continue
     if (!wearable(row, ctx.classes)) continue
-    if (ctx.excluded?.(row)) continue
+    if (row.flags?.includes('Temporary') || ctx.excluded?.(row)) continue
     if (ctx.allowsCell && !ctx.allowsCell(row, cell)) continue
     out.push({ row, score: ctx.score ? ctx.score(row) : itemScore(row.stats, ctx.weights) })
   }
@@ -125,7 +127,53 @@ export function bestBuild(rows: readonly GearRow[], cells: readonly PlanSlotId[]
   const out = new Map<PlanSlotId, GearRow | null>(cells.map((cell, i) => [cell, picks[i] ?? null]))
   // Improve the additive assignment by the strongest single haste-aware replacement.
   improveAssignment(out, cells, rows, ctx)
+  resolveHands(out, rows, cells, ctx)
   return out
+}
+
+/** A two-handed weapon — by its stated skill (`2H Slashing` …), the weapon-type fold's own table. */
+export function isTwoHander(row: GearRow): boolean {
+  const type = weaponTypeOf(row.skill)
+  return type !== null && WEAPON_CATEGORY_MEMBERS.TWO_HAND.includes(type)
+}
+
+/** The best PRIMARY candidate that leaves the off-hand free and is not worn elsewhere. */
+function bestOneHander(rows: readonly GearRow[], ctx: BuildContext, q: { taken: ReadonlySet<string>; cover: FocusCover }): Scored | null {
+  for (const c of candidatesForCell(rows, 'PRIMARY', ctx, q.cover)) if (!isTwoHander(c.row) && !q.taken.has(c.row.key)) return c
+  return null
+}
+
+/**
+ * The one hands coupling: a two-hander in PRIMARY leaves SECONDARY empty. When the greedy pass put
+ * one there, keep it only if it outscores the best ONE-hander plus the off-hand the greedy pass
+ * already chose; otherwise swap the one-hander in. Either way the set is wearable.
+ */
+function resolveHands(out: Map<PlanSlotId, GearRow | null>, rows: readonly GearRow[], cells: readonly PlanSlotId[], ctx: BuildContext): void {
+  const main = out.get('PRIMARY') ?? null
+  if (main === null || !isTwoHander(main) || !cells.includes('SECONDARY')) return
+  const off = out.get('SECONDARY') ?? null
+  const cover = coverExcept(out, ['PRIMARY', 'SECONDARY'])
+  const oneHand = bestOneHander(rows, ctx, { taken: takenExcept(out, 'PRIMARY'), cover })
+  const pair = (oneHand?.score ?? 0) + (off === null ? 0 : rowScore(off, ctx.weights, cover))
+  if (oneHand !== null && pair > rowScore(main, ctx.weights, cover)) out.set('PRIMARY', oneHand.row)
+  else out.set('SECONDARY', null)
+}
+
+/**
+ * What else comes off the body when `row` goes into `cell`, in score — or `null` when the cell is
+ * not free to take anything. A two-hander into PRIMARY takes the off-hand with it; an off-hand
+ * cannot go on beside a worn two-hander (that is a two-item swap, not an upgrade to one cell).
+ */
+export function handsCost(row: GearRow, cell: PlanSlotId, set: BuildSet, weights: BuildWeights): number | null {
+  if (cell === 'PRIMARY' && isTwoHander(row)) {
+    const off = set.get('SECONDARY') ?? null
+    return off === null ? 0 : rowScore(off, weights, coverExcept(set, ['PRIMARY', 'SECONDARY']))
+  }
+  if (cell === 'SECONDARY') {
+    const main = set.get('PRIMARY') ?? null
+    if (main !== null && isTwoHander(main)) return null
+  }
+  return 0
 }
 
 export interface CellUpgrade {
@@ -149,7 +197,10 @@ function upgradesForCell({ rows, set, cell, ctx, worn, perCell }: { rows: readon
   const otherHaste = otherHasteScore(set, cell, ctx)
   for (const c of candidatesForCell(rows, cell, ctx)) {
     if (worn.has(c.row.key)) continue
-    const delta = replacementGain(c.row, current, otherHaste, ctx)
+    if (cell === 'PRIMARY' && isTwoHander(c.row) && ctx.unknownCells?.has('SECONDARY')) continue
+    const cost = handsCost(c.row, cell, set, ctx.weights)
+    if (cost === null) continue
+    const delta = replacementGain(c.row, current, otherHaste, ctx) - cost
     if (delta > 0) {
       const mana = ctx.mana ? manaBreakdown(ctx.mana, current, c.row) : undefined
       options.push({ ...c, delta, ...(mana ? { mana } : {}) })
@@ -159,7 +210,10 @@ function upgradesForCell({ rows, set, cell, ctx, worn, perCell }: { rows: readon
   return { cell, current, currentScore, options: options.slice(0, perCell) }
 }
 
-/** For every cell, what would improve it — the candidates that score above what is worn there. */
+/**
+ * For every cell, what would improve it — the candidates that score above what is worn there, both
+ * scored against the focus the rest of the set holds, so a gain is what the swap would change.
+ */
 export function upgradesFor(rows: readonly GearRow[], set: BuildSet, cells: readonly PlanSlotId[], ctx: BuildContext): CellUpgrade[] {
   const perCell = ctx.perCell ?? DEFAULT_PER_CELL
   const worn = new Set<string>()
@@ -188,4 +242,16 @@ export function rankUpgrades(upgrades: readonly CellUpgrade[], limit = 50): Cell
   }
   return [...best.values()].sort((a, b) => b.options[0].delta - a.options[0].delta
     || a.options[0].row.name.localeCompare(b.options[0].row.name)).slice(0, limit)
+}
+
+export function coverExcept(set: BuildSet, skip: readonly PlanSlotId[]): Map<string, number> {
+  const rows: (GearRow | null)[] = []
+  for (const [cell, row] of set) if (!skip.includes(cell)) rows.push(row)
+  return focusCover(rows)
+}
+
+function takenExcept(set: BuildSet, cell: PlanSlotId): Set<string> {
+  const out = new Set<string>()
+  for (const [c, row] of set) if (c !== cell && row) out.add(row.key)
+  return out
 }

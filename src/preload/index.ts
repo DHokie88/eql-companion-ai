@@ -116,12 +116,15 @@ import { engineBridge } from './engine'
 import { releaseNotesBridge } from './releaseNotes'
 // The EverQuest Legends patch notes (main fetches and caches them) - see ./patchNotesApi.ts.
 import { patchNotesBridge } from './patchNotesApi'
+import { gameFileHealthBridge } from './gameFileHealthApi'
 // "Post celebrations to Discord" (./celebrationPost.ts), split out for the same file-mass reason.
 // PREFERENCES ONLY: the messages are sent by main off the one function every celebration card
 // already passes through, so there is no door here a renderer could post through.
 import { celebrationPostBridge } from './celebrationPost'
 // The in-game UI skin card's four calls and its progress push (./uiSkin.ts).
 import { uiSkinBridge } from './uiSkin'
+// The Brewall map pack card's calls and its progress push (./mapPack.ts).
+import { mapPackBridge } from './mapPack'
 // The DEV-ONLY triage surface (see the banner above its methods, below). Types only — the
 // contract lives in src/shared so main, preload and the renderer name one definition.
 import type {
@@ -329,10 +332,13 @@ const api = {
   // …and the two what's-new methods (./releaseNotes.ts), for the same file-size reason.
   ...releaseNotesBridge,
   ...patchNotesBridge,
+  ...gameFileHealthBridge,
   // …and the celebration-post preferences (./celebrationPost.ts), likewise.
   ...celebrationPostBridge,
   // …and the in-game UI skin (./uiSkin.ts), likewise.
   ...uiSkinBridge,
+  // …and the Brewall map pack (./mapPack.ts), likewise.
+  ...mapPackBridge,
 
   /**
    * Is this the headless integration-test channel (`EQ_E2E=1`, src/main/e2e.ts)?

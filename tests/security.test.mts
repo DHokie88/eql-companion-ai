@@ -24,7 +24,7 @@ import {
   isSafeSourceRef,
   isSafeSourceRepo
 } from '../src/main/security'
-import { formatReport, githubIssueUrl } from '../src/shared/feedbackReport'
+import { EQ_ZERA_DISCORD_URL, formatReport, githubIssueUrl } from '../src/shared/feedbackReport'
 
 const WIN = process.platform === 'win32'
 
@@ -140,6 +140,15 @@ test('the patch-notes entry opens the developer notes and nothing else on that h
   assert.equal(allowedExternalUrl('https://www.everquestlegends.com.evil.com/patch-notes/x'), null)
 })
 
+test('the EQL News entry opens the developer news posts and nothing else on that host', () => {
+  const post = 'https://www.everquestlegends.com/news/eql-kunark-epics'
+  assert.equal(allowedExternalUrl(post), post)
+  assert.equal(allowedExternalUrl('https://www.everquestlegends.com/news'), 'https://www.everquestlegends.com/news')
+  assert.equal(allowedExternalUrl('https://www.everquestlegends.com/newsletter'), null)
+  assert.equal(allowedExternalUrl('https://www.everquestlegends.com/rulers-of-kunark'), null)
+  assert.equal(allowedExternalUrl('http://www.everquestlegends.com/news/x'), null)
+})
+
 test('the prefilled ISSUE link the feedback dialog builds actually opens', () => {
   // The dark-build ways-out row hands `githubIssueUrl`'s output to an `<a target="_blank">`, which
   // main turns into `shell.openExternal` THROUGH this function. Two ways that silently fails: a
@@ -160,7 +169,7 @@ test('the prefilled ISSUE link the feedback dialog builds actually opens', () =>
       node: '20.14.0'
     }
   })
-  const url = githubIssueUrl('EQ Oracle bug report - v1.7.0', body)
+  const url = githubIssueUrl('EQ Zera bug report - v1.7.0', body)
   assert.ok(url !== null)
   assert.equal(allowedExternalUrl(url), url)
 })
@@ -462,4 +471,11 @@ test('YouTube is admitted video by video, never by a bare section like /watch (L
   assert.equal(allowedExternalUrl('https://youtu.be/0jByV2L0SMc'), 'https://youtu.be/0jByV2L0SMc')
   assert.equal(allowedExternalUrl('https://youtu.be/dQw4w9WgXcQ'), null)
   assert.equal(allowedExternalUrl('https://www.youtube.com/watch?v=0jByV2L0SMc'), null)
+})
+
+test('the Discord invite opens, and only that invite on discord.gg does', () => {
+  assert.equal(allowedExternalUrl(EQ_ZERA_DISCORD_URL), EQ_ZERA_DISCORD_URL)
+  assert.equal(allowedExternalUrl('https://discord.gg/someOtherServer'), null)
+  assert.equal(allowedExternalUrl('https://discord.gg/'), null)
+  assert.equal(allowedExternalUrl('https://discord.com/invite/ekKTXN7PMa'), null)
 })

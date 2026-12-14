@@ -81,8 +81,6 @@ export interface QuestEntry {
   page: string
   /** "Start Zone" cell */
   startZone?: string
-  /** The wiki Starts In label, when stated. */
-  startsIn?: string
   /** "Quest Giver" NPC */
   giver?: string
   /**

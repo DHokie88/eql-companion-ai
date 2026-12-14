@@ -288,47 +288,72 @@ function prefer(existing: { info: SpellResistInfo; playable: boolean }, playable
   return !existing.playable && playable
 }
 
-/** A packed slot blob is enough to recognize a known layout when columns trail it. Blank is not. */
-function packedSlotsValid(field: string | undefined): boolean {
-  if (!field) return false
-  const pieces = field.trim().split('$').filter((piece) => piece.length > 0)
-  if (!pieces.length) return false
-  return pieces.every((piece) => {
-    const parts = piece.split('|')
-    return parts.length >= 6 && parts.slice(0, 6).every((part) => part.trim() !== '' && Number.isFinite(Number(part)))
-  })
-}
+/**
+ * THE NOVEMBER 2026 LAYOUT (EQ Zera, 2026-11-15). The client patched on 2026-11-08 writes 174
+ * fields per row where the field map above was measured on 173: ONE column was inserted between
+ * 53 and 77, so resist adjust moved 78 -> 79, aemaxtargets 143 -> 144 and the effect slots
+ * 172 -> 173, while 0..52 (id, name, cast, recast, duration, mana, resist type, target type and
+ * the sixteen class levels) did not move. Measured on Smiting Strike (-250 now at 79), a rain
+ * (4 targets now at 144) and Lightning Bolt (slots now last). Dropping field 77 puts every field
+ * this parser reads back where the map says, on either layout; a length it has never measured
+ * is skipped rather than read at the wrong offsets.
+ */
+const LAYOUT_2026_08 = F_SLOTS + 1
+const LAYOUT_2026_11 = F_SLOTS + 2
+const INSERTED_BEFORE = 77
+/**
+ * THE LATE-NOVEMBER 2026 LAYOUT (EQ Zera, 2026-11-24): 190 fields. The 174-field row above with
+ * SIXTEEN more columns inserted just before the effect slots (now the last field, 189). Measured
+ * on the owner's install: every row is 190 wide, Smiting Strike's -250 still sits at 79, a rain's
+ * 4 targets still at 144, Odium's and Complete Heal's slots are field 189, and of the new columns
+ * 173..188 only 173..176 and 181..183 are ever non-zero (none of them a field this parser reads).
+ */
+const LAYOUT_2026_11B = LAYOUT_2026_11 + 16
+/**
+ * THE DECEMBER 2026 LAYOUT (EQ Zera, 2026-12-02): 191 fields. The client patched on 2026-12-01
+ * writes the 190-field row with ONE more column in the unread tail between 173 and the slots, which
+ * stay the last field (now 190). Measured on the owner's install, all 74,028 rows 191 wide:
+ * Oathbreaker's Curse still reads resist adjust -200 at raw 79 and its recourse 74044 at raw 82,
+ * Odium's resist type 1 at 29, a rain's 4 targets at 144, and the tail's non-zero columns 173..176
+ * and 181..183 are exactly where the 190-field file had them. The new column is raw 189, the one
+ * right before the slots: it is 0 on every row except Table Flip (74125, a spell new in this patch,
+ * 20 there). The realigned rows were checked against the 190-field file's own parse (the cached
+ * table): every field this parser reads agrees spell for spell.
+ */
+const LAYOUT_2026_12 = LAYOUT_2026_11B + 1
 
 /**
- * Project a row onto the legacy 173 column map.
- * Layout 174 drops the inserted column at 74. Layout 190 does that and also drops the 16
- * columns that sit immediately before the packed slots at 189. Layout 191 adds one more.
- * A 172-field row is unchanged
- * so its missing slot field still reads as no slots.
- * Returns null for a width that is not a known layout and has no validated pack.
+ * Every row width `realign` accepts, for the game-file health check (shared/gameFileDetect.ts):
+ * a file whose rows are mostly some OTHER width is a layout this build has never measured, and the
+ * app says so instead of serving an empty table. The engine's own reader
+ * (engine/crates/fold/src/spells_us/layout.rs `realign`) accepts exactly these too, pinned by
+ * tests/spellsUsLayoutParity.test.mts. A new layout is added here, there, and in that test.
+ *
+ * ONLY MEASURED LAYOUTS. 172 used to pass too, a leftover of the old `length < 172` filter that
+ * no client has ever written; it is exactly the width a patch that DROPS one column produces, and
+ * reading it would put every field after the drop one off with no slots at all. A width belongs
+ * here only once a real file has been measured at it.
  */
-function projectWide(sourceFields: string[], slotIndex: number): string[] {
-  const projected = [...sourceFields.slice(0, 74), ...sourceFields.slice(75, 173), sourceFields[slotIndex] ?? '']
-  if (sourceFields.length > slotIndex + 1) projected.push(...sourceFields.slice(slotIndex + 1))
-  return projected
-}
-function wideSlotIndex(sourceFields: string[]): number | undefined {
-  const width = sourceFields.length
-  if (width > 191 && packedSlotsValid(sourceFields[190])) return 190
-  if (width > 190 && packedSlotsValid(sourceFields[189])) return 189
-  if (width === 191) return 190
-  if (width === 190) return 189
-  return undefined
-}
-function projectSpellRow(sourceFields: string[]): string[] | null {
-  const width = sourceFields.length
-  if (width < F_SLOTS) return null
-  const slotIndex = wideSlotIndex(sourceFields)
-  if (slotIndex !== undefined) return projectWide(sourceFields, slotIndex)
-  if (width === 174 || (width > 174 && packedSlotsValid(sourceFields[173]))) {
-    return [...sourceFields.slice(0, 74), ...sourceFields.slice(75)]
+export const KNOWN_ROW_LENGTHS: ReadonlySet<number> = new Set([LAYOUT_2026_08, LAYOUT_2026_11, LAYOUT_2026_11B, LAYOUT_2026_12])
+
+/**
+ * The widths whose effect slots are found as the LAST field, after an unread tail. The rule is the
+ * same for each (keep 0..172 of the 174-field row, then the last field), so a patch that grows the
+ * tail again costs one measured width here, never a new offset. Still a closed list: a width
+ * nobody measured is skipped, and the field checks still judge everything before the tail.
+ */
+const TAIL_LAYOUTS: ReadonlySet<number> = new Set([LAYOUT_2026_11B, LAYOUT_2026_12])
+
+export function realign(f: string[]): string[] | null {
+  if (f.length === LAYOUT_2026_08) return f
+  if (f.length === LAYOUT_2026_11) return [...f.slice(0, INSERTED_BEFORE), ...f.slice(INSERTED_BEFORE + 1)]
+  if (TAIL_LAYOUTS.has(f.length)) {
+    // Some saved 190-field exports have a trailing label. Prefer the measured
+    // December slot when present, but keep the older slot if only it is packed.
+    const packed = /^\d+\|-?\d+\|/
+    const slots = f.length === 191 && !packed.test(f[190]) && packed.test(f[189]) ? f[189] : f[f.length - 1]
+    return [...f.slice(0, INSERTED_BEFORE), ...f.slice(INSERTED_BEFORE + 1, F_SLOTS + 1), slots]
   }
-  if (width === 172 || width === 173 || packedSlotsValid(sourceFields[172])) return sourceFields
   return null
 }
 
@@ -346,9 +371,7 @@ export function parseSpellsUs(text: string): SpellResistTable {
   for (const line of text.split('\n')) {
     if (!line) continue
     const sourceFields = line.replace(/\r$/, '').split('^')
-    // 174, 190 and 191 insert one column at 74; wide layouts move the packed slots.
-    // Projection restores the legacy indexes. Rows shorter than 172 still drop.
-    const f = projectSpellRow(sourceFields)
+    const f = realign(sourceFields)
     if (!f || f.length < F_SLOTS) continue
     const name = f[F_NAME]
     if (!name || !Number.isFinite(Number(f[F_ID]))) continue

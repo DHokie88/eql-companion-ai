@@ -10,6 +10,6 @@ export function questPinsBackupIfNeeded(
   const lost = before.some((pin, i) => pin.ticks.some((tick) => !after[i]?.ticks.includes(tick)))
   if (!lost) return undefined
   const backups = existing && typeof existing === 'object' && !Array.isArray(existing) ? existing : {}
-  if (Object.hasOwn(backups, build)) return backups
+  if (Object.prototype.hasOwnProperty.call(backups, build)) return backups
   return { ...backups, [build]: before }
 }

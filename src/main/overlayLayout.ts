@@ -479,8 +479,16 @@ function rowsThatFit(height: number, workArea: Bounds): number {
  * `workArea.width - width - MARGIN - c * (width + GUTTER)` measured from the work area's left
  * edge, so it fits while that expression is >= 0. Always at least one, for the same reason as above.
  */
+// Fit the thirteenth meter before shrinking windows. Five 380 DIP
+// columns fit at 1080p with a 1 DIP horizontal gap.
+function columnGap(width: number, workArea: Bounds): number {
+  const available = workArea.width - MARGIN
+  const count = Math.floor(available / width)
+  return count < 2 ? GUTTER : clamp(Math.floor((available - count * width) / (count - 1)), 1, GUTTER)
+}
+
 function colsThatFit(width: number, workArea: Bounds): number {
-  return Math.max(1, Math.floor((workArea.width - MARGIN - width) / (width + GUTTER)) + 1)
+  return Math.max(1, Math.floor((workArea.width - MARGIN - width) / (width + columnGap(width, workArea))) + 1)
 }
 
 /**
@@ -490,7 +498,7 @@ function colsThatFit(width: number, workArea: Bounds): number {
  * It is a fixed ladder rather than a solved equation because the fit is a step function of both
  * dimensions (floor() twice) and a two-variable search would answer with sizes nobody chose. Five
  * rungs down to 70 % is enough for every display this app can be opened on: at 0.7 the slot is
- * 266x224 and a 1366x728 work area seats 4 columns x 3 rows = 12 of them. The bottom rung is
+ * 266x224 and a 1366x728 work area seats 5 columns x 3 rows = 15 of them. The bottom rung is
  * returned even if it still does not fit — an overlay that is slightly too big is a better answer
  * than a postage stamp, and `defaultOverlayBounds` clamps every window on-screen regardless.
  */
@@ -528,7 +536,7 @@ export function defaultOverlayBounds(kind: OverlayKind, workArea: Bounds): Bound
   const perColumn = rowsThatFit(size.height, workArea)
   const col = Math.floor(idx / perColumn)
   const row = idx % perColumn
-  const x = workArea.x + workArea.width - size.width - MARGIN - col * (size.width + GUTTER)
+  const x = workArea.x + workArea.width - size.width - MARGIN - col * (size.width + columnGap(size.width, workArea))
   const y = workArea.y + workArea.height - size.height - MARGIN - row * (size.height + GUTTER)
   return {
     ...size,

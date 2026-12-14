@@ -20,9 +20,10 @@
 //! `slot | effectId | base | limit | calc | max` rather than `… | max | calc`.
 //!
 //! The JavaScript semantics are the hard part. Every scalar goes through `Number(x)` or
-//! `Number(x) || 0`, and the row filter is `f.length < 172` — not 173, so a row with exactly 172
-//! fields passes and then reads `undefined` for its slots. Those are the behaviour the app ships,
-//! and a port that corrected them would disagree with the app on real rows. See [`js_number`].
+//! `Number(x) || 0`. The row filter is the app's `realign`: a row is read only at a width that has
+//! been measured ([`KNOWN_ROW_LENGTHS`]), the two patched layouts are mapped back onto the original
+//! field map, and every other width is skipped rather than read at the wrong offsets. See
+//! [`js_number`] and [`realign`].
 
 use eqlog::jsstr::js_trim;
 use eqlog::names::spell_canon_key;
@@ -58,7 +59,12 @@ const F_CATEGORY: usize = 86;
 const F_SUBCATEGORY: usize = 87;
 const F_RESIST_ADJ: usize = 78;
 const F_AE_MAX_TARGETS: usize = 143;
+/// The effect slots' index on the original map; [`layout`] keys its widths off it.
 const F_SLOTS: usize = 172;
+
+/// The row widths this parser reads, and how a patched row maps back onto the field map.
+pub mod layout;
+use layout::realign;
 
 const EFFECT_HITPOINTS: f64 = 0.0;
 const EFFECT_CHARM: f64 = 22.0;
@@ -517,10 +523,20 @@ fn field<'a>(f: &[&'a str], i: usize) -> Option<&'a str> {
     f.get(i).copied()
 }
 
-#[path = "spell_row_layout.rs"]
-mod spell_row_layout;
-pub use spell_row_layout::captured_spell_row_supported;
-use spell_row_layout::{category_id, project_spell_row};
+/// A category or subcategory id — `Number(x) || 0`, then absent-means-nothing.
+///
+/// A zero is an absence and not an id: the string table's spell-category namespace starts at 1, so
+/// nothing names zero. The cast saturates rather than wrapping for an absurd value, which resolves
+/// to no word and reads as no category.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "guarded positive; a value past u32 saturates to an id nothing names, which reads as no category"
+)]
+fn category_id(f: &[&str], i: usize) -> Option<u32> {
+    let v = js_number_or_zero(field(f, i));
+    (v > 0.0).then_some(v as u32)
+}
 
 /// `rowInfo` — one row's whole answer.
 ///
@@ -528,8 +544,6 @@ use spell_row_layout::{category_id, project_spell_row};
 /// by [`parse_spells_us`] before it decides whether this row wins its key, and reading them twice
 /// would be two chances to disagree about what a valid level is.
 fn row_info(f: &[&str], name: &str, class_levels: ClassLevels) -> SpellInfo {
-    // `parse_spells_us` has already projected 174 and 190 back onto these legacy indexes.
-    // A 172-field row still has no slot field.
     let slots = parse_slots(field(f, F_SLOTS));
     let bard_only = bard_only(&class_levels);
     let recast_ms = js_number_or_zero(field(f, F_RECAST_MS));
@@ -573,9 +587,7 @@ fn row_info(f: &[&str], name: &str, class_levels: ClassLevels) -> SpellInfo {
 /// The four filters, in order:
 ///
 ///   * an empty line only — a blank-looking line of spaces falls out at the field-count test.
-///   * `f.length < 172`, not 173: a row with exactly 172 fields passes and then reads `undefined`
-///     for its slots, which [`parse_slots`] answers with none. Tightening this drops rows the app
-///     keeps.
+///   * [`realign`]: only a measured width (173, 174, 190, 191) is read.
 ///   * an empty name only — a whitespace-only name survives here and dies at the key test, because
 ///     `spellCanonKey` trims it to nothing.
 ///   * an id that is not a number. `''` is `0`, which is finite, so an empty id is kept.
@@ -593,19 +605,12 @@ pub fn parse_spells_us(text: &str) -> SpellTable {
         if line.is_empty() {
             continue;
         }
-        let source: Vec<&str> = line.split('^').collect();
-        let Some(f) = project_spell_row(&source) else {
+        let Some(f) = realign(line.split('^').collect()) else {
             continue;
         };
-        if f.len() < F_SLOTS {
-            continue;
-        }
-        let Some(name) = field(&f, F_NAME) else {
+        let Some(name) = field(&f, F_NAME).filter(|n| !n.is_empty()) else {
             continue;
         };
-        if name.is_empty() {
-            continue;
-        }
         if !js_number(field(&f, F_ID).unwrap_or("")).is_finite() {
             continue;
         }
@@ -629,6 +634,9 @@ pub fn parse_spells_us(text: &str) -> SpellTable {
 
 #[cfg(test)]
 mod tests {
+    mod row_tests {
+        include!("spells_us/row_tests.rs");
+    }
     use super::*;
 
     /// A row of 173 caret-delimited fields, with the class columns defaulted to `255` (cannot use),
@@ -652,6 +660,36 @@ mod tests {
         let table = parse_spells_us(&row(fields));
         assert_eq!(table.len(), 1, "the row parsed to exactly one entry");
         table.into_values().next().expect("the one entry")
+    }
+
+    #[test]
+    fn js_number_is_javascripts_number_and_not_rusts_parser() {
+        // The four differences the app's shipped behaviour depends on.
+        assert_eq!(
+            js_number(""),
+            0.0,
+            "the empty string is zero, never an error"
+        );
+        assert_eq!(
+            js_number("   "),
+            0.0,
+            "…and so is whitespace, trimmed first"
+        );
+        assert_eq!(js_number("  12  "), 12.0);
+        assert_eq!(js_number("0x1f"), 31.0, "a radix prefix is a number");
+        assert!(js_number("-0x10").is_nan(), "…and takes no sign");
+        assert_eq!(js_number("1e3"), 1000.0);
+        assert_eq!(js_number("+7"), 7.0);
+        assert_eq!(js_number("-1.5"), -1.5);
+        assert_eq!(js_number("Infinity"), f64::INFINITY);
+        assert_eq!(js_number("-Infinity"), f64::NEG_INFINITY);
+        // …and the spellings Rust accepts and JavaScript does not: delegating to `f64::from_str`
+        // without the spelling guard would make every one of these a number.
+        for spelled in [
+            "inf", "infinity", "INFINITY", "NaN", "nan", "abc", "1.2.3", "1e", ".",
+        ] {
+            assert!(js_number(spelled).is_nan(), "Number({spelled:?}) is NaN");
+        }
     }
 
     #[test]
@@ -991,64 +1029,6 @@ mod tests {
             "every other class column defaults to 255, which is the file's cannot-use"
         );
         assert!(info.song);
-    }
-
-    #[test]
-    fn a_row_with_exactly_one_hundred_and_seventy_two_fields_is_kept() {
-        // `f.length < 172`, not `< 173`. The row passes and then reads `undefined` for its slots,
-        // which is no slots rather than a panic. Tightening the bound would drop rows the app
-        // keeps.
-        let mut f = vec!["0".to_string(); 172];
-        f[F_NAME] = "Short Row".to_string();
-        for i in 0..F_CLASS_COUNT {
-            f[F_CLASS_FIRST + i] = "255".to_string();
-        }
-        let table = parse_spells_us(&f.join("^"));
-        assert_eq!(table.len(), 1);
-        let info = table.into_values().next().expect("one");
-        assert!(info.hp.is_empty());
-        assert!(info.debuff_slots.is_empty());
-        assert_eq!(info.level_cap, None);
-    }
-
-    #[test]
-    fn a_row_one_field_shorter_than_that_is_dropped() {
-        let f = vec!["0".to_string(); 171];
-        assert!(parse_spells_us(&f.join("^")).is_empty());
-    }
-
-    #[test]
-    fn an_empty_id_is_finite_and_therefore_kept() {
-        // `Number('')` is 0, which is finite. A port that used `str::parse` would have dropped
-        // these rows silently.
-        let table = parse_spells_us(&row(&[(F_ID, ""), (F_NAME, "No Id")]));
-        assert_eq!(table.len(), 1);
-    }
-
-    #[test]
-    fn a_non_numeric_id_is_dropped_and_an_empty_name_is_too() {
-        assert!(parse_spells_us(&row(&[(F_ID, "abc"), (F_NAME, "Bad Id")])).is_empty());
-        assert!(parse_spells_us(&row(&[(F_ID, "1"), (F_NAME, "")])).is_empty());
-        // A whitespace-only name survives the empty-name test and dies at the key test, because
-        // `spellCanonKey` trims it to nothing. Two filters, one outcome.
-        assert!(parse_spells_us(&row(&[(F_ID, "1"), (F_NAME, "   ")])).is_empty());
-    }
-
-    #[test]
-    fn empty_lines_are_skipped_and_a_crlf_file_still_parses_its_slots() {
-        // Nothing strips `\r`. On a CRLF file it lands on the last field, which is the slots, and
-        // `parse_slots`'s own trim absorbs it, so the slot survives.
-        let text = format!(
-            "\n{}\r\n\n",
-            row(&[
-                (F_ID, "7"),
-                (F_NAME, "Crlf Spell"),
-                (F_SLOTS, "1|31|2|0|100|55")
-            ])
-        );
-        let table = parse_spells_us(&text);
-        assert_eq!(table.len(), 1);
-        assert_eq!(table.values().next().expect("one").level_cap, Some(55.0));
     }
 
     #[test]

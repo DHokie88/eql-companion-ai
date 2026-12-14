@@ -8,7 +8,7 @@
 //! and a schema edit that lands without regenerating turns the protocol-codegen staleness
 //! test red on this side and tests/protocolSchema.test.mts red on the other.
 //!
-//! schema-digest: sha256:1c34b0bdaa8b52d0c337caee659d287bb33df6fb9c4d1d380e205b11e3cc9c92
+//! schema-digest: sha256:4ba68cf99e1a4c18593ce3a80cc7b5070059ddce1f7f3df59629304706e158b2
 #![allow(missing_docs, clippy::all, clippy::pedantic)]
 
 /// Error types.
@@ -5746,6 +5746,13 @@ impl ::std::convert::TryFrom<::std::string::String> for ModuleChangedMessageKind
 ///    "module": {
 ///      "description": "The module's id, exactly as the registry spells it — `loot`, `kills`, `buffTimers`. Not a view source: a view is filtered, sorted and windowed, and this is the module's whole state.",
 ///      "type": "string"
+///    },
+///    "only": {
+///      "description": "A PROJECTION, for a reader that needs part of a large state (perf plan E2, 2026-12-03). When present, the answered `state` keeps only these TOP-LEVEL keys of the module's object state; `seq` is unchanged, so a cursor compares exactly as it would against the whole answer. A key the state does not carry is simply absent, and a non-object state is answered whole. Absent (or empty) means the whole state, which is what every reader except the phone asks for. The engine may build a projected answer without building the parts left out (the buffs module's message-overlay diagnostics), which is the point.",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
 ///    }
 ///  },
 ///  "additionalProperties": false
@@ -5757,6 +5764,9 @@ impl ::std::convert::TryFrom<::std::string::String> for ModuleChangedMessageKind
 pub struct ModuleSnapshotParams {
     ///The module's id, exactly as the registry spells it — `loot`, `kills`, `buffTimers`. Not a view source: a view is filtered, sorted and windowed, and this is the module's whole state.
     pub module: ::std::string::String,
+    ///A PROJECTION, for a reader that needs part of a large state (perf plan E2, 2026-12-03). When present, the answered `state` keeps only these TOP-LEVEL keys of the module's object state; `seq` is unchanged, so a cursor compares exactly as it would against the whole answer. A key the state does not carry is simply absent, and a non-object state is answered whole. Absent (or empty) means the whole state, which is what every reader except the phone asks for. The engine may build a projected answer without building the parts left out (the buffs module's message-overlay diagnostics), which is the point.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub only: ::std::vec::Vec<::std::string::String>,
 }
 ///THE FIRST DATA-BEARING OP. Asks the live fold for one module's published state — the same `{ seq, state }` the app's own module registry hydrates from today. The answer is a point-in-time read of the ingest's fold: mid-scan it is a real PREFIX state (every event up to `seq` and no part of another), because the fold answers between its own read boundaries and never inside one. An unknown module name is `notFound`: the registry is the authority on what a module is, and an empty state would be a lie about a module that does not exist.
 ///

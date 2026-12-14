@@ -15,7 +15,7 @@ impl Knowledge for Corpus {
         // Primary: the committed database. Answered here, an item costs no overlay read and no
         // announcement, so a miss describes only names the corpus lacks.
         if let Some(entry) = self.items().get(&key) {
-            let mut record = merge_local(knowledge_from_db(entry, &display), &local);
+            let mut record = merge_local(knowledge_from_db(&entry, &display), &local);
             // `cached: true` because this is knowledge we already had, not a fresh lookup.
             record["cached"] = json!(true);
             return Answer {
@@ -51,7 +51,7 @@ impl Knowledge for Corpus {
         // roster does not spell two ways, which is nearly all of them.
         let ask = id.canonical.clone();
         let (base, found) = if let Some(entry) = self.mob_index().entry(&ask) {
-            (knowledge_from_catalog(display, entry), true)
+            (knowledge_from_catalog(display, &entry), true)
         } else if let Some(entry) = self.overlay_entry("mob", &mob_key(&ask)) {
             let found = overlay_found(&entry);
             let mut record = entry;

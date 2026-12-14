@@ -1,14 +1,14 @@
 {
   "project": "eqo",
   "created": "2026-10-13",
-  "status": "EQ Oracle desktop with upstream 1.28.0 integrated; AI implementation pending",
+  "status": "EQ Oracle desktop with local AI and EQ Zera 1.31.17 desktop integration",
   "fork_repository": "https://github.com/DHokie88/eqo",
   "baseline": {
     "repository": "https://github.com/Zeratfule/EQ-Zera",
-    "tag": "v1.28.0",
-    "commit": "61029a77297584e2bbb6f18ab0b5096eefb03094",
+    "tag": "v1.31.17",
+    "commit": "3b4508ef52e5cb257b253ca010bce345ed76ac48",
     "branch": "eqo",
-    "reason": "Desktop features and wiki data integrated through upstream 1.28.0. Oracle kept its own resist-file reader because the current client spells_us.txt is the 190-field layout. Separate native mobile project excluded by user direction."
+    "reason": "Desktop code and data through 1.31.17, retaining Oracle profiles, spell snapshots, release history and update policy. See docs/upgrades/2026-12-integration.md."
   },
   "secondary": {
     "repository": "https://github.com/brianmontanaweb/everquest-companion",
@@ -24,7 +24,7 @@
     ],
     "merge_status": "Reference only; no changes merged. Check equivalent fixes before importing."
   },
-  "existing_ai_backend": "/home/andrew/eql-spell-chat",
+  "existing_ai_backend": "Local Qwen via the configured Oracle endpoint",
   "verified_integration_surfaces": [
     "src/preload/planner.ts: plannerInventory, plannerDonors, gearIndex, getExaltPlans",
     "src/preload/knowledge.ts: spell and item lookups, level unlocks, resist evidence",
@@ -42,15 +42,14 @@
     "application_code_modified": true,
     "application_tests_run": true,
     "application_installed": false,
-    "ai_panel_implemented": false
+    "ai_panel_implemented": true
   },
   "windows_development": {
     "checkout": "C:/Users/andrew/EQO",
     "launcher": "Open-Fork.cmd",
     "desktop_shortcut": "EQ Oracle (EQO)",
     "settings": "%APPDATA%/everquest-companion-dev",
-    "engine": "Source-built Oracle release engine using pinned Rust 1.98.0 and the refreshed 1.26.1 reference data.",
-    "engine_sha256": "92a75b5b93e02b066662e44c1d29b09d52f4567477352a7989ec40a29aefd7d6"
+    "engine": "Rebuild from the same revision with npm run build:engine."
   },
   "appearance": {
     "reference": "brianmontanaweb/everquest-companion v1.17.0",
