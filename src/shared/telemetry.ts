@@ -147,6 +147,7 @@ export const TELEMETRY_VIEWS = [
   'patchnotes',
   'aa',
   'levelguide',
+  'travel',
   // New tools (2026-11-25 donor parity). Telemetry is dark in this fork; the contract test
   // still requires every reachable view to be named here.
   'worth',

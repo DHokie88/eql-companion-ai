@@ -46,7 +46,7 @@ import GearView from './features/gear/GearView'
 import WishlistView from './features/wishlist/WishlistView'
 import BossView from './features/bosses/BossView'
 import MobsView from './features/mobs/MobsView'
-import MapsView from './features/maps/MapsView'
+import { MapsBranch } from './features/maps/MapsView'
 import CombatView from './features/combat/CombatView'
 import OverviewView from './features/overview/OverviewView'
 import AlertsView from './features/alerts/AlertsView'
@@ -70,6 +70,7 @@ import { SpellRoutes } from './features/spells/SpellRoutes'
 import { QuestsBranch } from './features/quests/QuestsView'
 import { ZoneLootBranch } from './features/zoneloot/ZoneLootView'
 import { CraftingBranch } from './features/crafting/CraftingView'
+import { TravelBranch } from './features/travel/TravelView'
 import { BuildBranch } from './features/build/BuildView'
 import { SpellLinkProvider } from './lib/spellLink'
 import { useFeedbackDialog, type FeedbackPrefill } from './features/feedback/useFeedback'
@@ -132,7 +133,6 @@ function PlainView({
       )}
       {/* Maps remounts per character rebuild like the rest: the zone it auto-opens comes from
           the character module, which re-hydrates under the new character anyway. */}
-      {view === 'maps' && <MapsView key={viewKey} />}
       {view === 'bazaar' && <BazaarView key={viewKey} onOpenLoot={routing.openLoot} />}
       {/* Leveling stays MOUNTED across a deep link like Loot and Mobs: the level a toast asked
           for arrives through the nonce, not through a remount. */}
@@ -188,6 +188,7 @@ function PlainView({
           onOpenSharingPrefs={onOpenSharingPrefs}
         />
       )}
+      <MapsBranch view={view} viewKey={viewKey} routing={routing} />
       {/* QUESTS (EQ Zera): mounted as a sibling, for the same reason SpellDrill is. */}
       <QuestsBranch
         view={view}
@@ -196,6 +197,7 @@ function PlainView({
         anchor={routing.questPage}
         anchorNonce={routing.questPageNonce}
         onAnchorApplied={routing.clearQuestPageFocus}
+        onOpenMap={routing.openMap}
       />
       {/* ZONE LOOT (EQ Zera, ROADMAP §2): the same sibling idiom. Mob names drill into the Mobs
           tab, item names into the Loot drill-down, both through the router. */}
@@ -203,6 +205,7 @@ function PlainView({
       <BuildBranch view={view} viewKey={viewKey} onOpenLoot={routing.openLoot} onOpenMob={routing.openMob} />
       {/* CRAFTING (EQ Zera, roadmap 2 item 5): the gear area's sixth tab, the same sibling idiom. */}
       <CraftingBranch view={view} viewKey={viewKey} onOpenLoot={routing.openLoot} />
+      <TravelBranch view={view} viewKey={viewKey} onOpenMap={routing.openMap} />
     </>
   )
 }

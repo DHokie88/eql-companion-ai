@@ -59,6 +59,8 @@ import { zoneLabel } from './zoneOptions'
 import { loadPackPrefs, savePackPrefs, useMapData, useMapPacks } from './useMapData'
 import { clearedNames, killedDisplays, paneMobNames } from './loggedLoc'
 import { useLocMarker } from './useLocMarker'
+import { useMapQuestOverlay, type MapAnchorProps } from './useMapQuestOverlay'
+import type { AppRouting } from '../../appRouting'
 import {
   loadZoneSelection,
   onCharacterZone,
@@ -368,7 +370,7 @@ function markerWorld(
   }
 }
 
-export default function MapsView(): JSX.Element {
+export default function MapsView(props: MapAnchorProps): JSX.Element {
   // WHERE YOU ARE. The character module owns the raw display zone off the `zone` log event; it
   // is undefined until the log prints one, and that absence is a state this view renders.
   const raw = useModule<CharacterSnap>('character')?.zone
@@ -398,6 +400,7 @@ export default function MapsView(): JSX.Element {
   const hostRef = useRef<HTMLDivElement>(null)
   const vp = useMapViewport({ bounds: data?.bounds ?? EMPTY_BOUNDS, id: data?.zone ?? '', hostRef })
   const { marker, onJump } = useSearchJump({ vp, zone: data?.zone, pick })
+  const questOverlay = useMapQuestOverlay({ props, vp, data, onJump })
 
   // THE SIDEBAR. Open by default, remembered in `eq.maps.pane`, closed from its own header. Its
   // filtered rows are derived ONCE and read by both the list and the surface's pins.
@@ -462,9 +465,26 @@ export default function MapsView(): JSX.Element {
         locMarker={loc.marker}
         cleared={clearedNames(loc.crawl)}
         onJump={onJump}
+        overlay={questOverlay}
       />
       {/* Reserved for the same reason and on the same condition as the toolbar's row (JOS-205). */}
       <MapCredits data={data} reserve={reserve} />
     </Stack>
   )
+}
+
+/**
+ * The App.tsx mount, a sibling of `QuestsBranch` for the same reason: App's content switch sits at
+ * its measured ceiling, and this tab now takes a deep link's anchor and the Back contract.
+ */
+export function MapsBranch({ view, viewKey, routing }: { view: string; viewKey: string; routing: AppRouting }): JSX.Element | null {
+  return view === 'maps' ? (
+    <MapsView
+      key={viewKey}
+      anchor={routing.mapAnchor}
+      anchorNonce={routing.mapNonce}
+      onAnchorApplied={routing.clearMapFocus}
+      nav={routing.nav}
+    />
+  ) : null
 }

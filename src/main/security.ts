@@ -90,6 +90,7 @@ export const EXTERNAL_LINK_ALLOWLIST: readonly ExternalLinkRule[] = [
   // note's body that points at another note (src/main/patchNotes.ts). Only the patch-notes subtree:
   // the rest of the developer's site is not something this app links to.
   { host: 'www.everquestlegends.com', pathPrefix: '/patch-notes' },
+  { host: 'www.everquestlegends.com', pathPrefix: '/news/eql-nektropos-castle' },
   // Level Guide source citations, scoped to the pages it opens.
   { host: 'itemlevel.net', pathPrefix: '/everquest-legends-leveling-guide' },
   { host: 'forums.mmorpg.com', pathPrefix: '/discussion/511210' },

@@ -120,6 +120,7 @@ const ROWS: NavRow[] = [
     opens: loadGearTab,
   },
   { view: 'maps', icon: <MapIcon /> },
+  { view: 'travel', icon: <TravelExploreIcon /> },
   { view: 'bosses', icon: <EmojiEventsIcon /> },
   { view: 'posky', icon: <ShieldMoonIcon /> },
   { view: 'aa', icon: <AutoAwesomeIcon /> },

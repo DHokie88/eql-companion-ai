@@ -121,7 +121,9 @@ export const AREA_FORM_TIER = {
   // ---- the Character tab ----
   'eq.character.search': 'session',
   'eq.levelguide.prefs': 'restart',
-  'eq.levelguide.override': 'session'
+  'eq.levelguide.override': 'session',
+  'eq.travel.options': 'restart',
+  'eq.travel.route': 'session'
 } as const satisfies Record<string, MemoryTier>
 
 /** Entered total stats are session estimates; missing data remains explicitly unknown. */
