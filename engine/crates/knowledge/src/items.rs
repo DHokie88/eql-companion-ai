@@ -117,7 +117,9 @@ pub fn item_search_rows(db: &ItemDb) -> Vec<(String, Option<String>)> {
 /// Every item page's title: the names trade chat is matched against.
 #[must_use]
 pub fn item_names(db: &ItemDb) -> Vec<String> {
-    let pages = db.values().filter_map(|e| e["page"].as_str().map(str::to_owned));
+    let pages = db
+        .values()
+        .filter_map(|e| e["page"].as_str().map(str::to_owned));
     let mut names: Vec<String> = pages.collect();
     names.sort();
     names.dedup();

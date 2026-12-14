@@ -339,7 +339,6 @@ fn overlay_found(entry: &Value) -> bool {
     !entry["notFound"].as_bool().unwrap_or(false)
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::{shared, Corpus, SEARCH_MAX_LIMIT};
