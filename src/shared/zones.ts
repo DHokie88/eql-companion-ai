@@ -609,3 +609,23 @@ export function zoneShortNameFromCatalog(name: string | undefined | null): ZoneS
   if (key === '') return null
   return catalogIndex().get(key)?.short ?? null
 }
+
+
+/** Resolve a log, alias, or verified catalog spelling to its zone. */
+export function zoneEntryFromAnySpelling(name: string | undefined | null): ZoneEntry | null {
+  const key = zoneKey(name)
+  return key === '' ? null : catalogIndex().get(key) ?? null
+}
+
+/** All verified spellings of a zone; unknown names have no aliases. */
+export function zoneSpellingsFor(name: string | undefined | null): string[] {
+  const entry = zoneEntryFromAnySpelling(name)
+  return entry ? [entry.name, ...(entry.aliases ?? []), ...(entry.mobCatalogNames ?? [])] : []
+}
+
+/** Fold keys for a zone and every verified spelling of that same zone. */
+export function zoneSameKeys(name: string | undefined | null): Set<string> {
+  const keys = new Set([name, ...zoneSpellingsFor(name)].map(zoneKey))
+  keys.delete('')
+  return keys
+}
