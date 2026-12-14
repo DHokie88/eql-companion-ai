@@ -295,6 +295,14 @@ async function main(): Promise<void> {
       await stepEmptyStates(page)
       await stepKabobs(page)
       await stepGriffenne(page)
+      const star = '[data-testid="crafting-star"]'
+      const starred = '[data-testid="crafting-starred"]'
+      await page.click(star)
+      check('starred recipe appears in its own section', (await countOf(page, starred + ' ' + ROW)) === 1)
+      await page.click('[data-testid="nav-overview"]')
+      await openTab(page)
+      await page.click(starred + ' ' + star + '[aria-pressed="true"]')
+      check('stars survive navigation and can be removed', (await countOf(page, starred)) === 0)
       await stepSkillFilter(page)
     } else {
       note('the Crafting tab never mounted — every claim below it is unmeasured, not passing')
