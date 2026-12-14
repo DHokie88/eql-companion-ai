@@ -16,7 +16,7 @@
 export function wikiPageUrl(title: string | undefined | null): string | undefined {
   const t = (title ?? '').trim()
   if (!t) return undefined
-  return `https://eqlwiki.com/${encodeURI(t.replace(/ /g, '_'))}`
+  return `https://eqlwiki.com/${encodeURIComponent(t.replace(/ /g, '_'))}`
 }
 
 /**

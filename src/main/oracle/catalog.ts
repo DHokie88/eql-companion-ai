@@ -1,8 +1,9 @@
 import type { OracleSource } from '../../shared/oracle'
 
+import { itemSources } from '../../shared/itemSources'
 import { wikiPageUrl } from '../../shared/wiki'
 const wiki = (page: string): string | null => wikiPageUrl(page) ?? null
-interface ItemSnapshot { scrapedAt: string; items: Record<string, { page: string }> }
+interface ItemSnapshot { scrapedAt: string; classesUpdatedAt?: string; items: Record<string, { page: string; stats?: { classes?: string[] } }> }
 interface SpellSnapshot { scrapedAt: string; spells: { name: string }[] }
 interface QuestSnapshot { scrapedAt: string; quests: { name: string; page: string; requiredItems?: string[]; steps?: string[] }[] }
 interface MobSnapshot { scrapedAt: string; mobs: { name: string; page: string }[] }
@@ -16,10 +17,7 @@ export async function catalogSources(): Promise<OracleSource[]> {
     import('../data/classes.json') as unknown as Promise<{ default: ClassSnapshot }>
   ])
   const result: OracleSource[] = []
-  for (const [name, item] of Object.entries(items.items)) {
-    result.push({ id: `item:${name}`, kind: 'items', title: item.page, url: wiki(item.page), date: items.scrapedAt,
-      attribution: 'Bundled EQL wiki item snapshot; may be incomplete or outdated.', text: JSON.stringify(item) })
-  }
+  indexItems(result, items)
   const supplement = (await import('./supplementalSpells.json')).default
   const names = new Set(spells.spells.map((s) => s.name.toLowerCase()))
   for (const spell of supplement.spells) {
@@ -58,4 +56,13 @@ function classText(code: string, data: Record<string, unknown>): string {
     if (entries.length) rows.push(`${section}: ${JSON.stringify(Object.fromEntries(entries))}`)
   }
   return rows.join('\n')
+}
+
+function indexItems(result: OracleSource[], items: ItemSnapshot): void {
+  for (const [name, item] of Object.entries(items.items)) {
+    const comparison = itemSources(name, item.stats?.classes)
+    const note = comparison.note === 'Search Ruby' ? '' : comparison.note + ' (Ruby snapshot, name match only). '
+    result.push({ id: `item:${name}`, kind: 'items', title: item.page, url: wiki(item.page), date: items.scrapedAt,
+      attribution: 'EQLWiki item snapshot. Class refresh ' + (items.classesUpdatedAt ?? items.scrapedAt) + '. ' + note, text: note + JSON.stringify(item) })
+  }
 }

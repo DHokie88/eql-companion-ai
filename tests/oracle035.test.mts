@@ -20,6 +20,7 @@ test('EQLWiki article citations and independent Ruby comparisons are exact-host 
   const url = wikiPageUrl('Robe of the Foci')
   assert.equal(oracleSourceUrl(url), 'https://eqlwiki.com/Robe_of_the_Foci')
   assert.equal(oracleSourceUrl('https://eqlwiki.com/wiki/Missing'), null)
+  assert.equal(oracleSourceUrl(wikiPageUrl('Clay/water mixture')), 'https://eqlwiki.com/Clay%2Fwater_mixture')
   assert.equal(oracleSourceUrl('https://eqlwiki.com/?x=1'), null)
   assert.equal(itemSources('Robe of the Foci', ['WIZ','ENC']).note, 'Ruby agrees on classes')
   assert.match(itemSources('Robe of the Foci', ['ENC']).note, /mismatch/)
