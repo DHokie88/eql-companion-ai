@@ -7,7 +7,7 @@ export function refreshArgs(connection: OracleConnection, command: 'request' | '
   const c = oracleConnection(connection)
   return ['-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', '-o', 'StrictHostKeyChecking=yes',
     ...(c.address ? ['-o', `HostName=${c.address}`] : []), c.host,
-    `python3 /home/andrew/eql-discord-harvest/refresh_control.py ${command}${command === 'request' && force ? ' --force' : ''}`]
+    `python3 /home/andrew/eqo/reference/retired-discord-refresh/refresh_control.py ${command}${command === 'request' && force ? ' --force' : ''}`]
 }
 export function requestDiscordRefresh(connection: OracleConnection, command: 'request' | 'status', force: boolean, signal: AbortSignal): Promise<OracleRefreshStatus> {
   if (signal.aborted) return Promise.reject(new Error('The Discord check stopped.'))
