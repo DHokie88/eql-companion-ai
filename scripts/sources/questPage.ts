@@ -315,7 +315,7 @@ const EXP_MARKER = /\{\{\s*(yougainexperience|exp)\s*\}\}|you gain experience/i
 export const STEP_HEADINGS: RegExp[] = [
   /^summary$/i,
   /quick list$/i,
-  /checklist$/i, // "Checklist", "High-level Checklist"
+  /checklist$|^checkbox$/i, // Checklist or Checkbox
   /^short walkthrough$/i,
   /^walkthrough$/i,
   /walkthrough/i // "Walkthrough with Dialogue", "Long Walkthrough with Dialogue"
@@ -325,15 +325,21 @@ export const STEP_HEADINGS: RegExp[] = [
  * 10th Ring" on the Coldain ring pages, route names on the Bard Mail page) get every section
  * that is not one of these — the sections that are never steps on any page.
  */
-export const NOT_STEPS = /rewards?$|^notes?$|^related\b|^see also$|^dialogue$|^exp gain$|^references$|^external links?$|^guides?$|^videos?$/i
+export const NOT_STEPS = /rewards?$|^notes?$|^related\b|^see also$|^dialogue$|^exp gain$|^references?( links?)?$|^external links?$|^guides?$|^videos?$/i
 
 /** Wiki table syntax, in a section that is supposed to be a list. */
 const TABLE_LINE = /^\s*(\{\||\|\}|\|-|\||!)/
-/** `:Vurgo says, '…'` (indented reply) or `Fajio says: …` — an NPC talking, not a step. */
-const NPC_DIALOGUE = /^\s*:|^[A-Z][\w'`. -]{0,40}\bsays?\b\s*:?\s*['"]/
-/** The faction and exp lines the wiki pastes after every turn-in. */
-const SIDE_EFFECT = /^\s*\*?\s*your faction standing with\b|you gain experience/i
-const MAX_STEPS = 60
+/**
+ * `:Vurgo says, '…'` (indented reply) or `Fajio says: …` — an NPC talking, not a step. An indent
+ * that opens a BULLET (`:* Give …`, `::* Forage …`) is a nested list item, not dialogue: the
+ * {{CheckboxList}} pages nest their sub-steps that way, and reading those as dialogue left the
+ * epics (Druid, Rogue, Cleric) and Monk Shackle Quests with only their bold top-level lines.
+ */
+const NPC_DIALOGUE = /^\s*:(?![:\s]*[*#])|^[A-Z][\w'`. -]{0,40}\bsays?\b\s*:?\s*['"]/
+/** The faction and exp lines the wiki pastes after every turn-in, and a bold `'''Faction'''` label heading them. */
+const SIDE_EFFECT = /^\s*\*?\s*your faction standing with\b|you gain experience|^\s*'''\s*faction\s*:?\s*'''\s*:?\s*$/i
+/** 60 until 2026-12-08: the class epics' checklists run 60-90 lines, and the cap cut their endings off. */
+const MAX_STEPS = 100
 const MAX_STEP_CHARS = 600
 
 const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&quot;': '"', '&#39;': "'", '&#039;': "'", '&lt;': '<', '&gt;': '>' }
@@ -347,6 +353,8 @@ function stepText(rawLine: string): string | null {
     renderLocTemplates(rawLine)
       .replace(/^\s*[*#;:]+\s*/, '') // bullet / numbering
       .replace(/\{\{:\s*([^}|\n]+?)\s*(?:\|[^}]*)?\}\}/g, '$1') // an item box IS the item's name
+      // `{{Item Lore|Left Hand of Talon Southpaw}}` names WHICH of two same-named items a step means
+      .replace(/\{\{\s*item lore\s*\|\s*([^{}|]+?)\s*\}\}/gi, '($1)')
   ).replace(/&[#\w]+;/g, (e) => ENTITIES[e] ?? ' ')
   const clean = text.replace(/\s+/g, ' ').trim()
   // A fragment of a multi-line template (`{{Itempage` on an item page filed under Quests) is
@@ -416,6 +424,8 @@ export function extractStepLines(wikitext: string): StepLine[] {
     while (steps.length > 0 && steps[steps.length - 1].text.endsWith(':')) steps.pop()
     return steps.slice(0, MAX_STEPS)
   }
+  const staged = stagedSteps(body, toSteps)
+  if (staged !== null) return staged
   let sawHeading = false
   for (const heading of STEP_HEADINGS) {
     const section = sectionWithChildren(body, heading)
@@ -432,17 +442,67 @@ export function extractStepLines(wikitext: string): StepLine[] {
   return rest.length === 0 ? [] : toSteps(rest.join('\n'))
 }
 
+/**
+ * A STAGED page: several quests on one page, each its own top-level section with its OWN step
+ * heading underneath ("== Shackle Quest No. 3 (Rock) ==" / "=== Checklist ==="), and no step heading
+ * at the top level. Reading only the first nested Checklist kept one stage of seven (Monk Shackle
+ * Quests had 3 steps). Each stage contributes its heading, then its own steps: its best step
+ * sub-section when it has one, else its own lines (NPC dialogue dropped as everywhere).
+ * Null when the page is not staged, so the ordinary heading search runs.
+ */
+function stagedSteps(body: string, toSteps: (section: string) => StepLine[]): StepLine[] | null {
+  const top = stagedDepth(body)
+  if (top === null) return null
+  const stages = sectionsAt(body, top).filter((s) => !NOT_STEPS.test(s.heading))
+  if (stages.length < 2) return null
+  const out: StepLine[] = []
+  for (const s of stages) {
+    const own = extractStepLines(s.text)
+    const lines = own.length > 0 ? own : toSteps(s.text.replace(/^.*$/gm, (l) => (HEADING_RE.test(l) ? '' : l)))
+    if (lines.length === 0) continue
+    const label = `${s.heading.replace(/:\s*$/, '')}:`
+    out.push({ text: label, raw: label }, ...lines)
+  }
+  return out.length === 0 ? null : out.slice(0, MAX_STEPS)
+}
+
+/** The top heading depth of a STAGED page (see `stagedSteps`), or null when the page is not staged. */
+function stagedDepth(body: string): number | null {
+  const heads = body.split('\n').flatMap((line) => {
+    const h = HEADING_RE.exec(line)
+    return h ? [{ depth: h[1].length, text: h[2].trim() }] : []
+  })
+  if (heads.length === 0) return null
+  const top = Math.min(...heads.map((h) => h.depth))
+  const isStep = (t: string): boolean => STEP_HEADINGS.some((re) => re.test(t))
+  if (heads.some((h) => h.depth === top && isStep(h.text))) return null
+  return heads.some((h) => h.depth > top && isStep(h.text)) ? top : null
+}
+
+/** The sections at heading depth `top`, each with every line under it (sub-headings included). */
+function sectionsAt(body: string, top: number): { heading: string; text: string }[] {
+  const out: { heading: string; lines: string[] }[] = []
+  for (const line of body.split('\n')) {
+    const h = HEADING_RE.exec(line)
+    if (h?.[1].length === top) out.push({ heading: h[2].trim(), lines: [] })
+    else out.at(-1)?.lines.push(line)
+  }
+  return out.map((s) => ({ heading: s.heading, text: s.lines.join('\n') }))
+}
+
 /** A page with no questTopTable: every header field empty. */
 const NO_TOP_TABLE: QuestTopTable = { classes: [], relatedZones: [], relatedNpcs: [], giverLocs: [], tableRewards: [], tableItems: [] }
 
 /** The page's reward items and its needed items (the rest of the page, rewards excluded). */
 function pageItems(withoutTable: string, header: QuestTopTable, isItem: (title: string) => boolean): { rewards: string[]; requiredItems: string[] } {
   const { lead, sections } = splitSections(withoutTable)
-  const rewardText = sections
+  const headed = sections
     .filter((s) => REWARD_HEADING.test(s.heading))
     .map((s) => s.text)
     .join('\n')
-  const bodyText = [lead, ...sections.filter((s) => !REWARD_HEADING.test(s.heading)).map((s) => s.text)].join('\n')
+  const rest = boldRewardBlocks([lead, ...sections.filter((s) => !REWARD_HEADING.test(s.heading)).map((s) => s.text)].join('\n'))
+  const rewardText = [headed, rest.rewards].join('\n')
+  const bodyText = rest.body
 
   // Rewards: a `{{:Name}}` box is always an item; a plain link only counts when the
   // title is a known item page (Reward sections also link factions, zones and coin).
@@ -466,6 +526,26 @@ function pageItems(withoutTable: string, header: QuestTopTable, isItem: (title: 
     ...header.tableItems.filter(isItem)
   ]).filter((n) => !rewardKeys.has(n.toLowerCase()))
   return { rewards, requiredItems }
+}
+
+/** A line that is ONLY a bold label (`'''Reward'''`, `'''Collect:'''`); group 1 is the label. */
+const BOLD_LABEL = /^\s*'''\s*([^'\n]{1,40}?)\s*:?\s*'''\s*:?\s*$/
+/**
+ * The lines under a bold `'''Reward'''` label, split from the rest. A page written part by part
+ * ("== Part 1 - Patriarch Bracer ==", then `'''Collect'''` / `'''Reward'''` / `'''Faction'''` blocks:
+ * Patriarch Armor Quest, Rulers of Kunark launch week) has no Reward HEADING, so its rewards read as
+ * turn-ins. A block runs to the next bold label or heading.
+ */
+export function boldRewardBlocks(text: string): { rewards: string; body: string } {
+  const rewards: string[] = []
+  const body: string[] = []
+  let inReward = false
+  for (const line of text.split('\n')) {
+    const label = BOLD_LABEL.exec(line)
+    if (label !== null || HEADING_RE.test(line)) inReward = label !== null && REWARD_HEADING.test(label[1].trim())
+    ;(inReward ? rewards : body).push(line)
+  }
+  return { rewards: rewards.join('\n'), body: body.join('\n') }
 }
 
 /**

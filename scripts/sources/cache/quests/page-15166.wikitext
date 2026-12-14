@@ -33,7 +33,7 @@ Location of Engagement:
 
 Additional Rule Consideration:
 
-Additional Notes: Whoever turns in "Shimmering Pearl" to Zordak Ragefire has 20 minutes to engage Zordakalicus Ragefire, after 20 minutes has elapsed, it goes FFA.
+Additional Notes:
 
 == Reward ==
 
@@ -47,7 +47,7 @@ Additional Notes: Whoever turns in "Shimmering Pearl" to Zordak Ragefire has 20 
 :* Give [[Lord Bergurgle's Crown]] to [[Shmendrik Lavawalker]] in [[Lake Rathetear]] to spawn [[Natasha Whitewater]] nearby - receive [[Oil of Fennin Ro]] ('''Natasha Whitewater will despawn 5 minutes after spawning in Lake Rathetear unless engaged in combat and after turning in the Damaged Goblin Crown.''')
 * Kill [[Shmendrik Lavawalker]] to spawn [[A Spirit of Flame]]
 :* Loot [[Damaged Goblin Crown]] from [[A Spirit of Flame]] ('''Do not let Natasha Whitewater get the last hit or the corpse will disappear''')
-:* Give [[Damaged Goblin Crown]] to [[Natasha Whitewater]] -- receive [[Ornate Sea Shell]] ('''Natasha Whitewater will despawn 5 minutes after spawning in Lake Rathetear unless engaged in combat and after turning in the Damaged Goblin Crown.''') 
+:* Give [[Damaged Goblin Crown]] to [[Natasha Whitewater]] -- receive [[Ornate Sea Shell]] ('''Natasha Whitewater will despawn 5 minutes after spawning in Lake Rathetear unless engaged in combat and after turning in the Damaged Goblin Crown.''')
 :* Give [[Ornate Sea Shell]] to [[Omat Vastsea]] in [[Timorous Deep]] -- receive [[Coral Statue of Tarew]]
 :* Give the [[Coral Statue of Tarew]] to a [[A Seeker|Seeker]] in [[The Temple of Solusek Ro]] causing them to become [[A Plasmatic Priest]]
 :* Kill [[A Plasmatic Priest]] in [[The Temple of Solusek Ro]] and loot [[Blood Soaked Plasmatic Priest Robe]]
@@ -78,11 +78,11 @@ Additional Notes: Whoever turns in "Shimmering Pearl" to Zordak Ragefire has 20 
 
 '''[[Orb of Frozen Water]]'''
 
-The quest begins in [[Lake Rathetear]] where you must kill a named water goblin, [[Lord Bergurgle]]. He spawns in the underwater goblin cave, in the tower at (2800, 150). He is around level 40 and casts Complete Heal on himself. He is a rare spawn on a 29 minute spawn timer with a placeholder. The Deepwater Goblins spawn around him so have some companions come along with you, and remember to have [[Enduring Breath]] active. He drops [[Lord Bergurgle's Crown]]. 
+The quest begins in [[Lake Rathetear]] where you must kill a named water goblin, [[Lord Bergurgle]]. He spawns in the underwater goblin cave, in the tower at (2800, 150). He is around level 40 and casts Complete Heal on himself. He is a rare spawn on a 29 minute spawn timer with a placeholder. The Deepwater Goblins spawn around him so have some companions come along with you, and remember to have [[Enduring Breath]] active. He drops [[Lord Bergurgle's Crown]].
 
 Take the crown to [[Shmendrik Lavawalker]] (3600, 0) who spawns once every 3 hours. Stay at his spawn spot because he is level 30 so someone might kill him if you're not there. When you trade him the crown he will give you {{:Oil of Fennin Ro}} (a potion that's unrelated to the quest) and [[Natasha Whitewater]] will spawn. Natasha will kill Shmendrik, causing [[a spirit of flame]] to immediately spawn on his corpse. Kill this level 40 spirit of flame who has approximately 3300 hitpoints.  Natasha may despawn approximately 5 minutes after she first appears.
 
-Natasha will also try to kill Spirit of Flame so just root, enstill, mesmerize, or do something that will keep her out of the fight (but don't killer her!) because if she gets the killing blow it may cause the corpse to disappear. Loot the [[Damaged Goblin Crown]] from him. Next, give Natasha the Damaged Goblin Crown. Make sure you clear your aggro if you rooted, mezzed, or otherwise took any aggressive action before you attempt to do the trade in. After giving Natasha the Damaged Goblin Crown, she will give you an [[Ornate Sea Shell]]. 
+Natasha will also try to kill Spirit of Flame so just root, enstill, mesmerize, or do something that will keep her out of the fight (but don't killer her!) because if she gets the killing blow it may cause the corpse to disappear. Loot the [[Damaged Goblin Crown]] from him. Next, give Natasha the Damaged Goblin Crown. Make sure you clear your aggro if you rooted, mezzed, or otherwise took any aggressive action before you attempt to do the trade in. After giving Natasha the Damaged Goblin Crown, she will give you an [[Ornate Sea Shell]].
 
 (An alternate way to do the turn in (but more time consuming) is to first just kill Shmendrik without giving him the Lord Bergurgle's Crown, then kill spirit of the flame and loot the Damaged Goblin Crown. Then wait for Shmendrik to spawn again, give him Lord Bergurgle's Crown, kill the spirit of flame and give Natasha the Damaged Goblin Crown you already have. After giving Natasha the Damaged Goblin Crown, she will give you an Ornate Sea Shell.)
 
@@ -108,7 +108,7 @@ Take the Singed Scroll and Sceptre of Ixiblat Fer to Omat Vastsea in Timorous De
 
 Run straight to Natasha Whitewater after doing the previous step. Give her the Message to Natasha and you will receive a shimmering pearl. Now comes what most players agree to be the most tedious part of the quest, killing [[Zordak Ragefire]] (or rather, waiting for him to spawn in order to kill him).
 
-Once inside [[Nagafen's Lair|Solusek B]], head to the back to Nagafen's Lair. Hand him your shimmering pearl. After being given the shimmering pearl, Zordak Ragefire will attack you. When he is killed, his true (dragon) form, [[Zordakalicus Ragefire]], will spawn on the spot where he dies. Zordakilicus Ragefire is a clone of Lord Nagafen, but will not banish level +53 characters. Normal Nagafen tactics apply. 
+Once inside [[Nagafen's Lair|Solusek B]], head to the back to Nagafen's Lair. Hand him your shimmering pearl. After being given the shimmering pearl, Zordak Ragefire will attack you. When he is killed, his true (dragon) form, [[Zordakalicus Ragefire]], will spawn on the spot where he dies. Zordakilicus Ragefire is a clone of Lord Nagafen, but will not banish level +53 characters. Normal Nagafen tactics apply.
 
 You will end up with the [[Heart of Zordak Ragefire]]. Take this to Omat Vastsea in Timorous Deep.
 
