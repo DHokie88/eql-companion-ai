@@ -117,6 +117,8 @@ export function isMapText(bytes: Buffer): boolean {
 
 /** `root` joined with a bare name, or null when the result would leave `root`. */
 export function safeJoin(root: string, name: string): string | null {
+  // Only one path component, even when inspecting Windows names on Linux.
+  if (/[\\/:]/.test(name)) return null
   const base = resolve(root)
   const dest = resolve(base, name)
   return dest.startsWith(base + sep) ? dest : null

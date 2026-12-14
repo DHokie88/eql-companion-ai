@@ -80,7 +80,10 @@ test('map text is L and P records only, with no control bytes', () => {
   assert.equal(isMapText(Buffer.from('<script>alert(1)</script>')), false)
   assert.equal(isMapText(Buffer.from([0x4c, 0x20, 0x00, 0x31])), false)
   assert.equal(safeJoin('C:\\root', '..\\x.txt'), null)
-  assert.equal(safeJoin('C:\\root', 'x.txt'), join('C:\\root', 'x.txt'))
+  const root = join(tmpdir(), 'root')
+  assert.equal(safeJoin(root, '../x.txt'), null)
+  assert.equal(safeJoin(root, 'C:x.txt'), null)
+  assert.equal(safeJoin(root, 'x.txt'), join(root, 'x.txt'))
 })
 
 test('extraction refuses a file that inflates past what the zip declared, or is not map text', async () => {

@@ -180,7 +180,7 @@ test('touchFile changes the mtime and NOT a byte — a git-invisible poke at the
   const past = new Date(Date.now() - 60_000)
   utimesSync(scratch, past, past)
   const before = statSync(scratch)
-  assert.equal(before.mtimeMs, past.getTime())
+  assert.equal(Math.round(before.mtimeMs), past.getTime())
 
   touchFile(scratch)
 
