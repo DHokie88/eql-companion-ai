@@ -78,7 +78,7 @@ function coverFor(worn: BuildSet, cell: PlanSlotId): FocusCover {
 function cellVerdict(row: GearRow, cell: PlanSlotId, score: number, ctx: UpgradeContext): UpgradeVerdict | null {
   if (ctx.unknownCells.has(cell)) return null
   if (unknownOffhand(row, cell, ctx.unknownCells)) return null
-  const cost = handsCost(row, cell, ctx.worn, ctx.weights)
+  const cost = handsCost(row, cell, ctx.worn, ctx)
   if (cost === null) return null
   const cover = coverFor(ctx.worn, cell)
   const current = ctx.worn.get(cell) ?? null

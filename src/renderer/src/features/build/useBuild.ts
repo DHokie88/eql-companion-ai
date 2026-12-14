@@ -31,7 +31,7 @@ import {
   type SoloKit,
   type SoloReading
 } from '../../../../shared/build/profiles'
-import { bestBuild, buildScore, groupUpgrades, rankUpgrades, upgradesFor, type BuildSet, type CellUpgrade } from '../../../../shared/build/optimizer'
+import { previewSet, bestBuild, buildScore, groupUpgrades, rankUpgrades, upgradesFor, type BuildSet, type CellUpgrade } from '../../../../shared/build/optimizer'
 import { slotLeaders, type SlotLeaders } from './slotPicks'
 // THE WORN READ IS SHARED NOW (shared/build/wornSet.ts). `useUpgradeFinder` asks the same question
 // from the Zone Loot rows and the item page, and two spellings of "what am I wearing" would be two
@@ -137,11 +137,7 @@ export function useBuild(): BuildState {
   const [manaWis, setManaWis] = useRemembered('eq.build.manaWis', sanitizeManaStat)
   const byKey = useMemo(() => new Map(index.rows.map((r) => [r.key, r])), [index.rows])
   const { worn, unknown } = useMemo(() => wornSet(inventory?.hosts ?? [], byKey), [inventory, byKey])
-  const set = useMemo(() => {
-    const out = new Map(worn)
-    for (const [cell, row] of swaps) out.set(cell, row)
-    return out
-  }, [worn, swaps])
+  const set = useMemo(() => previewSet(worn, swaps), [worn, swaps])
 
   const excluded = useCallback(
     (row: GearRow) => (eraOnly && eraHidden(row)) || (ownedOnly && !ownedOrLooted(row)) || !strategyAllows(row, strategy),

@@ -14,7 +14,7 @@ import type { JSX } from 'react'
 import { Tooltip, Typography } from '@mui/material'
 import type { GearRow } from '@shared/planner/gear'
 import type { BuildWeights } from '../../../../shared/build/profiles'
-import { effectPartText, effectReading, rowScore, type EffectReading, type FocusCover } from '../../../../shared/build/effectScore'
+import { effectPartText, effectReading, type EffectReading, type FocusCover } from '../../../../shared/build/effectScore'
 import { FONTS } from '../../../../shared/palette'
 
 const SCORE_SX = { fontFamily: FONTS.mono, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const
@@ -50,12 +50,12 @@ function EffectFigure({ reading, testId }: { reading: EffectReading; testId: str
 }
 
 /** A set row's two weights: the ITEM weight that ranks it, then what its effects add. */
-export function BuildRowScore({ row, weights, cover }: EffectProps): JSX.Element {
+export function BuildRowScore({ row, weights, cover, score }: EffectProps & { score: number }): JSX.Element {
   const reading = effectReading(row, weights, cover)
   return (
     <>
       <Typography variant="caption" sx={{ ...SCORE_SX, color: 'text.secondary' }} data-testid="build-row-score">
-        {fmt(rowScore(row, weights, cover))}
+        {fmt(score)}
       </Typography>
       <EffectFigure reading={reading} testId="build-row-effects" />
     </>

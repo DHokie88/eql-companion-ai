@@ -29,10 +29,10 @@ export function estimatedMana(model: ManaEstimate): number {
 }
 
 /** A candidate can change which two class pools are largest. */
-export function estimatedManaGain(model: ManaEstimate, current: GearRow | null, candidate: GearRow): number {
+export function estimatedManaGain(model: ManaEstimate, current: GearRow | null, candidate: GearRow, displaced?: GearRow | null): number {
   const next = { ...model,
-    intelligence: Math.max(0, model.intelligence - (current?.stats.INT ?? 0) + (candidate.stats.INT ?? 0)),
-    wisdom: Math.max(0, model.wisdom - (current?.stats.WIS ?? 0) + (candidate.stats.WIS ?? 0)) }
+    intelligence: Math.max(0, model.intelligence - (current?.stats.INT ?? 0) - (displaced?.stats.INT ?? 0) + (candidate.stats.INT ?? 0)),
+    wisdom: Math.max(0, model.wisdom - (current?.stats.WIS ?? 0) - (displaced?.stats.WIS ?? 0) + (candidate.stats.WIS ?? 0)) }
   return (estimatedMana(next) - estimatedMana(model)) * model.manaWeight
 }
 
