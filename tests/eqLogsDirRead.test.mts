@@ -76,7 +76,12 @@ test('readLogsDir: a missing dir is "missing", and so is a FILE in a dir slot (E
  * throws — a test must not leave an undeletable directory behind on anyone's machine or on CI.
  */
 function denyListing(dir: string): () => void {
-  const user = `${process.env.USERDOMAIN ?? ''}\\${process.env.USERNAME ?? ''}`
+  // A remote session can report WORKGROUP as USERDOMAIN. Bind the temporary
+  // directory rule to the token's actual SID in either a local or remote session.
+  const identity = execFileSync('whoami', ['/user', '/fo', 'csv', '/nh'], { encoding: 'utf8' })
+  const sid = /"(S-\d+(?:-\d+)+)"\s*$/i.exec(identity)?.[1]
+  if (!sid) throw new Error('Could not resolve the current Windows account for the directory test')
+  const user = '*' + sid
   execFileSync('icacls', [dir, '/deny', `${user}:(RD)`], { stdio: 'pipe' })
   return () => {
     try {
