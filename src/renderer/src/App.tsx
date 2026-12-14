@@ -35,6 +35,7 @@ import type { CombatFocus } from './features/combat/combatFocus'
 // The mouse's Back button (JOS-201): the app-level answer, behind whatever drill is on screen.
 import { useBackFallback } from './appBack'
 import PoskyView from './features/posky/PoskyView'
+import ItemsView from './features/items/ItemsView'
 import LootView from './features/loot/LootView'
 import BazaarView from './features/bazaar/BazaarView'
 import LevelingView from './features/leveling/LevelingView'
@@ -164,6 +165,7 @@ function PlainView({
           Exaltations tab's donor names use, so the drill's Back arrow comes home here. */}
       {view === 'wishlist' && <WishlistView key={viewKey} onOpenLoot={routing.openLoot} />}
       {view === 'levelguide' && <LevelGuideView key={viewKey} />}
+      {view === 'items' && <ItemsView key={viewKey} />}
       {view === 'aa' && <AaPlannerView key={viewKey} />}
       {view === 'buffs' && <BuffsView key={viewKey} />}
       {/* Respawn clocks (JOS-194). Character-scoped like the rest: the remount `key` is the

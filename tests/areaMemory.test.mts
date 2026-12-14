@@ -36,6 +36,7 @@ import { CLASS_ABBRS, MAX_COMBO_SLOTS } from '../src/shared/classCombo'
 import { ITEM_UPGRADE_BASE, normalizeUpgradeState } from '../src/shared/itemUpgrade'
 import { DEFAULT_GUIDE_PREFS, EMPTY_GUIDE_OVERRIDE, sanitizeGuideOverride, sanitizeGuidePrefs } from '../src/shared/levelingGuide/form'
 import { DEFAULT_TRAVEL_OPTIONS, EMPTY_TRAVEL_ROUTE, sanitizeTravelOptions, sanitizeTravelRoute } from '../src/shared/travel/options'
+import { EMPTY_ITEM_FILTERS, sanitizeItemFilters } from '../src/shared/itemBrowse'
 import { ITEM_MAX_TIER } from '../src/shared/itemStats'
 import { EQUIP_SLOTS } from '../src/shared/planner/types'
 import { WEAPON_PICKS } from '../src/shared/planner/weaponType'
@@ -102,7 +103,7 @@ const BROWSE_FALLBACK: BrowseFormMemory = { socket: 'proc', slot: null, trioOnly
 
 test('the restart split is a table, and every key in it is on one of exactly two tiers', () => {
   const keys = Object.keys(AREA_FORM_TIER) as AreaFormKey[]
-  assert.equal(keys.length, 20, 'Level Guide and Travel each add two fields')
+  assert.equal(keys.length, 22, 'Level Guide, Travel and Items each add two fields')
   for (const key of keys) {
     const tier = tierOf(key)
     assert.ok(tier === 'restart' || tier === 'session', `${key} is on an unknown tier ${tier}`)
@@ -191,7 +192,9 @@ const READERS: Reader[] = [
   { key: 'eq.levelguide.prefs', read: sanitizeGuidePrefs, fallback: DEFAULT_GUIDE_PREFS },
   { key: 'eq.levelguide.override', read: sanitizeGuideOverride, fallback: EMPTY_GUIDE_OVERRIDE },
   { key: 'eq.travel.options', read: sanitizeTravelOptions, fallback: DEFAULT_TRAVEL_OPTIONS },
-  { key: 'eq.travel.route', read: sanitizeTravelRoute, fallback: EMPTY_TRAVEL_ROUTE }
+  { key: 'eq.travel.route', read: sanitizeTravelRoute, fallback: EMPTY_TRAVEL_ROUTE },
+  { key: 'eq.items.search', read: sanitizeSearch, fallback: '', legal: anyString },
+  { key: 'eq.items.filters', read: sanitizeItemFilters, fallback: EMPTY_ITEM_FILTERS }
 ]
 
 test('every stored key has a reader in this file — a new key cannot be covered by being forgotten', () => {

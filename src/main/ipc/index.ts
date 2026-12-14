@@ -62,6 +62,8 @@ import { registerQuestPinsIpc } from './questPins'
 // The reincarnation record's merge + hand-count pair (shared/reincarnation.ts).
 import { registerReincarnationIpc } from './reincarnation'
 import { registerCraftIpc } from './craft'
+// The Items tab's general item lookup (shared/itemBrowse.ts).
+import { registerItemBrowseIpc } from './itemBrowse'
 import { registerReleaseNotesIpc } from './releaseNotes'
 // EverQuest Legends patch notes: the developer's posted notes, fetched by main and cached on disk.
 import { registerPatchNotesIpc } from './patchNotes'
@@ -157,6 +159,7 @@ export function registerIpc(): void {
   registerQuestPinsIpc()
   registerReincarnationIpc()
   registerCraftIpc()
+  registerItemBrowseIpc()
   registerWindowIpc()
   registerOverlayMoveIpc()
   registerToastIpc()

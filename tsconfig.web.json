@@ -80,6 +80,8 @@
     "src/preload/oracleApi.ts",
     "src/preload/wikiDataset.ts",
     "src/preload/loadouts.ts",
+    // …and `itemBrowseApi.ts` (the Items tab's lookup), likewise.
+    "src/preload/itemBrowseApi.ts",
     // …and `feedbackApi.ts` (the dark build's mail door), likewise.
     "src/preload/feedbackApi.ts",
     // …and `knowledge.ts` (the spell/item/mob lookups, JOS-293), likewise.
