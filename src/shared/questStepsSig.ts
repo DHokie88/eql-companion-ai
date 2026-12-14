@@ -21,14 +21,14 @@
 //
 // A PIN STORED BEFORE THIS (no `stepsKey`) has nothing to compare and the old text is gone.
 // `LEGACY_MOVED` (./questStepsChanged.json, written by `npm run gen:quest-steps-changed`) names, for
-// every quest whose step count or normalised step-at-index differs between some release since the
-// tracker shipped (v1.19.0) and this build, the NEWEST such release. The pin's ticks were last
+// every quest whose step count or normalised step-at-index differs from a pinned EQ Oracle baseline,
+// the NEWEST such EQO release. Upstream EQ Zera version numbers are a separate sequence. The pin's ticks were last
 // written under the version the player last ran (main captures the stored What's-new version at
 // launch, before this session can stamp it — src/main/launchVersion.ts), so `legacyRule(v)` drops an
 // unsigned pin's hand ticks only for a quest whose steps moved at or after release v. That version
 // can only LAG the true last run (it is stamped when the notes are shown), and a lag only widens the
 // set: never a kept tick that should have gone. Unknown (a store that never recorded one) ⇒ every
-// listed quest, the conservative union. Either way the pin then carries a key, so this happens once.
+// listed quest in the available EQO baselines. Original ticks are backed up before removal. Either way the pin then carries a key, so this happens once.
 // The one case it cannot see is a DOWNGRADE (a newer build's stamp, then ticks on an older build).
 //
 // THE WRITE PATH ADOPTS: the renderer's ticks were made against the catalog this build ships, so a

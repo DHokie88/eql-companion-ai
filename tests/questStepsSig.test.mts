@@ -97,35 +97,21 @@ test('the sanitizer keeps a well-formed key through both directions and drops ju
   assert.deepEqual(setTick([pin('A', [], { stepsKey: key })], 'A', 0, true)[0].stepsKey, key, 'a tick fold carries it')
 })
 
-test('THE LEGACY MAP (generated from every release since v1.19.0): each moved quest names the NEWEST release it differs from', () => {
-  assert.equal(LEGACY_MOVED.get('Harvester Quest'), '1.30.1', 'moved in this release')
-  for (const p of ['Respecialization', 'Something Fishy', 'The Betrayer', 'The Tragic Tale of House Everling', 'Thex Dagger Quest']) {
-    const v = LEGACY_MOVED.get(p)
-    assert.ok(v !== undefined && v !== '1.30.1', `${p} moved before v1.30.1 (${String(v)})`)
+test('THE LEGACY MAP uses EQ Oracle baseline 0.33.1 rather than upstream releases', () => {
+  assert.equal(LEGACY_MOVED.get('Harvester Quest'), '0.33.1')
+  assert.equal(LEGACY_MOVED.get('The Betrayer'), '0.33.1')
+  assert.ok(!LEGACY_MOVED.has("Tarton's Wheel"))
+  for (const [page, version] of LEGACY_MOVED) {
+    assert.ok(stepsOf(page) !== undefined, `${page} is a catalog quest`)
+    assert.equal(version, '0.33.1')
   }
-  for (const p of ['Hungry Deputy', 'Dreadscale Armor']) assert.ok(!LEGACY_MOVED.has(p), `${p} only re-rendered`)
-  // It only re-rendered until Rulers of Kunark: the 2026-12-09 page drops the three medallion quests,
-  // and the 2026-12-10 edit moves it again (15 -> 18 steps), so the newest release it differs from is 1.31.16.
-  assert.equal(LEGACY_MOVED.get("Sebilis and Veeshan's Peak Key Quest"), '1.31.16')
-  for (const p of LEGACY_MOVED.keys()) assert.ok(stepsOf(p) !== undefined, `${p} is a catalog quest`)
 })
 
-test('READ, A PIN STORED BEFORE KEYS, LAST RUN KNOWN: only quests that moved AFTER that release lose ticks', () => {
+test('unsigned pins use EQO baseline evidence and newer builds do not reapply it', () => {
   const legacy = [pin('Harvester Quest', [1]), pin('The Betrayer', [2]), pin("Tarton's Wheel", [0])]
-  // Last run on v1.30.1: The Betrayer's move (before it) was already under the player's ticks.
-  const on1301 = reconcileQuestTicks(legacy, stepsOf, legacyRule('1.30.1'))
-  assert.deepEqual(on1301.map((p) => p.ticks), [[], [2], [0]])
-  // Last run on v1.26.0: The Betrayer moved after that, so its ticks go too.
-  const on1260 = reconcileQuestTicks(legacy, stepsOf, legacyRule('1.26.0'))
-  assert.deepEqual(on1260.map((p) => p.ticks), [[], [], [0]])
-  // A build newer than every listed release: nothing moved since.
-  assert.deepEqual(reconcileQuestTicks(legacy, stepsOf, legacyRule('9.0.0')).map((p) => p.ticks), [[1], [2], [0]])
-})
-
-test('READ, A PIN STORED BEFORE KEYS, LAST RUN UNKNOWN: every quest that moved since the tracker shipped loses ticks', () => {
-  const out = reconcileQuestTicks([pin('Harvester Quest', [1]), pin('The Betrayer', [2]), pin("Tarton's Wheel", [0])], stepsOf, legacyRule(null))
-  assert.deepEqual(out.map((p) => p.ticks), [[], [], [0]])
-  assert.deepEqual(reconcileQuestTicks([pin('The Betrayer', [2])], stepsOf).map((p) => p.ticks), [[]], 'the default is the unknown rule')
+  assert.deepEqual(reconcileQuestTicks(legacy, stepsOf, legacyRule('0.33.1')).map((p) => p.ticks), [[], [], [0]])
+  assert.deepEqual(reconcileQuestTicks(legacy, stepsOf, legacyRule(null)).map((p) => p.ticks), [[], [], [0]])
+  assert.deepEqual(reconcileQuestTicks(legacy, stepsOf, legacyRule('0.34.0')).map((p) => p.ticks), [[1], [2], [0]])
 })
 
 test('NOT STALE: questStepsChanged.json was generated from THIS quests.json (re-run `npm run gen:quest-steps-changed`)', () => {
@@ -154,22 +140,22 @@ test('A KEY FROM ANOTHER NORMALISER VERSION is re-keyed, never judged: the tick 
 
 test('THE LEGACY BASELINE IS CAPTURED ONCE PER BUILD and every character is judged by it', () => {
   // First launch of build 1.31.0: the store had no baseline; What's-new last showed 1.30.0.
-  const first = resolveLegacyBaseline(undefined, '1.31.0', '1.30.0')
-  assert.deepEqual(first, { baseline: '1.30.0', write: { build: '1.31.0', lastRun: '1.30.0' } })
+  const first = resolveLegacyBaseline(undefined, '0.34.0', '0.33.1')
+  assert.deepEqual(first, { baseline: '0.33.1', write: { build: '0.34.0', lastRun: '0.33.1' } })
   // Character A is opened in that session: The Betrayer moved at 1.30.0, so its old ticks go.
   const a = reconcileQuestTicks([pin('The Betrayer', [2])], stepsOf, legacyRule(first.baseline))
   assert.deepEqual(a[0].ticks, [])
   // A LATER launch of the same build: the player opened the notes, so the stamp now says 1.31.0 -
   // but the stored baseline answers, so character Z (first opened now) is judged the same way.
-  const later = resolveLegacyBaseline(first.write, '1.31.0', '1.31.0')
-  assert.deepEqual(later, { baseline: '1.30.0' }, 'no write: the same build never overwrites its baseline')
+  const later = resolveLegacyBaseline(first.write, '0.34.0', '0.34.0')
+  assert.deepEqual(later, { baseline: '0.33.1' }, 'no write: the same build never overwrites its baseline')
   const z = reconcileQuestTicks([pin('Harvester Quest', [1]), pin('The Betrayer', [2])], stepsOf, legacyRule(later.baseline))
   assert.deepEqual(z.map((p) => p.ticks), [[], []])
   // A NEWER build captures its own baseline.
-  assert.deepEqual(resolveLegacyBaseline(first.write, '1.32.0', '1.31.0'), { baseline: '1.31.0', write: { build: '1.32.0', lastRun: '1.31.0' } })
+  assert.deepEqual(resolveLegacyBaseline(first.write, '0.35.0', '0.34.0'), { baseline: '0.34.0', write: { build: '0.35.0', lastRun: '0.34.0' } })
   // Unknown on the first launch stays unknown (null = the full union), and is stored as such.
-  assert.deepEqual(resolveLegacyBaseline(undefined, '1.31.0', null), { baseline: null, write: { build: '1.31.0', lastRun: null } })
-  assert.deepEqual(resolveLegacyBaseline({ build: '1.31.0', lastRun: null }, '1.31.0', '1.31.0'), { baseline: null })
+  assert.deepEqual(resolveLegacyBaseline(undefined, '0.34.0', null), { baseline: null, write: { build: '0.34.0', lastRun: null } })
+  assert.deepEqual(resolveLegacyBaseline({ build: '0.34.0', lastRun: null }, '0.34.0', '0.34.0'), { baseline: null })
   // A junk stored value is ignored and recaptured.
-  assert.deepEqual(resolveLegacyBaseline('junk', '1.31.0', '1.30.1'), { baseline: '1.30.1', write: { build: '1.31.0', lastRun: '1.30.1' } })
+  assert.deepEqual(resolveLegacyBaseline('junk', '0.34.0', '0.33.1'), { baseline: '0.33.1', write: { build: '0.34.0', lastRun: '0.33.1' } })
 })

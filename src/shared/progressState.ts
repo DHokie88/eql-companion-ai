@@ -235,6 +235,8 @@ export interface ProgressState {
    * that predates the tracker (`tests/questPins.test.mts` pins the sanitizer both ways).
    */
   questPins?: QuestPin[]
+  /** Original hand ticks retained by build when quest-step reconciliation removes any. */
+  questPinsReconcileBackups?: Record<string, QuestPin[]>
   /**
    * GROUP-ROSTER user edits (docs/plans/group-model.md §3). Character-scoped, like everything
    * else here. The roster itself is re-derived from the log on every replay; an edit is the one

@@ -20,7 +20,7 @@
 //      shared/questStepsSig.ts `resolveLegacyBaseline`.
 //
 // "This build" is the newest release-notes entry — the running version in every published build
-// (shared/releaseNotes.ts says why `app.getVersion()` is not).
+// (shared/oracleReleaseNotes.ts says why `app.getVersion()` is not).
 
 import { latestReleaseVersion } from '../shared/oracleReleaseNotes'
 import { resolveLegacyBaseline } from '../shared/questStepsSig'

@@ -24,6 +24,8 @@ import { sanitizeQuestPins, type QuestPins } from '../shared/questPins'
 import { adoptStepsKeys, legacyRule, reconcileQuestTicks } from '../shared/questStepsSig'
 import { legacyBaseline } from './launchVersion'
 import { questStepsOf } from './questCatalog'
+import { latestReleaseVersion } from '../shared/oracleReleaseNotes'
+import { questPinsBackupIfNeeded } from '../shared/questPinsBackup'
 import { getProgress, setProgress } from './store'
 
 /**
@@ -33,9 +35,13 @@ import { getProgress, setProgress } from './store'
  * schema step, for the reason above).
  */
 export function getQuestPins(charId: string): QuestPins {
-  const stored = sanitizeQuestPins(getProgress(charId).questPins)
+  const progress = getProgress(charId)
+  const stored = sanitizeQuestPins(progress.questPins)
   const pins = reconcileQuestTicks(stored, questStepsOf, legacyRule(legacyBaseline()))
-  if (pins !== stored) setProgress(charId, { ...getProgress(charId), questPins: pins })
+  if (pins !== stored) {
+    const backups = questPinsBackupIfNeeded(progress.questPinsReconcileBackups, latestReleaseVersion(), stored, pins)
+    setProgress(charId, { ...progress, questPins: pins, ...(backups ? { questPinsReconcileBackups: backups } : {}) })
+  }
   return pins
 }
 
