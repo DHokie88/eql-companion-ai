@@ -151,3 +151,30 @@ export function useCraftSkill(): [CraftSkill | '', (next: CraftSkill | '') => vo
   }, [])
   return [skill, set]
 }
+
+// The character log's basename contains both character and server. Never persist its folder.
+export function useRecipeStars(viewKey: string): [ReadonlySet<string>, (id: string) => void] {
+  const character = viewKey.replace(/#\d+$/, '').split(/[\\/]/).pop()?.toLowerCase()
+  const key = 'eq.crafting.stars.' + (character ?? 'none')
+  const [stars, setStars] = useState<ReadonlySet<string>>(() => {
+    try {
+      const saved: unknown = JSON.parse(window.localStorage.getItem(key) ?? '[]')
+      if (Array.isArray(saved)) return new Set(saved.filter((id): id is string => typeof id === 'string'))
+    } catch {
+      // An unreadable preference must never block browsing.
+    }
+    return new Set<string>()
+  })
+  const toggleStar = useCallback((id: string) => {
+    const next = new Set(stars)
+    if (!next.delete(id)) next.add(id)
+    setStars(next)
+    try {
+      if (next.size) window.localStorage.setItem(key, JSON.stringify([...next]))
+      else window.localStorage.removeItem(key)
+    } catch {
+      // Session only if storage is unavailable.
+    }
+  }, [key, stars])
+  return [stars, toggleStar]
+}
