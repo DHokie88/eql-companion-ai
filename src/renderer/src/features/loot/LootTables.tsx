@@ -1,5 +1,5 @@
-import { useState, type JSX } from 'react'
-import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material'
+import { type JSX } from 'react'
+import { Table, TableBody, TableCell, TableHead, TableRow, TableSortLabel } from '@mui/material'
 import type { ItemKnowledge } from '@shared/types'
 // The engine's served rows (JOS-484) — `{key, cells}`, identity outside the data.
 import type { Row } from '@shared/dataServer/protocol.generated'
@@ -7,7 +7,8 @@ import type { WindowedRows } from '../../lib/useWindowedRows'
 import type { InventoryRow } from '../inventory/reconcile'
 import type { GroupRow, KeyedLoot } from './lootGrouping'
 import { EngineFlatRow, FlatRow, GroupedRow } from './lootRows'
-import { sortLootRows, type LootSortKey } from './lootSort'
+import type { LootOrder } from './LootChrome'
+import type { LootSortKey } from './lootSort'
 
 /**
  * `tableLayout: fixed` — the other half of the fixed-height contract (JOS-260, lootRows.tsx).
@@ -40,6 +41,7 @@ function PadRow({ height, colSpan }: { height: number; colSpan: number }): JSX.E
 
 /** What both tables need from the view to draw a row. */
 export interface LootTableContext {
+  order: LootOrder
   win: WindowedRows
   knowledgeByKey: Map<string, ItemKnowledge>
   invByKey: Map<string, InventoryRow>
@@ -63,13 +65,7 @@ export function LootTable({
 }): JSX.Element {
   if (groupByItem) {
     return (
-      <GroupedLootTable
-        rows={rows}
-        win={ctx.win}
-        knowledgeByKey={ctx.knowledgeByKey}
-        invByKey={ctx.invByKey}
-        onSelect={ctx.onSelect}
-      />
+      <GroupedLootTable rows={rows} {...ctx} />
     )
   }
   return (
@@ -83,22 +79,17 @@ export function LootTable({
 }
 
 export function GroupedLootTable({
-  rows,
-  win,
-  knowledgeByKey,
-  invByKey,
-  onSelect
-}: {
-  rows: GroupRow[]
-  win: WindowedRows
-  knowledgeByKey: Map<string, ItemKnowledge>
-  invByKey: Map<string, InventoryRow>
-  onSelect: (item: string) => void
-}): JSX.Element {
-  const [column, setColumn] = useState<LootSortKey | null>(null)
-  const ordered = column === null ? rows : sortLootRows(rows, column)
+  rows, win, knowledgeByKey, invByKey, onSelect, order
+}: LootTableContext & { rows: GroupRow[] }): JSX.Element {
   const header = (key: LootSortKey, label: string): JSX.Element => (
-    <button type="button" data-testid={`loot-col-${key}`} onClick={() => setColumn(key)}>{label}</button>
+    <TableSortLabel
+      data-testid={`loot-col-${key}`}
+      active={key === order.sort}
+      direction={(key === 'item') !== (key === order.sort && order.reverse) ? 'asc' : 'desc'}
+      onClick={() => order.toggle(key)}
+    >
+      {label}
+    </TableSortLabel>
   )
   return (
     <Table size="small" stickyHeader sx={FIXED_TABLE}>
@@ -117,7 +108,7 @@ export function GroupedLootTable({
       </TableHead>
       <TableBody>
         <PadRow height={win.topPad} colSpan={6} />
-        {ordered.slice(win.start, win.end).map((g) => (
+        {rows.slice(win.start, win.end).map((g) => (
           <GroupedRow
             key={g.key}
             g={g}
