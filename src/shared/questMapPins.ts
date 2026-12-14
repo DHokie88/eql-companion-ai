@@ -48,16 +48,25 @@ function placed(q: QuestForPins): Placed[] {
   for (const it of q.locs.items) {
     for (const r of it.rows) for (const c of r.chips) out.push({ zone: c.zone, loc: c.loc, label: `${q.name} - ${it.item} drops from ${r.mob}` })
   }
+  for (const g of q.locs.groundSpawns) {
+    const what = g.spawn.kind === 'object' ? g.spawn.item : `${g.spawn.item} (ground spawn)`
+    out.push({ zone: g.chip.zone, loc: g.chip.loc, label: `${q.name} - ${what}` })
+  }
   return out
 }
 
 /** The pins for the zone on screen, one per distinct point per quest, capped. */
-export function questPinsInZone(quests: readonly QuestForPins[], zone: ZoneShort | null | undefined): QuestMapPin[] {
+export function questPinsInZone(
+  quests: readonly QuestForPins[],
+  zone: ZoneShort | null | undefined,
+  /** the map file's own say: a point it does not hold is never drawn (the renderer knows the extent) */
+  keep: (loc: LocPoint) => boolean = () => true
+): QuestMapPin[] {
   if (zone == null) return []
   const byKey = new Map<string, QuestMapPin>()
   for (const q of quests) {
     for (const p of placed(q)) {
-      if (p.zone !== zone || p.loc === undefined) continue
+      if (p.zone !== zone || p.loc === undefined || !keep(p.loc)) continue
       add(byKey, q.page, p.loc, p.label)
     }
   }
