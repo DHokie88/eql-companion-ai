@@ -29,6 +29,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       { kind: 'new', text: 'Follow Kunark routes, open quest objectives on the map and track epic quest steps.' },
       { kind: 'new', text: 'Plan spell and gear upgrades through +10 with your mote, fragment and spare item counts. Counts last for this session.' },
       { kind: 'new', text: 'Look up items, star recipes for each character and reverse grouped loot order from the column headings.' },
+      { kind: 'new', text: 'Use Compare slots in Build to see the top item for each slot beside the best one in your inventory export.' },
       { kind: 'fixed', text: 'Gear previews now account for displaced off-hand stats and avoid counting haste twice.' },
       { kind: 'fixed', text: 'Dungeon crawl estimates can use measured goals for a specific difficulty, including Plane of Hate tier 4.' }
     ]
@@ -203,6 +204,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     version: '0.20.1',
     date: '2026-11-17',
     entries: [
+      { kind: 'new', text: 'Use Compare slots in Build to see the top item for each slot beside the best one in your inventory export.' },
       { kind: 'fixed', text: 'Gear previews and rankings use corrected upgrade math for attributes, resists, weight, Backstab and single-value Range. Elemental and bane damage stay separate from base weapon damage.' },
       { kind: 'changed', text: 'Gear shows the date of the active wiki update. Refresh the item catalog in Preferences → Wiki data, then restart to use the download.' }
     ]

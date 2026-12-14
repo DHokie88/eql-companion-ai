@@ -75,6 +75,14 @@ test('the build names the best item in a slot and a spare the classes have beate
   assert.equal(leaders.valetPrimary, 'Steel')
   assert.equal(leaders.endurance, 10)
   assert.ok(leaders.spare.includes('Iron'))
+  const compare = slotLeaders({
+    rows: [{ ...steel, slots: ['PRIMARY', 'SECONDARY'] }, iron, { ...steel, classes: ['WIZ'], name: 'Wrong' }],
+    owned: (item) => item.name === 'Iron', classes: ['WAR'], worn: [],
+    scoreOf: (item) => item.name === 'Wrong' ? 100 : item.name === 'Iron' ? 1 : 5
+  })
+  assert.deepEqual(compare.comparison.map((r) => [r.slot, r.leader.name, r.owned?.name]),
+    [['PRIMARY', 'Steel', 'Iron'], ['SECONDARY', 'Steel', undefined]])
+  assert.equal(compare.endurance, 0)
 })
 
 test('spell ranks, races, coverage, quests, examine text, loot send, and macros use the donor rules', () => {

@@ -184,8 +184,8 @@ export function useBuild(): BuildState {
   const leaders = useMemo(() => {
     const worn: GearRow[] = []
     for (const row of set.values()) if (row) worn.push(row)
-    return slotLeaders({ rows: candidates, scoreOf: rowScore, owned: ownedOrLooted, classes, worn })
-  }, [candidates, rowScore, ownedOrLooted, classes, set])
+    return slotLeaders({ rows: candidates, scoreOf: rowScore, owned, excluded, classes, worn })
+  }, [candidates, rowScore, owned, excluded, classes, set])
   const score = useMemo(() => {
     const current = buildScore(set, weights, rowScore, hasteScore) + gearManaScore(manaBaseline, worn.values(), set.values())
     const bestSet = bestBuild(candidates, BUILD_CELLS, { classes, weights, excluded, score: rowScore, hasteScore, mana })
