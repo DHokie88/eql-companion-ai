@@ -55,12 +55,28 @@ function loadLootSort(): LootSortKey {
 }
 
 /** The grouped order and its persistence, in one line of the view. */
-export function useLootSort(): [LootSortKey, (v: LootSortKey) => void] {
+export interface LootOrder {
+  sort: LootSortKey
+  reverse: boolean
+  setSort: (key: LootSortKey) => void
+  toggle: (key: LootSortKey) => void
+}
+
+export function useLootSort(): LootOrder {
+  const [reverse, setReverse] = useState(false)
   const [sort, setSort] = useState<LootSortKey>(loadLootSort)
   useEffect(() => {
     localStorage.setItem(SORT_KEY, sort)
   }, [sort])
-  return [sort, setSort]
+  const select = (key: LootSortKey): void => {
+    setReverse(false)
+    setSort(key)
+  }
+  const toggle = (key: LootSortKey): void => {
+    if (key === sort) setReverse((v) => !v)
+    else select(key)
+  }
+  return { sort, reverse, setSort: select, toggle }
 }
 
 /** When main's chokidar watch last re-read the `*-Inventory.txt` underneath us — surfaced quietly

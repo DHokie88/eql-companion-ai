@@ -209,7 +209,16 @@ async function main(): Promise<void> {
     await stepReady(page)
     await stepNothingCoversSort(page, LOOT_NAME, 'first row’s item name')
     await stepNothingCoversSort(page, PICKUP, 'notable-pickups chip')
+    const column = '[data-testid="loot-col-item"]'
+    await page.click(column)
+    check('the header updates the toolbar', (await sortValue(page)) === 'Item')
+    const firstName = (): Promise<string> => page.locator(LOOT_NAME).first().innerText()
+    const first = await firstName()
+    await page.click(column)
+    const last = await firstName()
+    check('a second click reverses the grouped rows', first.localeCompare(last) < 0, first + ' / ' + last)
     await stepSortChanges(page)
+    check('the toolbar takes back control', (await page.locator(column + '.Mui-active').count()) === 0)
     // BEFORE the drill: that step takes the pane over and the ledger unmounts with it. The slice
     // control is a ledger surface, and it must be read in the state a user first sees.
     await stepLootSlice(page)
