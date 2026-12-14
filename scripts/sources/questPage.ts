@@ -289,7 +289,7 @@ export function splitSections(wikitext: string): { lead: string; sections: WikiS
   const lead: string[] = []
   let cur: WikiSection | null = null
   for (const line of lines) {
-    const h = /^\s*(=+)\s*(.+?)\s*\1\s*$/.exec(line)
+    const h = HEADING_RE.exec(line)
     if (h) {
       cur = { heading: h[2].trim(), text: '' }
       sections.push(cur)
@@ -372,7 +372,7 @@ function sectionWithChildren(wikitext: string, heading: RegExp): string | null {
   let level = 0
   const out: string[] = []
   for (const line of wikitext.split('\n')) {
-    const h = /^\s*(=+)\s*(.+?)\s*\1\s*$/.exec(line)
+    const h = HEADING_RE.exec(line)
     if (!h) {
       if (level > 0) out.push(line)
       continue

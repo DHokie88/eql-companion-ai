@@ -31,6 +31,7 @@ import {
   type ZoneLootRow,
   type ZoneUpgrade
 } from '../src/renderer/src/features/zoneloot/zoneLoot'
+import { eraChip } from '../src/renderer/src/features/planner/plannerData'
 import mobsJson from '../src/renderer/src/data/eqlegends/mobs.json' with { type: 'json' }
 
 /** A minimal catalog row — only the fields these joins read. One object, because `max-params` is 4. */

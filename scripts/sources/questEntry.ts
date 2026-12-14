@@ -81,6 +81,6 @@ export function buildQuestCatalog(pages: readonly QuestSourcePage[], isItem: (ti
     if (reason) skipped.push({ page: p.title, reason })
     else quests.push(toQuestEntry(parsed, groundSpawnsOf(p.wikitext, isItem)))
   }
-  quests.sort((a, b) => a.page.localeCompare(b.page))
+  quests.sort((a, b) => a.page.localeCompare(b.page, 'en'))
   return { quests, skipped }
 }

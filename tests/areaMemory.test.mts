@@ -228,9 +228,9 @@ test('…and the readers with a closed vocabulary take NO exemptions from that s
     'eq.build.manaInt',
     'eq.build.manaWis',
     'eq.character.search',
-    'eq.items.search',
     'eq.gear.ownedStats',
     'eq.gear.search',
+    'eq.items.search',
     'eq.planner.open',
     'eq.planner.search',
     'eq.wishlist.search'
