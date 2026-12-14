@@ -13,7 +13,7 @@ import {
   soloKit,
   soloReading
 } from '../src/shared/build/profiles'
-import { bestBuild, buildScore, candidatesForCell, groupUpgrades, rankUpgrades, upgradesFor, wearable } from '../src/shared/build/optimizer'
+import { previewSet, bestBuild, buildScore, candidatesForCell, groupUpgrades, rankUpgrades, upgradesFor, wearable } from '../src/shared/build/optimizer'
 import { BUILD_CELLS, wornSet } from '../src/shared/build/wornSet'
 import { defaultBuildStrategies, strategyScorer, strategyWeights } from '../src/shared/build/strategies'
 import { estimatedMana, estimatedManaGain, gearManaScore } from '../src/shared/build/manaEstimate'
@@ -240,4 +240,22 @@ test('configured haste weight and cap apply once to the set', () => {
   const score = (r: GearRow): number => scorer(r.stats)
   const haste = (r: GearRow): number => scorer({ HASTE: r.stats.HASTE })
   assert.equal(buildScore(new Map([['HEAD', one], ['CHEST', two]]), strategyWeights(strategy, []), score, haste), 60)
+})
+
+test('both hand slots use the selected strategy and haste only counts once across swaps', () => {
+  const main = row('One', ['PRIMARY'], { HP: 5 })
+  const off = row('Off', ['SECONDARY'], { HP: 4, HASTE: 10 })
+  const two = { ...row('Both', ['PRIMARY'], { HP: 11, HASTE: 10 }), skill: '2H Slashing' }
+  const ctx = { classes: ['WAR'] as const, weights: { AC: 1 },
+    score: (r: GearRow) => (r.stats.HP ?? 0) + (r.stats.HASTE ?? 0),
+    hasteScore: (r: GearRow) => r.stats.HASTE ?? 0 }
+  const set = previewSet(new Map(), new Map([['PRIMARY', main], ['SECONDARY', off]]))
+  const options = upgradesFor([two], set, ['PRIMARY'], ctx)[0].options
+  assert.equal(options[0].delta, 2)
+  const next = previewSet(set, new Map([['PRIMARY', two]]))
+  assert.equal(next.get('SECONDARY'), null)
+  assert.equal(set.get('SECONDARY'), off)
+  assert.equal(bestBuild([main, off, two], ['PRIMARY', 'SECONDARY'], ctx).get('PRIMARY'), two)
+  const strong = row('Strong', ['SECONDARY'], { HP: 9, HASTE: 10 })
+  assert.equal(bestBuild([main, strong, two], ['PRIMARY', 'SECONDARY'], ctx).get('PRIMARY'), main)
 })

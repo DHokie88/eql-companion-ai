@@ -1,11 +1,11 @@
 import { WEAPON_CATEGORY_MEMBERS, weaponTypeOf } from '../planner/weaponType'
-import { focusCover, rowScore, type FocusCover } from './effectScore'
+import { focusCover, type FocusCover } from './effectScore'
 // THE BUILD OPTIMIZER (EQ Zera, 2026-09-06): candidates per slot, the best reachable set, and the
 // upgrades from here to there — pure functions over the gear index rows the Gear tab already has.
 //
 // One row is scored once per profile (`itemScore`); a set's score is the sum over its cells. The
 // reference set uses a distinct-item assignment and a haste-aware improvement. It remains an
-// estimate: two-handed weapons and every possible haste-dependent rearrangement are not modeled.
+// estimate because it does not enumerate every possible haste-dependent rearrangement.
 //
 // LOOPS, NOT `.filter`/`.sort` OVER ROWS: ruling 4 (eslint.domainMunging.mjs). The candidate list
 // is sorted as `Scored` records, which is what a score is.
@@ -136,38 +136,46 @@ export function isTwoHander(row: GearRow): boolean {
   return type !== null && WEAPON_CATEGORY_MEMBERS.TWO_HAND.includes(type)
 }
 
-/** The best PRIMARY candidate that leaves the off-hand free and is not worn elsewhere. */
-function bestOneHander(rows: readonly GearRow[], ctx: BuildContext, q: { taken: ReadonlySet<string>; cover: FocusCover }): Scored | null {
-  for (const c of candidatesForCell(rows, 'PRIMARY', ctx, q.cover)) if (!isTwoHander(c.row) && !q.taken.has(c.row.key)) return c
-  return null
+// Mask a displaced off-hand in the preview only. Undoing the primary swap restores it.
+export function previewSet(worn: BuildSet, swaps: BuildSet): Map<PlanSlotId, GearRow | null> {
+  const out = new Map(worn)
+  for (const [cell, row] of swaps) out.set(cell, row)
+  const main = out.get('PRIMARY')
+  if (main && isTwoHander(main) && out.has('SECONDARY')) out.set('SECONDARY', null)
+  return out
 }
 
-/**
- * The one hands coupling: a two-hander in PRIMARY leaves SECONDARY empty. When the greedy pass put
- * one there, keep it only if it outscores the best ONE-hander plus the off-hand the greedy pass
- * already chose; otherwise swap the one-hander in. Either way the set is wearable.
- */
 function resolveHands(out: Map<PlanSlotId, GearRow | null>, rows: readonly GearRow[], cells: readonly PlanSlotId[], ctx: BuildContext): void {
-  const main = out.get('PRIMARY') ?? null
-  if (main === null || !isTwoHander(main) || !cells.includes('SECONDARY')) return
-  const off = out.get('SECONDARY') ?? null
-  const cover = coverExcept(out, ['PRIMARY', 'SECONDARY'])
-  const oneHand = bestOneHander(rows, ctx, { taken: takenExcept(out, 'PRIMARY'), cover })
-  const pair = (oneHand?.score ?? 0) + (off === null ? 0 : rowScore(off, ctx.weights, cover))
-  if (oneHand !== null && pair > rowScore(main, ctx.weights, cover)) out.set('PRIMARY', oneHand.row)
+  const main = out.get('PRIMARY')
+  if (!main || !isTwoHander(main) || !cells.includes('SECONDARY')) return
+  const taken = takenExcept(out, 'PRIMARY')
+  const haste = otherHasteScore(out, 'PRIMARY', ctx)
+  // Both options start from the same tentative assignment, before clearing SECONDARY.
+  let best = -offhandCost(main, out, ctx)
+  let pick: GearRow | null = null
+  for (const { row } of candidatesForCell(rows, 'PRIMARY', ctx)) {
+    if (isTwoHander(row) || taken.has(row.key)) continue
+    const gain = replacementGain(row, main, haste, ctx)
+    if (gain > best) { best = gain; pick = row }
+  }
+  if (pick) out.set('PRIMARY', pick)
   else out.set('SECONDARY', null)
 }
 
-/**
- * What else comes off the body when `row` goes into `cell`, in score — or `null` when the cell is
- * not free to take anything. A two-hander into PRIMARY takes the off-hand with it; an off-hand
- * cannot go on beside a worn two-hander (that is a two-item swap, not an upgrade to one cell).
- */
-export function handsCost(row: GearRow, cell: PlanSlotId, set: BuildSet, weights: BuildWeights): number | null {
-  if (cell === 'PRIMARY' && isTwoHander(row)) {
-    const off = set.get('SECONDARY') ?? null
-    return off === null ? 0 : rowScore(off, weights, coverExcept(set, ['PRIMARY', 'SECONDARY']))
-  }
+// Compute the loss AFTER changing primary. Haste that the new item covers is not lost.
+function offhandCost(row: GearRow, set: BuildSet, ctx: BuildContext): number {
+  const off = set.get('SECONDARY')
+  if (!off) return 0
+  const next = new Map(set).set('PRIMARY', row)
+  const covered = otherHasteScore(next, 'SECONDARY', ctx)
+  const haste = hastePoints(off, ctx.weights, ctx.hasteScore)
+  const current = set.get('PRIMARY') ?? null
+  const mana = ctx.mana ? estimatedManaGain(ctx.mana, current, row) - estimatedManaGain(ctx.mana, current, row, off) : 0
+  return equippedScore(off, ctx) - Math.min(haste, covered) + mana
+}
+
+export function handsCost(row: GearRow, cell: PlanSlotId, set: BuildSet, ctx: BuildContext): number | null {
+  if (cell === 'PRIMARY' && isTwoHander(row)) return offhandCost(row, set, ctx)
   if (cell === 'SECONDARY') {
     const main = set.get('PRIMARY') ?? null
     if (main !== null && isTwoHander(main)) return null
@@ -183,9 +191,13 @@ export interface CellUpgrade {
   options: (Scored & { delta: number; mana?: { raw: number; derived: number; weight: number } })[]
 }
 
-function manaBreakdown(mana: ManaEstimate, current: GearRow | null, candidate: GearRow): NonNullable<CellUpgrade['options'][number]['mana']> {
-  return { raw: (candidate.stats.MP ?? 0) - (current?.stats.MP ?? 0),
-    derived: estimatedManaGain({ ...mana, manaWeight: 1 }, current, candidate), weight: mana.manaWeight }
+function displacedOffhand(set: BuildSet, cell: PlanSlotId, row: GearRow): GearRow | null {
+  return cell === 'PRIMARY' && isTwoHander(row) ? set.get('SECONDARY') ?? null : null
+}
+
+function manaBreakdown(mana: ManaEstimate, current: GearRow | null, candidate: GearRow, off?: GearRow | null): NonNullable<CellUpgrade['options'][number]['mana']> {
+  return { raw: (candidate.stats.MP ?? 0) - (current?.stats.MP ?? 0) - (off?.stats.MP ?? 0),
+    derived: estimatedManaGain({ ...mana, manaWeight: 1 }, current, candidate, off), weight: mana.manaWeight }
 }
 
 export function unknownOffhand(row: GearRow, cell: PlanSlotId, unknown?: ReadonlySet<PlanSlotId>): boolean {
@@ -206,11 +218,11 @@ function upgradesForCell({ rows, set, cell, ctx, worn, perCell }: { rows: readon
   for (const c of candidatesForCell(rows, cell, ctx)) {
     if (worn.has(c.row.key)) continue
     if (unknownOffhand(c.row, cell, ctx.unknownCells)) continue
-    const cost = handsCost(c.row, cell, set, ctx.weights)
+    const cost = handsCost(c.row, cell, set, ctx)
     if (cost === null) continue
     const delta = replacementGain(c.row, current, otherHaste, ctx) - cost
     if (delta > 0) {
-      const mana = ctx.mana ? manaBreakdown(ctx.mana, current, c.row) : undefined
+      const mana = ctx.mana ? manaBreakdown(ctx.mana, current, c.row, displacedOffhand(set, cell, c.row)) : undefined
       options.push({ ...c, delta, ...(mana ? { mana } : {}) })
     }
   }

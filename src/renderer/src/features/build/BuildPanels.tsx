@@ -86,7 +86,7 @@ function SetRow({ cell, build, onOpenLoot }: { cell: PlanSlotId; build: BuildSta
       <Icon row={row} />
       <SetRowName row={row} unknown={unknown} swapped={swapped} tier={build.swaps.get(cell)?.planTier} onOpenLoot={onOpenLoot} />
       {swapped && <Chip size="small" label="trying" color="primary" variant="outlined" sx={{ height: 18, fontSize: 9 }} />}
-      {row && <BuildRowScore row={row} weights={build.weights} cover={coverExcept(build.set, [cell])} />}
+      {row && <BuildRowScore score={build.rowScore(row)} row={row} weights={build.weights} cover={coverExcept(build.set, [cell])} />}
       {swapped && (
         <IconButton size="small" aria-label="Undo this swap" onClick={() => build.unswap(cell)} sx={{ p: 0.25 }}>
           <CloseIcon sx={{ fontSize: 14 }} />
