@@ -89,7 +89,15 @@ export const EXTERNAL_LINK_ALLOWLIST: readonly ExternalLinkRule[] = [
   // The EverQuest Legends patch notes tab's "Open on everquestlegends.com" link, and any link in a
   // note's body that points at another note (src/main/patchNotes.ts). Only the patch-notes subtree:
   // the rest of the developer's site is not something this app links to.
-  { host: 'www.everquestlegends.com', pathPrefix: '/patch-notes' }
+  { host: 'www.everquestlegends.com', pathPrefix: '/patch-notes' },
+  // Level Guide source citations, scoped to the pages it opens.
+  { host: 'itemlevel.net', pathPrefix: '/everquest-legends-leveling-guide' },
+  { host: 'forums.mmorpg.com', pathPrefix: '/discussion/511210' },
+  { host: 'hammackj.com', pathPrefix: '/videos/legendary-adventures' },
+  { host: 'thefriendlynecromancer.blogspot.com', pathPrefix: '/2026/08/dont-be-hatin-im-max-level-in-everquest.html' },
+  { host: 'eqlsource.com', pathPrefix: '/dungeons' },
+  { host: 'eqlegendstools.com', pathPrefix: '/zones' },
+  { host: 'www.youtube.com', pathPrefix: '/watch' }
 ]
 
 /**

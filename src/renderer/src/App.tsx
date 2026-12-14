@@ -50,6 +50,7 @@ import MapsView from './features/maps/MapsView'
 import CombatView from './features/combat/CombatView'
 import OverviewView from './features/overview/OverviewView'
 import AlertsView from './features/alerts/AlertsView'
+import LevelGuideView from './features/levelguide/LevelGuideView'
 import AaPlannerView from './features/aa/AaPlannerView'
 import BuffsView from './features/buffs/BuffsView'
 import TimersView from './features/timers/TimersView'
@@ -162,6 +163,7 @@ function PlainView({
           every wish name links OUT to that item's Loot drill-down, the same contract the
           Exaltations tab's donor names use, so the drill's Back arrow comes home here. */}
       {view === 'wishlist' && <WishlistView key={viewKey} onOpenLoot={routing.openLoot} />}
+      {view === 'levelguide' && <LevelGuideView key={viewKey} />}
       {view === 'aa' && <AaPlannerView key={viewKey} />}
       {view === 'buffs' && <BuffsView key={viewKey} />}
       {/* Respawn clocks (JOS-194). Character-scoped like the rest: the remount `key` is the

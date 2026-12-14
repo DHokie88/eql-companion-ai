@@ -125,6 +125,7 @@ const ROWS: NavRow[] = [
   { view: 'aa', icon: <AutoAwesomeIcon /> },
   { view: 'alerts', icon: <NotificationsActiveIcon /> },
   { view: 'leveling', icon: <TrendingUpIcon /> },
+  { view: 'levelguide', icon: <TravelExploreIcon /> },
   { view: 'spells', icon: <MenuBookIcon /> },
   { view: 'buffs', icon: <AutoFixHighIcon /> },
   // Respawn clocks (JOS-194) sit beside Buffs because both tabs are the same shape of answer —

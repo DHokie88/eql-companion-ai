@@ -16,6 +16,7 @@ export type View =
   | 'aa'
   | 'alerts'
   | 'leveling'
+  | 'levelguide'
   | 'spells'
   | 'loot'
   | 'bazaar'
@@ -101,6 +102,7 @@ export const VIEW_LABELS: Record<View, string> = {
   aa: 'AAs',
   alerts: 'Alerts',
   leveling: 'Leveling',
+  levelguide: 'Level Guide',
   spells: 'Spells',
   loot: 'Loot',
   bazaar: 'Bazaar',
@@ -150,6 +152,7 @@ const KNOWN_VIEWS: View[] = [
   'aa',
   'alerts',
   'leveling',
+  'levelguide',
   'spells',
   'loot',
   'bazaar',
