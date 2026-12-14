@@ -9,6 +9,7 @@ import type { SpellAnalysisOptions, SpellRankingCategory } from '@shared/spellAn
 import { browseColumns, DEFAULT_BROWSE_COLUMNS, hideUniformTypeColumn, type BrowseDisplayField, type CategoryDisplay } from './spellBrowseColumns'
 import { effectiveBrowseMax } from './spellLevelRange'
 import { filterColumnPreset, useSpellColumnSelection } from './spellColumnPresets'
+import type { SpellListScope } from './useSpellViewState'
 
 export interface BrowseFilters {
   text: string; min: string; max: string | null; category: string; subcategory: string; effect: string
@@ -58,11 +59,12 @@ function useVisibleSort(input: {
   }, [visible, sortField, chooseSort])
 }
 
-export function useSpellBrowse({ classes, level, autoMax, allSpells, evaluation, selected, analysis, bestInLine = false, enabled = true }: {
+export function useSpellBrowse({ list, classes, level, autoMax, allSpells, evaluation, selected, analysis, bestInLine = false, enabled = true }: {
+  list: SpellListScope
   classes: SpellClass[]; level: number; autoMax: number; allSpells: boolean; evaluation: SpellEvaluationOptions; selected: number[]; analysis?: SpellAnalysisOptions; bestInLine?: boolean; enabled?: boolean
 }) {
   const [filters, setFilters] = useSpellWorkspaceState('browse-filters', defaultBrowseFilters())
-  const [page, setPage] = useSpellWorkspaceState('browse-page', 1)
+  const { expansion, page, setPage } = list
   const sort = useSpellSort<SpellBrowseSort>('efficiency', 'desc', 'id')
   const [group, setGroup] = useSpellWorkspaceState<NonNullable<SpellSearchQuery['group']>>('browse-group', 'all')
   const [metric, setMetric] = useSpellWorkspaceState<SpellMetric>('browse-metric', 'damage')
@@ -77,14 +79,14 @@ export function useSpellBrowse({ classes, level, autoMax, allSpells, evaluation,
   useSpellPageReset(`${classKey}:${level}:${allSpells}:${sort.field}:${sort.direction}:${group}:${metric}:${bestInLine}:${min}:${maximum}`, setPage)
   const load = useCallback(() => {
     if (invalid) return Promise.reject(new Error(invalid))
-    const query: SpellSearchQuery = { text: queryText, classes: classKey ? classKey.split(',') as SpellClass[] : [], level, allSpells, allLevels: true,
+    const query: SpellSearchQuery = { text: queryText, classes: classKey ? classKey.split(',') as SpellClass[] : [], level, allSpells, allLevels: true, expansion,
       minLevel: min === '' ? 0 : Number(min), maxLevel: maximum === '' ? undefined : Number(maximum),
       category: category || undefined, subcategory: subcategory || undefined, effect: effect === '' ? undefined : Number(effect),
       type: browseType(type), polarity: polarity || undefined, hpFilter: hpFilter || undefined, bestInLine, group, metric, includeHighlights: false,
       browseRank: true, includeEffects,
       sortBy: sort.field, direction: sort.direction, selectedIds: selectedKey ? selectedKey.split(',').map(Number) : [], page, pageSize: 40, evaluation: { ...evaluation, rankOnly: true }, analysis }
     return window.eq.spellLibrary.search(query)
-  }, [queryText, classKey, level, allSpells, min, category, subcategory, effect, type, polarity, hpFilter, bestInLine, maximum, sort.field, sort.direction, selectedKey, page, evaluation, invalid, analysis, group, metric, includeEffects])
+  }, [queryText, classKey, level, allSpells, expansion, min, category, subcategory, effect, type, polarity, hpFilter, bestInLine, maximum, sort.field, sort.direction, selectedKey, page, evaluation, invalid, analysis, group, metric, includeEffects])
   const result = useLibraryQuery(load, undefined, enabled)
   const automatic = columnSelection.preset === 'default' || columnSelection.preset === 'auto'
   const activeCategory = browseCategory(filters, result.data)

@@ -68,6 +68,17 @@ export function LootMark(p: SvgIconProps): JSX.Element {
   )
 }
 
+/** Items — a potion flask under a magnifying glass: look any item up. */
+export function ItemsMark(p: SvgIconProps): JSX.Element {
+  return (
+    <Mark {...p}>
+      <path d="M7 3.5h4M8 3.5v3.2L4.6 12a3.4 3.4 0 0 0 2.9 5.2h3" />
+      <circle cx="15.5" cy="14.5" r="4" />
+      <path d="M18.4 17.4L21 20" />
+    </Mark>
+  )
+}
+
 /** Quests — a scroll with a curled edge and three lines of text. */
 export function QuestsMark(p: SvgIconProps): JSX.Element {
   return (
@@ -75,6 +86,18 @@ export function QuestsMark(p: SvgIconProps): JSX.Element {
       <path d="M7 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8" />
       <path d="M7 4a2.5 2.5 0 0 0-2.5 2.5V9H7M8 20a2 2 0 0 1-2-2v-2" />
       <path d="M10 9h6M10 12.5h6M10 16h3.5" />
+    </Mark>
+  )
+}
+
+/** Epics - one upright blade with a glint beside its tip: the weapon the quest ends in. */
+export function EpicsMark(p: SvgIconProps): JSX.Element {
+  return (
+    <Mark {...p}>
+      <path d="M11 3h2l.5 12h-3z" />
+      <path d="M7.5 15h9M12 15v4.5" />
+      <circle cx="12" cy="20.5" r="1" />
+      <path d="M18.5 3.5v4M16.5 5.5h4" />
     </Mark>
   )
 }
@@ -125,6 +148,17 @@ export function MapsMark(p: SvgIconProps): JSX.Element {
   )
 }
 
+/** Travel — a winding road from a start dot to a destination pin. */
+export function TravelMark(p: SvgIconProps): JSX.Element {
+  return (
+    <Mark {...p}>
+      <circle cx="5.5" cy="18.5" r="2" />
+      <path d="M7.5 18.5h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h4.5" />
+      <path d="M18 2.5a3 3 0 0 1 3 3c0 2.2-3 5-3 5s-3-2.8-3-5a3 3 0 0 1 3-3z" />
+    </Mark>
+  )
+}
+
 /** Raid targets — a crown. */
 export function BossesMark(p: SvgIconProps): JSX.Element {
   return (
@@ -141,6 +175,28 @@ export function PoskyMark(p: SvgIconProps): JSX.Element {
     <Mark {...p}>
       <path d="M12 3l4.5 7.5h-9z" />
       <path d="M5.5 19a3 3 0 0 1 .8-5.9A4.2 4.2 0 0 1 14.5 12a3 3 0 0 1 4 7z" />
+    </Mark>
+  )
+}
+
+/** Races — two faces side by side, one taller. */
+export function RacesMark(p: SvgIconProps): JSX.Element {
+  return (
+    <Mark {...p}>
+      <circle cx="8.5" cy="8" r="3" />
+      <path d="M3.5 20a5 5 0 0 1 10 0" />
+      <circle cx="16.5" cy="10" r="2.5" />
+      <path d="M13.8 20a3.8 3.8 0 0 1 6.9-2.4" />
+    </Mark>
+  )
+}
+
+/** AAs — a star with a rising step beneath it. */
+export function AaMark(p: SvgIconProps): JSX.Element {
+  return (
+    <Mark {...p}>
+      <path d="M12 3l2.1 4.3 4.7.7-3.4 3.3.8 4.7L12 13.8 7.8 16l.8-4.7-3.4-3.3 4.7-.7z" />
+      <path d="M4 21h5v-2h5v-2h6" />
     </Mark>
   )
 }
@@ -162,6 +218,17 @@ export function LevelingMark(p: SvgIconProps): JSX.Element {
       <path d="M6 20l6-5 6 5" opacity="0.45" />
       <path d="M6 14l6-5 6 5" opacity="0.75" />
       <path d="M6 8l6-5 6 5" />
+    </Mark>
+  )
+}
+
+/** Level Guide - a signpost pointing up the road: where to level next. */
+export function LevelGuideMark(p: SvgIconProps): JSX.Element {
+  return (
+    <Mark {...p}>
+      <path d="M12 21V3" />
+      <path d="M12 5h6.5l2 2-2 2H12" />
+      <path d="M12 12H5.5l-2 2 2 2H12" />
     </Mark>
   )
 }

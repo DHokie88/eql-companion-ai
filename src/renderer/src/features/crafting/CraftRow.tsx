@@ -14,7 +14,7 @@
 // you can see three" is the sort of silence that reads as a bug.
 
 import type { JSX } from 'react'
-import { Box, Chip, Link, Stack, Typography } from '@mui/material'
+import { Box, Chip, IconButton, Link, Stack, Typography } from '@mui/material'
 import type { CraftIngredient } from '@shared/craft'
 import type { CraftVerdict } from './craftPlan'
 import type { HaveFn } from './craftPlan'
@@ -63,13 +63,15 @@ function IngredientLine({ row, have }: { row: CraftIngredient; have: number }): 
 
 export interface CraftRowProps {
   verdict: CraftVerdict
+  starred: boolean
+  onStar: (id: string) => void
   expanded: boolean
   onToggle: (id: string) => void
   have: HaveFn
   onOpenLoot: (item?: string) => void
 }
 
-export default function CraftRow({ verdict, expanded, onToggle, have, onOpenLoot }: CraftRowProps): JSX.Element {
+export default function CraftRow({ verdict, starred, onStar, expanded, onToggle, have, onOpenLoot }: CraftRowProps): JSX.Element {
   const { recipe } = verdict
   return (
     <Box data-testid="crafting-row" data-recipe={recipe.product} data-recipe-id={recipe.id} sx={{ minWidth: 0 }}>
@@ -82,10 +84,24 @@ export default function CraftRow({ verdict, expanded, onToggle, have, onOpenLoot
         aria-expanded={expanded}
         onClick={() => onToggle(recipe.id)}
         onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return
           if (e.key === 'Enter' || e.key === ' ') onToggle(recipe.id)
         }}
         sx={{ py: 0.4, px: 0.75, borderRadius: 1, cursor: 'pointer', minWidth: 0, '&:hover': { bgcolor: 'action.hover' } }}
       >
+        <IconButton
+          size="small"
+          data-testid="crafting-star"
+          aria-label={'Star ' + recipe.product}
+          aria-pressed={starred}
+          color={starred ? 'primary' : 'default'}
+          onClick={(e) => {
+            e.stopPropagation()
+            onStar(recipe.id)
+          }}
+        >
+          {starred ? '★' : '☆'}
+        </IconButton>
         <Link
           component="button"
           type="button"

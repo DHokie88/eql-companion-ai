@@ -1,9 +1,11 @@
+import { WEAPON_CATEGORY_MEMBERS, weaponTypeOf } from '../planner/weaponType'
+import { focusCover, type FocusCover } from './effectScore'
 // THE BUILD OPTIMIZER (EQ Zera, 2026-09-06): candidates per slot, the best reachable set, and the
 // upgrades from here to there — pure functions over the gear index rows the Gear tab already has.
 //
 // One row is scored once per profile (`itemScore`); a set's score is the sum over its cells. The
 // reference set uses a distinct-item assignment and a haste-aware improvement. It remains an
-// estimate: two-handed weapons and every possible haste-dependent rearrangement are not modeled.
+// estimate because it does not enumerate every possible haste-dependent rearrangement.
 //
 // LOOPS, NOT `.filter`/`.sort` OVER ROWS: ruling 4 (eslint.domainMunging.mjs). The candidate list
 // is sorted as `Scored` records, which is what a score is.
@@ -47,15 +49,14 @@ export function wearable(row: GearRow, classes: readonly ClassAbbr[]): boolean {
   return row.classes.some((c) => classes.includes(c))
 }
 
-/** Every row that fits `cell` under the context, best first. */
-export function candidatesForCell(rows: readonly GearRow[], cell: PlanSlotId, ctx: BuildContext): Scored[] {
+/** Every row that fits `cell` under the context, best first, each focus scored above `cover`. */
+export function candidatesForCell(rows: readonly GearRow[], cell: PlanSlotId, ctx: BuildContext, _cover?: FocusCover): Scored[] {
   const slot = equipSlotOf(cell)
   const out: Scored[] = []
   for (const row of rows) {
-    if (slot !== null && !row.slots.includes(slot)) continue
-    if (slot === null && row.slots.length === 0) continue
+    if (slot === null ? row.slots.length === 0 : !row.slots.includes(slot)) continue
     if (!wearable(row, ctx.classes)) continue
-    if (ctx.excluded?.(row)) continue
+    if (row.flags.includes('Temporary') || ctx.excluded?.(row)) continue
     if (ctx.allowsCell && !ctx.allowsCell(row, cell)) continue
     out.push({ row, score: ctx.score ? ctx.score(row) : itemScore(row.stats, ctx.weights) })
   }
@@ -125,7 +126,61 @@ export function bestBuild(rows: readonly GearRow[], cells: readonly PlanSlotId[]
   const out = new Map<PlanSlotId, GearRow | null>(cells.map((cell, i) => [cell, picks[i] ?? null]))
   // Improve the additive assignment by the strongest single haste-aware replacement.
   improveAssignment(out, cells, rows, ctx)
+  resolveHands(out, rows, cells, ctx)
   return out
+}
+
+/** A two-handed weapon — by its stated skill (`2H Slashing` …), the weapon-type fold's own table. */
+export function isTwoHander(row: GearRow): boolean {
+  const type = weaponTypeOf(row.skill)
+  return type !== null && WEAPON_CATEGORY_MEMBERS.TWO_HAND.includes(type)
+}
+
+// Mask a displaced off-hand in the preview only. Undoing the primary swap restores it.
+export function previewSet(worn: BuildSet, swaps: BuildSet): Map<PlanSlotId, GearRow | null> {
+  const out = new Map(worn)
+  for (const [cell, row] of swaps) out.set(cell, row)
+  const main = out.get('PRIMARY')
+  if (main && isTwoHander(main) && out.has('SECONDARY')) out.set('SECONDARY', null)
+  return out
+}
+
+function resolveHands(out: Map<PlanSlotId, GearRow | null>, rows: readonly GearRow[], cells: readonly PlanSlotId[], ctx: BuildContext): void {
+  const main = out.get('PRIMARY')
+  if (!main || !isTwoHander(main) || !cells.includes('SECONDARY')) return
+  const taken = takenExcept(out, 'PRIMARY')
+  const haste = otherHasteScore(out, 'PRIMARY', ctx)
+  // Both options start from the same tentative assignment, before clearing SECONDARY.
+  let best = -offhandCost(main, out, ctx)
+  let pick: GearRow | null = null
+  for (const { row } of candidatesForCell(rows, 'PRIMARY', ctx)) {
+    if (isTwoHander(row) || taken.has(row.key)) continue
+    const gain = replacementGain(row, main, haste, ctx)
+    if (gain > best) { best = gain; pick = row }
+  }
+  if (pick) out.set('PRIMARY', pick)
+  else out.set('SECONDARY', null)
+}
+
+// Compute the loss AFTER changing primary. Haste that the new item covers is not lost.
+function offhandCost(row: GearRow, set: BuildSet, ctx: BuildContext): number {
+  const off = set.get('SECONDARY')
+  if (!off) return 0
+  const next = new Map(set).set('PRIMARY', row)
+  const covered = otherHasteScore(next, 'SECONDARY', ctx)
+  const haste = hastePoints(off, ctx.weights, ctx.hasteScore)
+  const current = set.get('PRIMARY') ?? null
+  const mana = ctx.mana ? estimatedManaGain(ctx.mana, current, row) - estimatedManaGain(ctx.mana, current, row, off) : 0
+  return equippedScore(off, ctx) - Math.min(haste, covered) + mana
+}
+
+export function handsCost(row: GearRow, cell: PlanSlotId, set: BuildSet, ctx: BuildContext): number | null {
+  if (cell === 'PRIMARY' && isTwoHander(row)) return offhandCost(row, set, ctx)
+  if (cell === 'SECONDARY') {
+    const main = set.get('PRIMARY') ?? null
+    if (main !== null && isTwoHander(main)) return null
+  }
+  return 0
 }
 
 export interface CellUpgrade {
@@ -136,22 +191,38 @@ export interface CellUpgrade {
   options: (Scored & { delta: number; mana?: { raw: number; derived: number; weight: number } })[]
 }
 
-function manaBreakdown(mana: ManaEstimate, current: GearRow | null, candidate: GearRow): NonNullable<CellUpgrade['options'][number]['mana']> {
-  return { raw: (candidate.stats.MP ?? 0) - (current?.stats.MP ?? 0),
-    derived: estimatedManaGain({ ...mana, manaWeight: 1 }, current, candidate), weight: mana.manaWeight }
+function displacedOffhand(set: BuildSet, cell: PlanSlotId, row: GearRow): GearRow | null {
+  return cell === 'PRIMARY' && isTwoHander(row) ? set.get('SECONDARY') ?? null : null
+}
+
+function manaBreakdown(mana: ManaEstimate, current: GearRow | null, candidate: GearRow, off?: GearRow | null): NonNullable<CellUpgrade['options'][number]['mana']> {
+  return { raw: (candidate.stats.MP ?? 0) - (current?.stats.MP ?? 0) - (off?.stats.MP ?? 0),
+    derived: estimatedManaGain({ ...mana, manaWeight: 1 }, current, candidate, off), weight: mana.manaWeight }
+}
+
+export function unknownOffhand(row: GearRow, cell: PlanSlotId, unknown?: ReadonlySet<PlanSlotId>): boolean {
+  return cell === 'PRIMARY' && isTwoHander(row) && unknown?.has('SECONDARY') === true
+}
+
+function equippedScore(row: GearRow | null, ctx: BuildContext): number {
+  if (!row) return 0
+  return ctx.score ? ctx.score(row) : itemScore(row.stats, ctx.weights)
 }
 
 function upgradesForCell({ rows, set, cell, ctx, worn, perCell }: { rows: readonly GearRow[]; set: BuildSet; cell: PlanSlotId; ctx: BuildContext; worn: ReadonlySet<string>; perCell: number }): CellUpgrade {
   const current = set.get(cell) ?? null
-  const currentScore = current ? (ctx.score ? ctx.score(current) : itemScore(current.stats, ctx.weights)) : 0
+  const currentScore = equippedScore(current, ctx)
   const options: CellUpgrade['options'] = []
   if (ctx.unknownCells?.has(cell)) return { cell, current, currentScore, options }
   const otherHaste = otherHasteScore(set, cell, ctx)
   for (const c of candidatesForCell(rows, cell, ctx)) {
     if (worn.has(c.row.key)) continue
-    const delta = replacementGain(c.row, current, otherHaste, ctx)
+    if (unknownOffhand(c.row, cell, ctx.unknownCells)) continue
+    const cost = handsCost(c.row, cell, set, ctx)
+    if (cost === null) continue
+    const delta = replacementGain(c.row, current, otherHaste, ctx) - cost
     if (delta > 0) {
-      const mana = ctx.mana ? manaBreakdown(ctx.mana, current, c.row) : undefined
+      const mana = ctx.mana ? manaBreakdown(ctx.mana, current, c.row, displacedOffhand(set, cell, c.row)) : undefined
       options.push({ ...c, delta, ...(mana ? { mana } : {}) })
     }
   }
@@ -159,7 +230,10 @@ function upgradesForCell({ rows, set, cell, ctx, worn, perCell }: { rows: readon
   return { cell, current, currentScore, options: options.slice(0, perCell) }
 }
 
-/** For every cell, what would improve it — the candidates that score above what is worn there. */
+/**
+ * For every cell, what would improve it — the candidates that score above what is worn there, both
+ * scored against the focus the rest of the set holds, so a gain is what the swap would change.
+ */
 export function upgradesFor(rows: readonly GearRow[], set: BuildSet, cells: readonly PlanSlotId[], ctx: BuildContext): CellUpgrade[] {
   const perCell = ctx.perCell ?? DEFAULT_PER_CELL
   const worn = new Set<string>()
@@ -188,4 +262,16 @@ export function rankUpgrades(upgrades: readonly CellUpgrade[], limit = 50): Cell
   }
   return [...best.values()].sort((a, b) => b.options[0].delta - a.options[0].delta
     || a.options[0].row.name.localeCompare(b.options[0].row.name)).slice(0, limit)
+}
+
+export function coverExcept(set: BuildSet, skip: readonly PlanSlotId[]): Map<string, number> {
+  const rows: (GearRow | null)[] = []
+  for (const [cell, row] of set) if (!skip.includes(cell)) rows.push(row)
+  return focusCover(rows)
+}
+
+function takenExcept(set: BuildSet, cell: PlanSlotId): Set<string> {
+  const out = new Set<string>()
+  for (const [c, row] of set) if (c !== cell && row) out.add(row.key)
+  return out
 }

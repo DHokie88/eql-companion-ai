@@ -1,3 +1,9 @@
+import { statSync } from 'node:fs'
+import { readError, spellsUsHealth } from '../../shared/gameFileDetect'
+import { fileVersion, type GameFileReport } from '../../shared/gameFileHealth'
+import { KNOWN_ROW_LENGTHS } from './spellsUsParse'
+import { readSpellsUsMeta, runResistWorker, writeSpellsUsMeta } from './spellsUsMeta'
+import { spellsUsMetaKey } from './spellsUsSemantics'
 // Compatibility projection of the active, validated spell-library revision.
 // Full ID-keyed records and durable caches live in the library's SQLite workers.
 import { readdirSync } from 'node:fs'
@@ -11,7 +17,7 @@ import type { SpellResistTable } from '../../shared/resistTypes'
 import type { ResistTableWorkerReply } from '../resistTableWorker'
 
 export const SPELL_RESIST_CACHE_VERSION = 6
-export type SpellTableState = 'loading' | 'ok' | 'missing' | 'unloadable'
+export type SpellTableState = 'loading' | 'ok' | 'missing' | 'unloadable' | 'pending' | 'changed'
 let loaded: SpellResistTable | null = null
 let state: SpellTableState = 'loading'
 let root: string | null = null
@@ -80,4 +86,27 @@ export function installSpellTable(table: SpellResistTable | null, why: SpellTabl
   root = null
   revision = `test:${Date.now()}`
   state = table ? 'ok' : why
+}
+
+// Health describes the on-disk client. Only the Oracle coordinator can publish a validated capture.
+export async function spellsUsHealthNow(): Promise<GameFileReport> {
+  const path = spellsUsPath()
+  const stat = statSync(path, { throwIfNoEntry: false })
+  if (!stat) return { id: 'spellsUs', status: 'missing', signature: 'none', facts: {}, version: '' }
+  const stamp = { size: stat.size, mtimeMs: Math.round(stat.mtimeMs) }
+  const version = fileVersion(stamp.size, stamp.mtimeMs)
+  if (!stamp.size) return { id: 'spellsUs', status: 'pending', signature: 'empty', facts: {}, version }
+  const key = spellsUsMetaKey(SPELL_RESIST_CACHE_VERSION, KNOWN_ROW_LENGTHS) + ':' + rootKey(path)
+  let measured = readSpellsUsMeta(stamp, key)
+  if (!measured) {
+    const reply = await runResistWorker({ path })
+    if (!reply?.layout || !reply.semantics || !reply.table) return readError('spellsUs', 'unloadable', version)
+    const after = statSync(path, { throwIfNoEntry: false })
+    if (path !== spellsUsPath() || after?.size !== stamp.size || Math.round(after.mtimeMs) !== stamp.mtimeMs) {
+      return { id: 'spellsUs', status: 'pending', signature: 'changing', facts: {}, version }
+    }
+    measured = { layout: reply.layout, semantics: reply.semantics, entries: Object.keys(reply.table).length }
+    writeSpellsUsMeta(stamp, key, measured)
+  }
+  return spellsUsHealth({ ...measured, version }, KNOWN_ROW_LENGTHS)
 }

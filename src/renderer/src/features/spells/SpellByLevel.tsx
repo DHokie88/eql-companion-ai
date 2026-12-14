@@ -15,17 +15,19 @@ import { BrowseColumnPicker } from './SpellBrowseAnalysis'
 import { browseColumns, type BrowseDisplayField } from './spellBrowseColumns'
 import { SpellDataCell } from './SpellBrowseTable'
 import { filterColumnPreset, useSpellColumnSelection } from './spellColumnPresets'
+import type { SpellListScope } from './useSpellViewState'
 
 const PROGRESSION_LEVELS = { min: 1, max: 255 }
 const PROGRESSION_COLUMNS: BrowseDisplayField[] = ['level', 'id', 'rank', 'classes', 'description', 'category', 'mana', 'selected', 'preview']
 const FOLLOW_PROGRESSION_LEVELS: { min: number | null; max: number | null } = { min: null, max: null }
 
-export function SpellByLevel({ classes, level, evaluation, analysis, selected, onPreview, onToggle, controls, enabled = true }: {
+export function SpellByLevel({ list, classes, level, evaluation, analysis, selected, onPreview, onToggle, controls, enabled = true }: {
+  list: SpellListScope
   classes: SpellClass[]; level: number; evaluation: SpellEvaluationOptions; selected: number[]
   analysis: SpellAnalysisOptions; onPreview: (id: number, level: number) => void; onToggle: (id: number) => void
   controls?: ReactNode; enabled?: boolean
 }): JSX.Element {
-  const state = useByLevel({ classes, level, evaluation, analysis, selected, enabled })
+  const state = useByLevel({ list, classes, level, evaluation, analysis, selected, enabled })
   const { data, error, loading } = state
   useSpellScroll('by-level', !!data && !loading)
   return <Stack spacing={1.5} data-testid="spells-by-level">
@@ -57,11 +59,12 @@ function ProgressionControls({ state, controls }: { state: ReturnType<typeof use
     {followCharacter && <Button size="small" onClick={followCharacter}>Use character level</Button>}
   </Stack></Stack>
 }
-function useByLevel({ classes, level: detectedLevel, evaluation, analysis, selected, enabled }: {
+function useByLevel({ list, classes, level: detectedLevel, evaluation, analysis, selected, enabled }: {
+  list: SpellListScope
   classes: SpellClass[]; level: number; evaluation: SpellEvaluationOptions; analysis: SpellAnalysisOptions; selected: number[]; enabled: boolean
 }) {
   const [view, setView] = useSpellWorkspaceState<'at' | 'upcoming'>('by-level-view', 'at')
-  const [page, setPage] = useSpellWorkspaceState('by-level-page', 1)
+  const { expansion, page, setPage } = list
   const [text, setText] = useSpellWorkspaceState('by-level-search', '')
   const [savedFilters, setFilters] = useSpellWorkspaceState('progression-filters', defaultBrowseFilters())
   const [range, setRange] = useSpellWorkspaceState('progression-level-range', FOLLOW_PROGRESSION_LEVELS)
@@ -80,12 +83,12 @@ function useByLevel({ classes, level: detectedLevel, evaluation, analysis, selec
   const includeEffects = columnSelection.columns.includes('spa')
   const load = useCallback(() => {
     if (invalid) return Promise.reject(new Error(invalid))
-    return window.eq.spellLibrary.byLevel({ classes: classKey ? classKey.split(',') as SpellClass[] : [], level,
+    return window.eq.spellLibrary.byLevel({ classes: classKey ? classKey.split(',') as SpellClass[] : [], level, expansion,
       throughLevel: view === 'at' ? level : Number(maximum), view: 'range', page, pageSize: 40, evaluation, analysis, includeEffects, browseRank: true, text: queryText,
       sortBy: sort.field, direction: sort.direction, selectedIds: selectedKey ? selectedKey.split(',').map(Number) : undefined,
       category: category || undefined, subcategory: subcategory || undefined, effect: effect ? Number(effect) : undefined,
       type: type || undefined, polarity: polarity || undefined, mana: mana || undefined, hpFilter: hpFilter || undefined })
-  }, [classKey, level, view, page, evaluation, analysis, includeEffects, queryText, sort.field, sort.direction, selectedKey, category, subcategory, effect, type, polarity, mana, hpFilter, maximum, invalid])
+  }, [classKey, level, view, expansion, page, evaluation, analysis, includeEffects, queryText, sort.field, sort.direction, selectedKey, category, subcategory, effect, type, polarity, mana, hpFilter, maximum, invalid])
   const change = <K extends keyof BrowseFilters>(key: K, value: BrowseFilters[K]): void => {
     if (key === 'text') setText(String(value))
     else if (key === 'min' || key === 'max') setRange((previous) => ({ ...previous, [key]: Number(value) }))

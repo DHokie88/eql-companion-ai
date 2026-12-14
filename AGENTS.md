@@ -100,26 +100,7 @@ docs/agents-archive.md.
   targeted step catches the same bug on the surface that has it. The measured
   incident (JOS-343, 55 min / 225k tokens for a cosmetic toggle):
   docs/agents-archive.md.
-- **THE BOARD IS IN LINEAR, AND THE OWNER STEERS IT (owner, 2026-08-05).**
-  Canonical project management is the kanban in the owner's PERSONAL Linear
-  workspace (Josh's Maker Space, team JOS — never the work workspace).
-  `scripts/linear.mts` is the CLI (auth: `.triage/linear.env`, gitignored).
-  The full loop is the `linear-board` skill (.claude/skills/linear-board) —
-  the short form: SYNC fresh before every pick (the owner reorders,
-  reprioritizes and cancels between reads; a Canceled ticket is a STOP order
-  even mid-flight), the ticket IS the brief (`linear.mts show JOS-N`; bodies
-  are self-contained build briefs), states are Todo → In Progress → Done
-  only (no Backlog), tickets are END-TO-END improvements titled
-  `Module / What the user gets`, and In Progress/Done moves carry
-  wave-and-commit comments. Only owner-accepted work becomes a ticket.
-- **DISPATCH COMMENT AFTER LAUNCH, NEVER BEFORE (owner, 2026-08-13).** Make
-  the Agent call, SEE IT SUCCEED, then move the ticket to In Progress and
-  write the "Dispatched" comment — never the reverse. Corollary: fleet
-  status is reported ONLY from evidence — a spawn result in context, a live
-  task, a worktree or branch — never from ticket comments. A "Dispatched"
-  comment found without a matching worker gets the ticket corrected (back to
-  Todo, honest note) immediately. The three same-day incidents
-  (JOS-287/296/297): docs/agents-archive.md.
+- EQ Oracle work follows Andrew’s brief. The historical upstream Linear board workflow is archived in docs/agents-archive.md.
 - **BRANCH INTEGRATION RULES (owner, 2026-08-05 — one merge behavior, not a
   juggle).** Every worker commits on its OWN worktree branch, never on main.
   Before reporting done, the worker makes the branch MERGE-READY: full checks
@@ -403,9 +384,13 @@ docs/agents-archive.md.
   `%APPDATA%\everquest-companion\errors.log`. Info logs use the
   `[everquest-companion]` prefix. ErrorBoundary prevents blank windows. Check
   it first when anything's weird.
-- `npm run typecheck` (node+web) before done. Data JSONs (spells, overlay
-  baseline) are ES-imported so electron-vite INLINES them — a path-relative
-  readFile would miss in `out/main/`.
+- `npm run typecheck` (node+web) before done. Small data JSONs are
+  ES-imported so electron-vite INLINES them — a path-relative readFile would
+  miss in `out/main/`. The BIG main-side corpora (items, itemModels, mobs,
+  quests, resist + overlay baselines) are the exception: listed in
+  `src/main/data/bundledJsonFiles.ts`, emitted as `out/main/data/*.json` by
+  electron.vite.config.ts and read on first use via `bundledJson(name)`
+  (perf plan M2: they were 16 of index.js's 17.8 MB). Add a big one there.
 - TS: discriminated unions with union-typed tags need a single-guard
   narrowing (`if (ev.t !== 'dmg') return`); `@shared/*` value imports need
   the renderer `resolve.alias` in electron.vite.config.ts. Node-tested
@@ -563,6 +548,14 @@ labels w/ collision declutter, floor slicing). Pure fns + goldens all over.
   SOUTH — JOS-65). Wiki mob pins and the user's typed-/loc marker (JOS-98,
   `eq.maps.loc`, per zone) both go through it and then through `project`;
   a second copy of those negations is the bug this repo already shipped once.
+  **EQL WRITES `/loc` TO THE LOG** (measured 2026-11-27: `Your Location is
+  218.95, 91.12, 17.90`; the old "0 times" was a log with no /loc in it). The
+  engine's `loc` kind (eqlog `parse/loc.rs`, anchored on the system line) is
+  filed by the character module as `CharacterSnap.loc` — LIVE tail only, not
+  older than the newest folded line, under the current zone, dropped on any
+  zone line or new session, never checkpointed. The map draws it as a separate
+  "You (from /loc, HH:MM)" marker (`loggedLoc.ts`), never written into
+  `eq.maps.loc`. One reading per /loc — not live tracking.
 Renderer: `useView(descriptor)` — subscribe, take the reset, ride the diffs, and drop everything on
 an epoch bump (resume is always re-query). `useModule` was its predecessor and went with the fold.
 Overlay = second renderer entry (overlay.html) with a minimal `eqOverlay` bridge (transparent
@@ -1339,7 +1332,11 @@ the full per-lane evidence lives in docs/agents-archive.md.
 - eqlwiki.com MediaWiki API (helper: `scripts/sources/eqlegends.ts`).
   Scrapers (output committed): `scrape:posky` (quest-item cells: iterate
   `<li>` items — `<br>`-splitting once dropped trailing unhinted items),
-  `scrape:bosses` (curated list incl. efreeti spawn-chain "Other:" bosses),
+  `scrape:bosses` (curated list incl. efreeti spawn-chain "Other:" bosses;
+  since Kunark each row's `era` is read off its page banner and a
+  later-than-`CURRENT_ERA` row fails the run; committed portraits are
+  reused, and wiki.project1999.com sits behind a Cloudflare challenge
+  since 2026-12-09, so Kunark targets ship portrait-less),
   `scrape:spells`, `gen:message-overlay`, `gen:icon`.
 - Item knowledge: `itemLookup.ts` — local-first (posky) → wiki
   `{{Itempage}}` (`statsblock` flags / `relatedquests` / `notes`), userData

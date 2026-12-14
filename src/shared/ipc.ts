@@ -37,6 +37,10 @@ export const IPC = {
   // renderer -> main: state (count) or take back (null) ONE item's held count by hand — the
   // correction for an item the log and the dump cannot see the truth about (JOS-186).
   setItemOverride: 'progress:setItemOverride',
+  // renderer -> main: merge confirmed reincarnations the log showed / state one class or race's
+  // reincarnation count by hand (shared/reincarnation.ts).
+  recordReincarnations: 'progress:recordReincarnations',
+  setReincarnationCount: 'progress:setReincarnationCount',
   // main -> renderer: progress changed (quest completion / inventory), so every
   // view that shows progress stays consistent without re-fetching on a timer.
   onProgress: 'progress:changed',
@@ -148,6 +152,10 @@ export const IPC = {
   // it is a separate channel rather than another flag because it takes an argument and answers
   // about one row. Arg: the display name (VALIDATED at the handler). Never rejects.
   spellsDetail: 'spells:detail',
+  // The item-effect card's fallback (2026-12-01): one item effect name decoded from the player's
+  // own spells_us.txt (main/resist/clientSpellRows.ts). Arg: the effect name. Null when the file
+  // is absent or unrecognised, or has no row for it. Never rejects.
+  spellsClientEffects: 'spells:clientEffects',
 
   // ---- voice alerts / TTS (docs/plans/voice-alerts.md §3) ----
   // The 'system' engine tier needs NO channel at all: Chromium's own `speechSynthesis` lives in
@@ -1377,6 +1385,24 @@ export const IPC = {
   uiSkinRemove: 'uiSkin:remove',
   // main -> renderer, PUSH to the asking window during a build: UiSkinProgress.
   onUiSkinProgress: 'uiSkin:progress',
+  // ---- the Brewall map pack (src/main/mapPack/, shared/mapPack.ts) ---------------------------
+  // No path or URL crosses any of these: main resolves <EQ root>/maps/Brewall and eqmaps.info.
+  // renderer -> main: MapPackView (installed release, latest known, accepted, running). No network.
+  mapPackStatus: 'mapPack:status',
+  // renderer -> main: remember the accepted use-at-your-own-risk notice. Returns MapPackView.
+  mapPackAccept: 'mapPack:accept',
+  // renderer -> main: ask eqmaps.info for the newest release. Returns MapPackResult.
+  mapPackCheck: 'mapPack:check',
+  // renderer -> main: download and install / update the newest release; refused before acceptance
+  // and while EverQuest runs. Returns MapPackResult.
+  mapPackInstall: 'mapPack:install',
+  // renderer -> main: take out exactly the files the manifest says we wrote. Returns MapPackResult.
+  mapPackRemove: 'mapPack:remove',
+  // renderer -> main: drop a manifest that cannot be acted on (another EQ folder, unreadable).
+  // Writes no map file. Returns MapPackResult.
+  mapPackForget: 'mapPack:forget',
+  // main -> renderer, PUSH to the asking window during check / install / remove: MapPackProgress.
+  onMapPackProgress: 'mapPack:progress',
   // ---- EverQuest Legends patch notes (src/main/patchNotes; shared/patchNotes.ts) ----
   // renderer -> main: the whole PatchNotesView (list, unread count, notice, switch state).
   patchNotesGet: 'patchNotes:get',
@@ -1392,6 +1418,13 @@ export const IPC = {
   patchNotesDismissNotice: 'patchNotes:dismissNotice',
   // main -> renderer: the view changed (a check progressed, a note was read). Payload: PatchNotesView.
   onPatchNotes: 'patchNotes:changed',
+  // ---- game-file health (src/main/gameFileHealth; shared/gameFileHealth.ts) ----
+  // renderer -> main: the GameFileHealthView (every reader's verdict, and the notice if any).
+  gameFileHealthGet: 'gameFileHealth:get',
+  // renderer -> main: the notice was closed; dismisses every key it stood for. Returns the view.
+  gameFileHealthDismiss: 'gameFileHealth:dismiss',
+  // main -> renderer: the launch's check finished, or a dismissal changed the notice.
+  onGameFileHealth: 'gameFileHealth:changed',
 
   // ---- misc pushes ----
   onLine: 'log:line',

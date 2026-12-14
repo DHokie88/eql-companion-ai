@@ -50,12 +50,16 @@ export interface EqModelBone {
   parent: number
   t: [number, number, number]
   q: [number, number, number, number]
+  /** a uniform bind SCALE, inherited by the bone's children; absent = 1 (only the Luclin rigs state one) */
+  s?: number
 }
 
 /** One bone's frames in a clip: `frames` translations (3 each) and quaternions (4 each), flattened. */
 export interface EqModelTrack {
   t: number[]
   q: number[]
+  /** one uniform scale per frame, when the clip states one other than 1 (Luclin); absent = hold the bind scale */
+  s?: number[]
 }
 
 export interface EqModelClip {
@@ -73,6 +77,17 @@ export type AttachPoint = 'R_POINT' | 'L_POINT' | 'SHIELD_POINT'
 
 export interface EqModelWeapon {
   attach: AttachPoint
+  mesh: EqModelMesh
+  /**
+   * A rotation (quaternion xyzw) applied to the item on its bone: the Luclin rigs orient their
+   * attach points differently, so a Luclin figure's item is turned to sit as the classic one does.
+   */
+  grip?: [number, number, number, number]
+}
+
+/** A Luclin armour piece: the bone it hangs off by its short name (`HEAD_POINT`), and its mesh. */
+export interface EqModelPiece {
+  attach: string
   mesh: EqModelMesh
 }
 
@@ -100,7 +115,17 @@ export interface EqModelMount {
 export const WEAR_PARTS = ['ch', 'ua', 'fa', 'hn', 'lg', 'ft'] as const
 export type WearPart = (typeof WEAR_PARTS)[number]
 export type WearVariant = 0 | 1 | 2 | 3
-export type EqModelWear = Partial<Record<WearPart, WearVariant>> & {
+/**
+ * A ROBE (chest material 10-16, the item table's own code). Luclin only: the robe races' archives
+ * carry `<code>ch1x` textures and a skirt item per robe (eqassets/luclinArmour.ts); a classic
+ * figure ignores it. Added beside `WearVariant`, never inside it, so every 0..3 rule keeps its meaning.
+ */
+export type RobeMaterial = 10 | 11 | 12 | 13 | 14 | 15 | 16
+/** A body part's texture variant as main dresses a mesh: the classic four, or (under a Luclin robe) the robe's number. */
+export type WearMaterial = WearVariant | RobeMaterial
+export type EqModelWear = Partial<Record<WearPart, WearMaterial>> & {
+  /** the chest's robe material when the chest item is a robe (10-16); Luclin figures draw it */
+  robe?: RobeMaterial
   /** the helm mesh to draw: 0 bare head, 1..3 the helm kinds; undefined = bare */
   helm?: WearVariant
   /**
@@ -137,12 +162,29 @@ export interface EqModelPayload {
   weapons: EqModelWeapon[]
   /** Hair, head, and chest pieces. Absent on a figure that has none. */
   mounts?: EqModelMount[]
+  /**
+   * THE LUCLIN ARMOUR PIECES (helm, breastplate, shoulders, wrists, boots, tunic flap, belt, robe
+   * skirt, hair): rigid item meshes hung off the named `<CODE><attach>_DAG` bone, never turned or
+   * spun. Absent on a classic figure.
+   */
+  pieces?: EqModelPiece[]
   /** bitmap file name → data URL, for every texture a drawn mesh group references */
   textures: Record<string, string>
   /** the faces this actor's archive really has: the `F` digits with a piece-1 head texture, ascending */
   faces?: number[]
   /** the `F` digit the bare head binds with no pick at all (2 for HUF and DWF, which have no face 0) */
   defaultFace?: number
+  /**
+   * Present only when the renderer ASKED for the Luclin model: true when this payload is that
+   * model, false when the race has no Luclin twin or the install lacks its archive and the classic
+   * figure was served instead.
+   */
+  luclin?: boolean
+  /**
+   * Worn parts drawn BARE because the archive has no armour texture for them at or below their
+   * variant (a Luclin plate chest steps down to chain instead). Absent when everything worn was drawn.
+   */
+  undressed?: WearPart[]
 }
 
 /**

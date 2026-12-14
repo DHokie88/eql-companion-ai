@@ -11,18 +11,30 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { EMPTY_UNLOCK_DATA, comboClassesOf, type ComboClasses, type LevelUnlockData } from '@shared/levelUnlocks'
+import { localDay } from '@shared/kunarkLaunch'
 import { useComboSnap } from '../profiles/ClassComboData'
 import { spellRevisionKey, useSpellRevision } from '../spells/libraryState'
+
+/** How often a mounted panel asks main whether the dataset moved. */
+const REFRESH_MS = 10 * 60_000
 
 let pending: Promise<LevelUnlockData> | null = null
 let pendingRevision = ''
 
 /** The shared pull. Exported for the detector, which needs the data outside React's render. */
 export function levelUnlocks(): Promise<LevelUnlockData> {
-  const revision = spellRevisionKey()
+  const revision = spellRevisionKey() + ':' + localDay(window.eq.e2eNowMs ?? Date.now())
   if (pendingRevision !== revision) { pending = null; pendingRevision = revision }
   pending ??= window.eq.getLevelUnlocks().catch(() => EMPTY_UNLOCK_DATA)
   return pending
+}
+
+/**
+ * What would make a re-pulled dataset worth a re-render. The client rows arrive or leave as whole
+ * spell rows, so the row count moves exactly when they do; main owns everything else about them.
+ */
+function signature(d: LevelUnlockData): string {
+  return String(d.spells.length)
 }
 
 /** The dataset, or the empty one until it lands. Never null — an unloaded panel shows empty lists. */
@@ -31,11 +43,21 @@ export function useLevelUnlocks(): LevelUnlockData {
   const [data, setData] = useState<LevelUnlockData>(EMPTY_UNLOCK_DATA)
   useEffect(() => {
     let live = true
-    void levelUnlocks().then((d) => {
-      if (live) setData(d)
-    })
+    let seen = ''
+    const take = (d: LevelUnlockData): void => {
+      if (!live || signature(d) === seen) return
+      seen = signature(d)
+      setData(d)
+    }
+    void levelUnlocks().then(take)
+    const timer = setInterval(() => {
+      // A fresh pull, not the shared promise: main is the one that knows whether anything moved.
+      pending = null
+      void levelUnlocks().then(take)
+    }, REFRESH_MS)
     return () => {
       live = false
+      clearInterval(timer)
     }
   }, [revision])
   return data

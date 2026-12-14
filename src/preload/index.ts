@@ -29,6 +29,7 @@ import type { ClassAbbr, ComboDelta, ComboSnap } from '../shared/classCombo'
 // The level-unlock and planner types moved with their methods: knowledge.ts (JOS-293) carries
 // the spell/item/mob/unlock lookups, planner.ts (JOS-285) the exaltation + gear reads.
 import { characterApi } from './characterApi'
+import { reincarnationApi } from './reincarnationApi'
 // Posting that same character card to a Discord channel webhook (owner, 2026-09-10), split out for
 // the same file-mass reason - and because the five doors of a secret-bearing feature read better
 // together than scattered through this list. See ./discordApi.ts.
@@ -42,7 +43,8 @@ import { phoneApi } from './phoneApi'
 import { awayAlertsApi } from './awayAlerts'
 // The quest tracker's read/write pair (EQ Zera), split out for the same file-mass reason.
 import { questsApi } from './questsApi'
-import { craftApi } from './craftApi'
+// The two reads over the committed item corpus: Crafting's recipe index and the Items tab's lookup.
+import { corpusApi } from './itemBrowseApi'
 import { oracleApi } from './oracleApi'
 import { feedbackApi } from './feedbackApi'
 // The `/outputfile` registry's one IPC shape (JOS-44) — command, why-clause, and the dump's own
@@ -114,12 +116,15 @@ import { engineBridge } from './engine'
 import { releaseNotesBridge } from './releaseNotes'
 // The EverQuest Legends patch notes (main fetches and caches them) - see ./patchNotesApi.ts.
 import { patchNotesBridge } from './patchNotesApi'
+import { gameFileHealthBridge } from './gameFileHealthApi'
 // "Post celebrations to Discord" (./celebrationPost.ts), split out for the same file-mass reason.
 // PREFERENCES ONLY: the messages are sent by main off the one function every celebration card
 // already passes through, so there is no door here a renderer could post through.
 import { celebrationPostBridge } from './celebrationPost'
 // The in-game UI skin card's four calls and its progress push (./uiSkin.ts).
 import { uiSkinBridge } from './uiSkin'
+// The Brewall map pack card's calls and its progress push (./mapPack.ts).
+import { mapPackBridge } from './mapPack'
 // The DEV-ONLY triage surface (see the banner above its methods, below). Types only — the
 // contract lives in src/shared so main, preload and the renderer name one definition.
 import type {
@@ -327,10 +332,13 @@ const api = {
   // …and the two what's-new methods (./releaseNotes.ts), for the same file-size reason.
   ...releaseNotesBridge,
   ...patchNotesBridge,
+  ...gameFileHealthBridge,
   // …and the celebration-post preferences (./celebrationPost.ts), likewise.
   ...celebrationPostBridge,
   // …and the in-game UI skin (./uiSkin.ts), likewise.
   ...uiSkinBridge,
+  // …and the Brewall map pack (./mapPack.ts), likewise.
+  ...mapPackBridge,
 
   /**
    * Is this the headless integration-test channel (`EQ_E2E=1`, src/main/e2e.ts)?
@@ -450,8 +458,8 @@ const api = {
 
   // ---- the quest tracker's slice (src/preload/questsApi.ts) ----
   ...questsApi,
-  // ---- the Crafting tab's recipe index (src/preload/craftApi.ts) ----
-  ...craftApi,
+  // ---- Crafting's recipe index + the Items lookup (src/preload/itemBrowseApi.ts) ----
+  ...corpusApi,
   ...oracleApi,
 
   // ---- character sheet (JOS-45) ----
@@ -466,6 +474,7 @@ const api = {
    *  transport that answers `null` for "no dump" has no business turning anything into a red box —
    *  but nothing is expected to produce one now. */
   ...characterApi,
+  ...reincarnationApi,
 
   /** Posting a character card to a Discord CHANNEL (docs/plans/discord-connect.md).
    *  A channel is CONNECTED through Discord's own picker (2026-09-11) or, under Advanced, pasted

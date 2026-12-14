@@ -36,7 +36,7 @@ const { COMBAT_RESET_OVERLAYS, MODULE_READING_OVERLAYS, sendWorldRebuilt, setWor
   require('../src/main/worldRebuilt.ts') as typeof import('../src/main/worldRebuilt')
 const { pushModuleChanged, pushWorldChanged } = require('../src/main/dataServer/serveDeltas.ts') as
   typeof import('../src/main/dataServer/serveDeltas')
-const modules: OverlayKind[] = ['events', 'buffs', 'debuffs', 'xp', 'respawn', 'farm', 'run']
+const modules: OverlayKind[] = ['events', 'buffs', 'debuffs', 'xp', 'respawn', 'farm', 'run', 'lockout']
 const meters: OverlayKind[] = ['fight', 'overall', 'heal-fight', 'heal-overall']
 const character = { name: 'Primitive', server: 'freeport', logPath: 'C:/EQ/Logs/eqlog_Primitive_freeport.txt' }
 
@@ -58,7 +58,7 @@ function recipients(channel: string): (OverlayKind | 'main')[] {
   return sends.filter((send) => send.channel === channel).map((send) => send.target)
 }
 
-test('four reset-only meters stay separate from all seven module-reading overlay kinds', () => {
+test('four reset-only meters stay separate from all eight module-reading overlay kinds', () => {
   assert.deepEqual(COMBAT_RESET_OVERLAYS, meters)
   assert.deepEqual(MODULE_READING_OVERLAYS, modules)
   assert.ok(meters.every((kind) => !MODULE_READING_OVERLAYS.includes(kind)))

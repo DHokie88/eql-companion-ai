@@ -17,7 +17,15 @@ import { wikiPageUrl } from '@shared/wiki'
 import { questClasses, questItemKey, type LootedQuestItem } from '../../../../shared/questIndex'
 import type { QuestProgress } from '../../../../shared/questProgress'
 import { formatDate } from '../../lib/formatDate'
-import { QuestSteps } from './QuestSteps'
+import { QuestSteps, type QuestStepsProps } from './QuestSteps'
+import { GroundSpawnList, NpcList } from './QuestWhere'
+import { groundSpawnsTitle, splitGroundSpawns } from '../../../../shared/questGroundSpawns'
+import { MapZones, NextStepCard } from './QuestGuide'
+import { ItemsGuide } from './QuestGuideItems'
+import { useQuestGuide } from './useQuestGuide'
+import { questPagePlaces, questStaleLocNote } from '../../../../shared/questStaleLocs'
+import { rememberQuestPage } from './questResume'
+import type { MapAnchor } from '../maps/mapTarget'
 import { isPinned, ticksFor, useQuestPins } from './useQuestPins'
 import { useQuestProgress } from './useQuestProgress'
 import { questPlaceLabel } from './questStart'
@@ -52,8 +60,20 @@ function ItemChip({ name, held, onOpenLoot }: { name: string; held: LootedQuestI
   )
 }
 
-/** "Items needed" / "Rewards": nothing at all when the quest lists none. */
-function ItemsSection({ title, names, held, onOpenLoot }: { title: string; names: readonly string[]; held: Held; onOpenLoot: OpenLoot }): JSX.Element | null {
+/** "Items needed" / "Rewards": nothing at all when the quest lists none. `children` rides under. */
+function ItemsSection({
+  title,
+  names,
+  held,
+  onOpenLoot,
+  children
+}: {
+  title: string
+  names: readonly string[]
+  held: Held
+  onOpenLoot: OpenLoot
+  children?: ReactNode
+}): JSX.Element | null {
   if (names.length === 0) return null
   return (
     <Section title={`${title} · ${String(names.length)}`}>
@@ -62,6 +82,7 @@ function ItemsSection({ title, names, held, onOpenLoot }: { title: string; names
           <ItemChip key={name} name={name} held={held.get(questItemKey(name))} onOpenLoot={onOpenLoot} />
         ))}
       </Stack>
+      {children}
     </Section>
   )
 }
@@ -78,12 +99,15 @@ function StepsSection({
   steps,
   progress,
   ticks,
-  onTick
+  onTick,
+  where
 }: {
   steps: readonly string[]
   progress: QuestProgress | undefined
   ticks: readonly number[]
   onTick: ((step: number, on: boolean) => void) | null
+  /** the per-step location chips and the jump they make */
+  where: Pick<QuestStepsProps, 'chips' | 'quest' | 'onOpenMap' | 'needs'>
 }): JSX.Element {
   const done = progress?.done ?? 0
   const title = steps.length === 0 ? 'Steps' : `Steps · ${String(done)}/${String(steps.length)}`
@@ -94,7 +118,7 @@ function StepsSection({
           {progress.completeAt === undefined ? 'Completed' : `Completed ${formatDate(progress.completeAt)}`}
         </Typography>
       )}
-      <QuestSteps steps={steps} progress={progress} ticks={ticks} onTick={onTick} />
+      <QuestSteps steps={steps} progress={progress} ticks={ticks} onTick={onTick} {...where} />
     </Section>
   )
 }
@@ -139,22 +163,57 @@ export function QuestPage({
   quest,
   held,
   onBack,
-  onOpenLoot
+  onOpenLoot,
+  onOpenMap,
+  onRoute
 }: {
   quest: QuestEntry
   /** the looted items this quest needs or gives (useQuestItems().byQuest) */
   held: LootedQuestItem[]
   onBack: () => void
   onOpenLoot: OpenLoot
+  /** a location chip's jump to the Maps tab; absent ⇒ the chips are text */
+  onOpenMap?: (a: MapAnchor) => void
+  /** the next step's "Route from here" link: the Travel tab on that zone; absent ⇒ no link */
+  onRoute?: (zone: string) => void
 }): JSX.Element {
   const heldByKey: Held = useMemo(() => new Map(held.map((h) => [h.key, h])), [held])
-  const npcs = quest.relatedNpcs ?? []
   const [pins, api] = useQuestPins()
   const pages = useMemo(() => [quest.page], [quest.page])
   const progress = useQuestProgress(pages).get(quest.page)
   const pinned = isPinned(pins, quest.page)
   const ticks = ticksFor(pins, quest.page)
   const steps = quest.steps ?? []
+  // WHERE (quest locations wave), resolved once per page and cached, plus the guide over it: the next
+  // step, each step's needs, what is still needed and the zones the map can open (quest guide wave).
+  const guide = useQuestGuide(quest, progress, ticks)
+  const locs = guide.locs
+  // A ground spawn of a NEEDED item reads in the Items section (./QuestGuideItems.tsx); the rest get their own block.
+  const ground = useMemo(() => splitGroundSpawns(locs.groundSpawns, quest.requiredItems ?? []), [locs, quest.requiredItems])
+  // Rulers of Kunark rebuilt Cabilis and Firiona Vie: a page whose /locs predate that says so once.
+  const staleNote = useMemo(() => questStaleLocNote(quest, questPagePlaces(locs)), [quest, locs])
+  // Leaving for the map remembers this page, so coming back lands here (questResume.ts).
+  const openMap = useMemo(
+    () =>
+      onOpenMap
+        ? (a: MapAnchor) => {
+            rememberQuestPage(quest.page)
+            onOpenMap(a)
+          }
+        : undefined,
+    [onOpenMap, quest.page]
+  )
+  // Leaving for Travel remembers the page too, so the tab comes back to it.
+  const route = useMemo(
+    () =>
+      onRoute
+        ? (zone: string) => {
+            rememberQuestPage(quest.page)
+            onRoute(zone)
+          }
+        : undefined,
+    [onRoute, quest.page]
+  )
 
   return (
     <Stack spacing={1.5} sx={{ height: '100%', minHeight: 0 }} data-testid="quest-page">
@@ -165,6 +224,8 @@ export function QuestPage({
         <Button
           size="small"
           data-testid="quest-pin"
+          // Not before the tracker is read: an edit then would overwrite it (useQuestPins.ts apply).
+          disabled={!api.ready}
           variant={pinned ? 'contained' : 'outlined'}
           onClick={() => api.toggle(quest.page)}
         >
@@ -174,19 +235,31 @@ export function QuestPage({
       <Box sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', pr: 0.5 }}>
         <Stack spacing={1.5}>
           <QuestHeader quest={quest} />
-          <ItemsSection title="Items needed" names={quest.requiredItems ?? []} held={heldByKey} onOpenLoot={onOpenLoot} />
+          {staleNote !== null && (
+            <Typography variant="caption" sx={{ color: 'warning.main' }} data-testid="quest-stale-locs">
+              {staleNote}
+            </Typography>
+          )}
+          <MapZones zones={guide.mapZones} quest={quest.page} name={quest.name} onOpenMap={openMap} />
+          <NextStepCard guide={guide} steps={steps} quest={quest.page} name={quest.name} onOpenMap={openMap} onRoute={route} />
+          {/* The required items, ONE section: still needed by zone with sources, then looted. */}
+          <ItemsGuide still={guide.still} quest={quest.page} onOpenMap={openMap} onOpenLoot={onOpenLoot} held={heldByKey} />
+          {ground.rest.length > 0 && (
+            <Section title={groundSpawnsTitle(ground.rest)}>
+              <GroundSpawnList ground={ground.rest} quest={quest.page} onOpenMap={openMap} />
+            </Section>
+          )}
           <ItemsSection title="Rewards" names={(quest.rewards ?? []).map((r) => r.name)} held={heldByKey} onOpenLoot={onOpenLoot} />
           <StepsSection
             steps={steps}
             progress={progress}
             ticks={ticks}
-            onTick={pinned ? (step, on) => api.tick(quest.page, step, on) : null}
+            onTick={pinned && api.ready ? (step, on) => api.tick(quest.page, step, on) : null}
+            where={{ chips: locs.steps, quest: quest.page, onOpenMap: openMap, needs: guide.needs }}
           />
-          {npcs.length > 0 && (
+          {locs.npcs.length > 0 && (
             <Section title="NPCs involved">
-              <Typography variant="body2" color="text.secondary">
-                {npcs.join(' · ')}
-              </Typography>
+              <NpcList npcs={locs.npcs} quest={quest.page} onOpenMap={openMap} />
             </Section>
           )}
         </Stack>

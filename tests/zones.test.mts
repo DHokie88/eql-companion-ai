@@ -30,7 +30,8 @@ import {
   zoneEntryFor,
   zoneKey,
   zoneShortName,
-  zoneShortNameFromCatalog
+  zoneShortNameFromCatalog,
+  zoneSpellingsFor
 } from '../src/shared/zones'
 // Tests may cross layers; the shipped modules may not. This is the ONLY place the two folds meet.
 import { zoneKey as mobZoneKey } from '../src/renderer/src/features/mobs/mobZone'
@@ -390,4 +391,102 @@ test('no mobCatalogName can hijack another zone’s own name — the two indexes
       )
     }
   }
+})
+
+// ---- the Castle Nektropos patch (GitHub #18) ---------------------------------------------------
+
+test('Castle Nektropos, Lake Nerius and the Undercrofts resolve from the log, the catalog and the map', () => {
+  // GitHub #18 (filed on 1.26.1): "Gear tab does not support loot from the new Nek Castle or Lake
+  // zone." The table used to leave `nektropos` out ("no file in either pack"); EQL's 2026-10-22
+  // patch shipped all three zones AND their maps in the game's own `<eqRoot>\maps`.
+  //
+  // THE NAMES are the client's zone-name table verbatim (`Resources\ZoneNames.txt`: `28^Nektropos
+  // Castle`, `900^Lake Nerius`, `902^Nektropos Undercrofts`), a file that agrees with the log on the
+  // OBSERVED rows above (Nagafen's Lair, The Ruins of Old Paineel …). The owner's log has not printed them yet, so the raw forms below are the
+  // log line's shape with those names in it, instance suffixes included.
+  const cases: readonly (readonly [string, string])[] = [
+    ['Nektropos Castle', 'nektropos'],
+    ['Nektropos Castle - Group 2', 'nektropos'],
+    ['Castle Nektropos', 'nektropos'], // the game's own map label: lakenerius_1 `to_Castle_Nektropos`
+    ['Lake Nerius', 'lakenerius'],
+    ['Nektropos Undercrofts', 'nektrunder'],
+    ['Nektropos Undercrofts - Solo', 'nektrunder']
+  ]
+  for (const [raw, stem] of cases) assert.equal(zoneShortName(raw), stem, raw)
+  // The wiki spells all three exactly as the client does, so the catalog needs no rename row and
+  // its strings open the same maps (the Maps tab's cross-zone search, the mob page's map link).
+  const catalog: readonly (readonly [string, string])[] = [
+    ['Nektropos Castle', 'nektropos'],
+    ['Lake Nerius', 'lakenerius'],
+    ['Nektropos Undercrofts', 'nektrunder']
+  ]
+  for (const [name, stem] of catalog) {
+    assert.equal(zoneShortNameFromCatalog(name), stem, name)
+    assert.deepEqual(catalogZonesFor(name), [], `${name}: the fold already reaches the catalog`)
+    // The wiki files every page about these zones under {{Classic Era}}; see zones.ts section 5.
+    assert.equal(zoneEntryFor(name)?.era, 'classic', name)
+  }
+  // Neighbours by NAME, not by place: none of them may be swallowed by the new rows.
+  assert.equal(zoneShortName('Nektulos Forest'), 'nektulos')
+  assert.equal(zoneShortName('Castle Mistmoore'), 'mistmoore')
+  // A wiki cell that ran two zone links together stays dirt, exactly like the others in the TODO.
+  assert.equal(zoneShortNameFromCatalog('Toxxulia Forest Lake Nerius'), null)
+})
+
+// ---- the 2026-11-25 zone audit -----------------------------------------------------------------
+
+test('Temple of Cazic-Thule: every spelling the log, the wiki and the map use is ONE zone', () => {
+  // the log (`You have entered Temple of Cazic-Thule 4 (Refined).`, 18 times on the owner's log)
+  for (const raw of ['Temple of Cazic-Thule', 'Temple of Cazic-Thule 4 (Refined)', 'Temple of Cazic-Thule 2 (Adaptive)']) {
+    assert.equal(zoneShortName(raw), 'cazicthule', `log: ${raw}`)
+  }
+  // the item pages' drop headings and the mob catalog
+  for (const raw of ['Temple of Cazic-Thule', 'Temple of Cazic Thule', 'Cazic Thule', 'Cazic-Thule']) {
+    assert.equal(zoneShortNameFromCatalog(raw), 'cazicthule', `wiki: ${raw}`)
+  }
+  // the map stem's display name is the log's
+  assert.equal(ZONES.find((z) => z.short === 'cazicthule')?.name, 'Temple of Cazic-Thule')
+  // and the mob join reaches the catalog's spelling from the log's
+  assert.ok(catalogZonesFor('Temple of Cazic-Thule 4 (Refined)').includes('Cazic Thule'))
+})
+
+test('The Liberated Citadel of Runnyeye: the log name, the /who stem and the old names are one zone', () => {
+  // `/who` prints `ZONE: The Liberated Citadel of Runnyeye (runnyeye)` - the game naming the stem
+  assert.equal(zoneShortName('The Liberated Citadel of Runnyeye'), 'runnyeye')
+  assert.equal(zoneShortName('Clan RunnyEye'), 'runnyeye')
+  for (const raw of ['RunnyEye Citadel', 'Runnyeye', 'Clan Runnyeye']) assert.equal(zoneShortNameFromCatalog(raw), 'runnyeye', raw)
+})
+
+test('the audit wiki spellings resolve, each to the zone its evidence names', () => {
+  const cases: [string, string][] = [
+    ['Droga', 'droga'],
+    ['Highpass Keep', 'highkeep'],
+    ['Western Freeport', 'freportw'],
+    ['Splitpaw', 'paw'],
+    ['Everfrost', 'everfrost'],
+    ['Oasis', 'oasis'],
+    ['Charasis', 'charasis'],
+    ['Lavastorm', 'lavastorm'],
+    ["Kerafyrm's Lair", 'sleeper'],
+    ['Kerra Ridge', 'kerraridge'],
+    ['Warsliks Wood', 'warslikswood'],
+    ['Mistmoore', 'mistmoore'],
+    ['Northern Ro', 'nro']
+  ]
+  for (const [raw, short] of cases) assert.equal(zoneShortNameFromCatalog(raw), short, raw)
+  // wiki spellings never leak into the LOG-side index
+  assert.equal(zoneShortName('Droga'), null)
+})
+
+test('the audit ambiguous spellings stay unresolved - no guess', () => {
+  for (const raw of ['Commonlands', 'Highpass', 'Kelethin', 'Freeport', 'Kaladim', 'Felwithe', 'Qeynos', 'Neriak']) {
+    assert.equal(zoneShortNameFromCatalog(raw), null, raw)
+  }
+})
+
+test('zoneSpellingsFor answers from ANY authority spelling with the whole register', () => {
+  const fromLog = zoneSpellingsFor('Temple of Cazic-Thule 4 (Refined)')
+  assert.deepEqual(fromLog, ['Temple of Cazic-Thule', 'Cazic-Thule', 'Cazic Thule'])
+  assert.deepEqual(zoneSpellingsFor('Cazic Thule'), fromLog)
+  assert.deepEqual(zoneSpellingsFor('Nowhere Vale'), [])
 })

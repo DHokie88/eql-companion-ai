@@ -8,6 +8,7 @@ import { spellBundle, spellFields } from '../fixtures/spell-library/synthetic'
 import { buildIfStale, settle, dumpArtifacts } from './appHarness.mjs'
 import { mainWindow, makeUserData, removeUserData } from './appWindow.mjs'
 import { launchOnFixture, stageFixture } from './logFixture.mjs'
+import { chooseSpellExpansion } from './spellExpansionSteps.mjs'
 
 function rows(): string[][] {
   const records = Array.from({ length: 50 }, (_, index) => {
@@ -40,6 +41,66 @@ async function choose(page: Page, testId: string, label: string): Promise<void> 
   await page.getByTestId(testId).click(); await page.getByRole('option', { name: label, exact: true }).click()
 }
 
+/** Synthetic effects with the spell names and levels from the reported Wizard rows. */
+function wizardExpansionRows(): string[][] {
+  const spells: [number, string, number][] = [
+    [660, 'Frost Storm VII', 41],
+    [1658, 'Sunstrike VII', 60],
+    [1310, "Porlos' Fury VII", 60],
+    [1311, "Hsagra's Wrath VII", 60],
+    [2884, "Garrison's Superior Sundering VII", 60],
+    [5000, 'Test Unverified Bolt', 60]
+  ]
+  return spells.map(([id, name, level]) => {
+    const fields = spellFields(id, name)
+    fields[47] = String(level)
+    return fields
+  })
+}
+
+async function expectExpansionRows(page: Page, testId: string, expected: number[]): Promise<void> {
+  const ids = () => page.getByTestId(testId).evaluateAll((rows) => rows.map((row) => Number(row.getAttribute('data-spell-id'))).sort((a, b) => a - b))
+  assert.deepEqual(await settle(ids, (actual) => actual.join(',') === expected.join(','), { timeoutMs: 30_000 }), expected)
+}
+
+async function expansionCutoff(page: Page): Promise<void> {
+  assert.match(await page.getByTestId('spell-expansion').getByRole('combobox', { name: /Expansion/ }).innerText(), /Current.*Kunark/)
+  const max = page.getByTestId('spells-max-level')
+  await max.fill('60')
+  await max.press('Enter')
+  await expectExpansionRows(page, 'spells-record', [660, 1658])
+  await chooseSpellExpansion(page, 'classic')
+  await expectExpansionRows(page, 'spells-record', [660])
+  await chooseSpellExpansion(page, 'velious')
+  await expectExpansionRows(page, 'spells-record', [660, 1310, 1311, 1658])
+  await chooseSpellExpansion(page, 'luclin')
+  await expectExpansionRows(page, 'spells-record', [660, 1310, 1311, 1658, 2884])
+
+  await page.getByTestId('spells-tab-by-level').click()
+  const min = page.getByTestId('spells-min-level')
+  await min.fill('60')
+  await min.press('Enter')
+  await expectExpansionRows(page, 'by-level-record', [1310, 1311, 1658, 2884])
+  await chooseSpellExpansion(page, 'current')
+  await expectExpansionRows(page, 'by-level-record', [1658])
+  await page.getByTestId('spells-tab-browse').click()
+  await expectExpansionRows(page, 'spells-record', [660, 1658])
+  await chooseSpellExpansion(page, 'all')
+  await expectExpansionRows(page, 'spells-record', [660, 1310, 1311, 1658, 2884, 5000])
+  await page.getByTestId('spells-reset-filters').click()
+}
+
+async function refreshSources(page: Page, installDir: string, rows: string[][]): Promise<void> {
+  const sources = spellBundle(rows.map((row) => row.join('^')))
+  const prior = await page.evaluate(() => window.eq.spellLibrary.status())
+  for (const file of SPELL_SOURCE_FILES) writeFileSync(join(installDir, file), sources[file])
+  await page.evaluate(() => window.eq.spellLibrary.check())
+  const current = await settle(() => page.evaluate(() => window.eq.spellLibrary.status()),
+    (status) => status.phase === 'ready' && status.dataset?.contentId !== prior.dataset?.contentId, { timeoutMs: 120_000 })
+  assert.equal(current.phase, 'ready')
+  assert.notEqual(current.dataset?.contentId, prior.dataset?.contentId)
+}
+
 async function progressionColumns(page: Page): Promise<void> {
   await page.getByTestId('spells-tab-by-level').click()
   await page.getByRole('tab', { name: 'Upcoming', exact: true }).click()
@@ -68,14 +129,7 @@ async function progressionColumns(page: Page): Promise<void> {
 async function browseLevelColumn(page: Page, installDir: string): Promise<void> {
   const pal20 = spellFields(910, 'Test Shared A'); pal20[47] = '255'; pal20[37] = '5'; pal20[38] = '20'
   const pal10 = spellFields(911, 'Test Shared B'); pal10[47] = '255'; pal10[37] = '30'; pal10[38] = '10'
-  const sources = spellBundle([pal20.join('^'), pal10.join('^')])
-  const prior = await page.evaluate(() => window.eq.spellLibrary.status())
-  for (const file of SPELL_SOURCE_FILES) writeFileSync(join(installDir, file), sources[file])
-  await page.evaluate(() => window.eq.spellLibrary.check())
-  const current = await settle(() => page.evaluate(() => window.eq.spellLibrary.status()),
-    (status) => status.phase === 'ready' && status.dataset?.contentId !== prior.dataset?.contentId, { timeoutMs: 120_000 })
-  assert.equal(current.phase, 'ready')
-  assert.notEqual(current.dataset?.contentId, prior.dataset?.contentId)
+  await refreshSources(page, installDir, [pal20, pal10])
   await page.getByTestId('spells-tab-browse').click()
   await page.getByTestId('spells-classes').click(); await page.getByTestId('spells-classes-none').click()
   await page.getByTestId('spells-classes').click(); await page.getByRole('option', { name: 'PAL', exact: true }).click(); await page.keyboard.press('Escape')
@@ -101,7 +155,7 @@ async function browseLevelColumn(page: Page, installDir: string): Promise<void> 
 
 buildIfStale()
 const staged = stageFixture('e2e-combat.log'), profile = makeUserData()
-const sources = spellBundle(rows().map((r) => r.join('^')))
+const sources = spellBundle(wizardExpansionRows().map((row) => row.join('^')))
 for (const file of SPELL_SOURCE_FILES) writeFileSync(join(staged.installDir, file), sources[file])
 const launched = await launchOnFixture(staged, { userData: profile })
 const page = await mainWindow(launched.app)
@@ -112,6 +166,8 @@ try {
   if (await notice.isVisible()) await notice.click()
   await page.getByTestId('nav-spells').click()
   await page.getByTestId('spells-classes').click(); await page.getByTestId('spells-classes-all').click()
+  await expansionCutoff(page)
+  await refreshSources(page, staged.installDir, rows())
   assert.equal(await page.getByTestId('spells-level').count(), 0)
   assert.equal(await page.getByTestId('spells-level-picker').count(), 0)
   assert.equal(await page.getByTestId('spells-show-mine').count(), 0)
@@ -201,8 +257,6 @@ try {
   assert.equal(await selectedTable.getByTestId('spells-open-7').evaluate((e) => getComputedStyle(e).textAlign), 'left')
   await page.getByTestId('spells-tab-browse').click()
   await firstId(page, 7)
-  assert.equal(await page.getByTestId('spells-era-switch').count(), 0)
-  assert.equal(await page.getByTestId('spells-era-label').count(), 0)
   await page.getByTestId('spells-columns').click()
   assert.equal(await page.getByTestId('spells-column-era').count(), 0)
   await page.getByTestId('spells-column-spa').click()
@@ -216,6 +270,6 @@ try {
   assert.equal((await visibleIds(page)).at(-1), 7, 'Class/Level descending keeps the lowest class on the last page')
   await progressionColumns(page)
   await browseLevelColumn(page, staged.installDir)
-  console.log('PASS spell Browse controls: wrapped-name alignment, all data headers, global sorting/pagination, Class/Level numeric order across pages, level bounds and validation, type/category/subcategory/SPA/helpful-harmful filters, reset, selection, detail/back and Compare sorting.')
+  console.log('PASS spell Browse controls: expansion cutoffs across Browse and Progression, wrapped-name alignment, all data headers, global sorting/pagination, Class/Level numeric order across pages, level bounds and validation, type/category/subcategory/SPA/helpful-harmful filters, reset, selection, detail/back and Compare sorting.')
 } catch (error) { await dumpArtifacts(page, 'spell-browse-controls-failure'); throw error }
 finally { await launched.close(); await staged.dispose(); await removeUserData(profile) }

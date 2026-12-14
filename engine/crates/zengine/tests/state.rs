@@ -194,7 +194,7 @@ fn a_state_dir_that_does_not_exist_is_an_ordinary_attach() {
     client.send(&attach_with_state(
         1,
         &log.to_string_lossy(),
-        Some("C:/nowhere/there-is-no-such-profile"),
+        Some(&scratch.0.join("uncreated").to_string_lossy()),
     ));
     let mut id = 100;
     settle_live(&mut client, &mut id);

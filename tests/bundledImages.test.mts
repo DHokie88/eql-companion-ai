@@ -46,9 +46,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // ---- the probe ----------------------------------------------------------------------
 
 const PATHS = {
-  appPath: join('C:', 'app', 'resources', 'app.asar'),
-  resourcesPath: join('C:', 'app', 'resources'),
-  cwd: join('C:', 'checkout')
+  appPath: join(process.platform === 'win32' ? 'C:' : '/', 'app', 'resources', 'app.asar'),
+  resourcesPath: join(process.platform === 'win32' ? 'C:' : '/', 'app', 'resources'),
+  cwd: join(process.platform === 'win32' ? 'C:' : '/', 'checkout')
 }
 
 test('bundledImageRoots tries the asar, then the unpacked copy, then resources, then cwd', () => {
@@ -84,7 +84,7 @@ test('findBundledImagesDir returns null when this build ships no images', () => 
 })
 
 test("bundled lookup uses the runtime cache own names, so the two roots are one namespace", () => {
-  const dir = join('C:', 'bundle')
+  const dir = join(process.platform === 'win32' ? 'C:' : '/', 'bundle')
   assert.deepEqual(bundledCandidatePaths(dir, { kind: 'item', id: '1234' }), [
     join(dir, 'item-1234.png')
   ])

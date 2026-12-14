@@ -34,6 +34,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { CLASS_ABBRS, MAX_COMBO_SLOTS } from '../src/shared/classCombo'
 import { ITEM_UPGRADE_BASE, normalizeUpgradeState } from '../src/shared/itemUpgrade'
+import { DEFAULT_GUIDE_PREFS, EMPTY_GUIDE_OVERRIDE, sanitizeGuideOverride, sanitizeGuidePrefs } from '../src/shared/levelingGuide/form'
+import { DEFAULT_TRAVEL_OPTIONS, EMPTY_TRAVEL_ROUTE, sanitizeTravelOptions, sanitizeTravelRoute } from '../src/shared/travel/options'
+import { EMPTY_ITEM_FILTERS, sanitizeItemFilters } from '../src/shared/itemBrowse'
+import { sanitizeEpicClass } from '../src/shared/epics'
 import { ITEM_MAX_TIER } from '../src/shared/itemStats'
 import { EQUIP_SLOTS } from '../src/shared/planner/types'
 import { WEAPON_PICKS } from '../src/shared/planner/weaponType'
@@ -100,7 +104,7 @@ const BROWSE_FALLBACK: BrowseFormMemory = { socket: 'proc', slot: null, trioOnly
 
 test('the restart split is a table, and every key in it is on one of exactly two tiers', () => {
   const keys = Object.keys(AREA_FORM_TIER) as AreaFormKey[]
-  assert.equal(keys.length, 16, 'the weapon sort joins the existing fifteen stored fields')
+  assert.equal(keys.length, 23, 'Epics adds a session class selection')
   for (const key of keys) {
     const tier = tierOf(key)
     assert.ok(tier === 'restart' || tier === 'session', `${key} is on an unknown tier ${tier}`)
@@ -185,7 +189,14 @@ const READERS: Reader[] = [
   { key: 'eq.character.search', read: sanitizeSearch, fallback: '', legal: anyString },
   { key: 'eq.build.profile', read: sanitizeBuildProfile, fallback: 'tank' },
   { key: 'eq.build.manaInt', read: sanitizeManaStat, fallback: null, legal: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1000 },
-  { key: 'eq.build.manaWis', read: sanitizeManaStat, fallback: null, legal: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1000 }
+  { key: 'eq.build.manaWis', read: sanitizeManaStat, fallback: null, legal: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1000 },
+  { key: 'eq.levelguide.prefs', read: sanitizeGuidePrefs, fallback: DEFAULT_GUIDE_PREFS },
+  { key: 'eq.levelguide.override', read: sanitizeGuideOverride, fallback: EMPTY_GUIDE_OVERRIDE },
+  { key: 'eq.travel.options', read: sanitizeTravelOptions, fallback: DEFAULT_TRAVEL_OPTIONS },
+  { key: 'eq.travel.route', read: sanitizeTravelRoute, fallback: EMPTY_TRAVEL_ROUTE },
+  { key: 'eq.items.search', read: sanitizeSearch, fallback: '', legal: anyString },
+  { key: 'eq.items.filters', read: sanitizeItemFilters, fallback: EMPTY_ITEM_FILTERS },
+  { key: 'eq.epics.class', read: sanitizeEpicClass, fallback: null }
 ]
 
 test('every stored key has a reader in this file — a new key cannot be covered by being forgotten', () => {
@@ -219,6 +230,7 @@ test('…and the readers with a closed vocabulary take NO exemptions from that s
     'eq.character.search',
     'eq.gear.ownedStats',
     'eq.gear.search',
+    'eq.items.search',
     'eq.planner.open',
     'eq.planner.search',
     'eq.wishlist.search'

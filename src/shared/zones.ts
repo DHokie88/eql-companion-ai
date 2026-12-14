@@ -59,6 +59,8 @@ import type { ZoneShort } from './maps'
  * "no era claim" — either the zone postdates the three eras (Luclin's Bazaar/Nexus, PoP's
  * Knowledge/Guild Lobby) or it is EQL-new content (New Sebilis Expedition) with no historic
  * expansion to point at. An unannotated zone reads as UNKNOWN downstream, never as out-of-era.
+ * The one stated exception is the Castle Nektropos patch (section 5): EQL-new too, but the wiki
+ * files its pages under `{{Classic Era}}`, so the row says `classic` with that as its evidence.
  *
  * Consumed by `src/shared/planner/era.ts`; nothing else in the app reads it yet.
  */
@@ -80,6 +82,11 @@ export interface ZoneEntry {
    * Mob-catalog zone spellings that the `zoneKey` fold CANNOT reach from this zone's own name —
    * i.e. where the two sources use a different NAME, not a different spelling. See
    * `catalogZonesFor`. Present only where the mapping was verified against real data.
+   *
+   * SINCE THE 2026-11-25 ZONE AUDIT it is the WIKI-side register as a whole: the item pages'
+   * `dropsfrom` headings and the quest pages' zones are the same wiki spelling the mob rows use,
+   * read through the same catalog index (`zoneShortNameFromCatalog`), so their verified
+   * spellings live here too, each with its evidence beside the row.
    */
   mobCatalogNames?: string[]
   /**
@@ -139,7 +146,8 @@ export function zoneKey(zone: string | undefined | null): string {
  *
  * Section 1 is the 51 distinct zone names the live log has actually printed; every one of them
  * resolves except the EQL-new tutorial (see the TODO below). Sections 2-4 extend toward the map
- * corpus with the classic / Kunark / Velious zones an EQL log could plausibly print next.
+ * corpus with the classic / Kunark / Velious zones an EQL log could plausibly print next, and
+ * section 5 holds the zones EQ Legends itself added later, verified against the client's files.
  */
 export const ZONES: readonly ZoneEntry[] = [
   // --- 1. OBSERVED IN THE LIVE LOG (50 of the 51 canonical names resolve) ---
@@ -155,7 +163,8 @@ export const ZONES: readonly ZoneEntry[] = [
   { short: 'erudsxing', name: "Erud's Crossing", era: 'classic' },
   { short: 'erudnext', name: 'Erudin', era: 'classic' },
   { short: 'erudnint', name: 'Erudin Palace', era: 'classic' },
-  { short: 'everfrost', name: 'Everfrost Peaks', era: 'classic' },
+  // `Everfrost`: two item pages' drop headings; the stem itself, and no other zone carries the word.
+  { short: 'everfrost', name: 'Everfrost Peaks', mobCatalogNames: ['Everfrost'], era: 'classic' },
   { short: 'grobb', name: 'Grobb', era: 'classic' },
   { short: 'highpass', name: 'Highpass Hold', era: 'classic' },
   { short: 'innothule', name: 'Innothule Swamp', era: 'classic' },
@@ -228,15 +237,18 @@ export const ZONES: readonly ZoneEntry[] = [
     short: 'paw',
     name: 'The Lair of the Splitpaw',
     aliases: ['Splitpaw Lair', 'Infected Paw'],
-    mobCatalogNames: ['Splitpaw Lair', 'Infected Paw'],
+    // `Splitpaw`: three item pages' drop headings; all three mobs are catalog `Splitpaw Lair` rows.
+    mobCatalogNames: ['Splitpaw Lair', 'Infected Paw', 'Splitpaw'],
     era: 'classic'
   },
-  { short: 'lavastorm', name: 'The Lavastorm Mountains', era: 'classic' },
+  // `Lavastorm`: three item pages' drop headings — the stem's own word, no other zone carries it.
+  { short: 'lavastorm', name: 'The Lavastorm Mountains', mobCatalogNames: ['Lavastorm'], era: 'classic' },
   {
     short: 'nro',
     name: 'The Northern Desert of Ro',
     aliases: ['North Ro'],
-    mobCatalogNames: ['North Ro'],
+    // `Northern Ro`: a quest page's related zone (quests.json), the same place spelled short.
+    mobCatalogNames: ['North Ro', 'Northern Ro'],
     era: 'classic'
   },
   {
@@ -247,7 +259,8 @@ export const ZONES: readonly ZoneEntry[] = [
     mobCatalogNames: ['North Karana', 'Northern Karana', 'Northern Karana (35)'],
     era: 'classic'
   },
-  { short: 'oasis', name: 'The Oasis of Marr', era: 'classic' },
+  // `Oasis`: an item page's drop heading; the stem itself.
+  { short: 'oasis', name: 'The Oasis of Marr', mobCatalogNames: ['Oasis'], era: 'classic' },
   { short: 'oot', name: 'The Ocean of Tears', era: 'classic' },
   { short: 'fearplane', name: 'The Plane of Fear', era: 'classic' },
   { short: 'hateplane', name: 'The Plane of Hate', era: 'classic' }, // brewall only (hateplaneb is the revamp)
@@ -288,7 +301,8 @@ export const ZONES: readonly ZoneEntry[] = [
   { short: 'soltemple', name: 'The Temple of Solusek Ro', era: 'classic' },
   { short: 'tox', name: 'Toxxulia Forest', era: 'classic' }, // classic stem; `toxxulia` is the Live revamp
   { short: 'commons', name: 'West Commonlands', mobCatalogNames: ['WC'], era: 'classic' },
-  { short: 'freportw', name: 'West Freeport', mobCatalogNames: ['WFP'], era: 'classic' },
+  // `Western Freeport`: an item page's drop heading; its one mob is a catalog `West Freeport` row.
+  { short: 'freportw', name: 'West Freeport', mobCatalogNames: ['WFP', 'Western Freeport'], era: 'classic' },
 
   // --- 2. CLASSIC, not yet observed. Names from eqlwiki's table, corroborated by the catalog. ---
   // Four rows in this section carry NO era on purpose — they are not classic zones at all, they
@@ -300,16 +314,29 @@ export const ZONES: readonly ZoneEntry[] = [
   { short: 'barter', name: 'The Barter Hall' },
   { short: 'bazaar', name: 'The Bazaar' },
   { short: 'cauldron', name: "Dagnor's Cauldron", era: 'classic' },
-  { short: 'cazicthule', name: 'Cazic-Thule', era: 'classic' },
+  // The log says `You have entered Temple of Cazic-Thule.` (and `... 4 (Refined)` etc., 18 times
+  // on the owner's log), item pages say `Temple of Cazic-Thule` / `Temple of Cazic Thule`, and
+  // the mob catalog says `Cazic Thule` (29 rows) / `Cazic-Thule` (2) — which the fold cannot reach
+  // from the temple's name, so it is stated here. `Cazic-Thule` stays an alias for the old name.
+  {
+    short: 'cazicthule',
+    name: 'Temple of Cazic-Thule',
+    aliases: ['Cazic-Thule'],
+    mobCatalogNames: ['Cazic Thule'],
+    era: 'classic'
+  },
   { short: 'crushbone', name: 'Clan Crushbone', aliases: ['Crushbone'], era: 'classic' },
   { short: 'felwithea', name: 'North Felwithe', aliases: ['Northern Felwithe'], era: 'classic' },
   { short: 'felwitheb', name: 'South Felwithe', aliases: ['Southern Felwithe'], era: 'classic' },
   { short: 'gfaydark', name: 'The Greater Faydark', era: 'classic' },
   { short: 'guildlobby', name: 'The Guild Lobby' },
   { short: 'halas', name: 'Halas', era: 'classic' },
-  { short: 'highkeep', name: 'High Keep', aliases: ['HighKeep'], era: 'classic' },
+  // `Highpass Keep`: three item pages' drop headings; all three mobs are catalog `High Keep` rows.
+  // (Bare `Highpass` is NOT claimed: Highpass Hold and High Keep both answer to it.)
+  { short: 'highkeep', name: 'High Keep', aliases: ['HighKeep'], mobCatalogNames: ['Highpass Keep'], era: 'classic' },
   { short: 'kedge', name: 'Kedge Keep', era: 'classic' },
-  { short: 'kerraridge', name: 'Kerra Isle', aliases: ['Kerra Island'], era: 'classic' },
+  // `Kerra Ridge`: two item pages' drop headings — the stem's own name; both mobs are `Kerra Island`.
+  { short: 'kerraridge', name: 'Kerra Isle', aliases: ['Kerra Island'], mobCatalogNames: ['Kerra Ridge'], era: 'classic' },
   { short: 'lakerathe', name: 'Lake Rathetear', aliases: ['Lake Rathe'], era: 'classic' },
   { short: 'lfaydark', name: 'The Lesser Faydark', era: 'classic' },
   { short: 'beholder', name: 'Gorge of King Xorbb', aliases: ["Beholder's Maze"], era: 'classic' },
@@ -319,6 +346,8 @@ export const ZONES: readonly ZoneEntry[] = [
     short: 'mistmoore',
     name: 'Castle Mistmoore',
     aliases: ['Mistmoore Castle', 'The Castle of Mistmoore'],
+    // `Mistmoore`: three quest pages' related zone; no other zone carries the name.
+    mobCatalogNames: ['Mistmoore'],
     era: 'classic'
   },
   { short: 'neriakc', name: 'Neriak - Third Gate', era: 'classic' },
@@ -331,10 +360,13 @@ export const ZONES: readonly ZoneEntry[] = [
   // Catalog spells this place three ways: `RunnyEye Citadel` (36 rows) and `Runnyeye Citadel` (4)
   // both fold onto the alias; a bare `Runnyeye` (6 rows, incl. the goblin warlord line) reaches
   // neither the name nor the alias, so it is stated as knowledge rather than left to a matcher.
+  // The NAME is the log's: `You have entered The Liberated Citadel of Runnyeye.`, and the same
+  // character's `/who` row prints `ZONE: The Liberated Citadel of Runnyeye (runnyeye)` — the game
+  // naming the stem itself. `Clan RunnyEye` (the Live name) stays an alias.
   {
     short: 'runnyeye',
-    name: 'Clan RunnyEye',
-    aliases: ['Runnyeye Citadel'],
+    name: 'The Liberated Citadel of Runnyeye',
+    aliases: ['Clan RunnyEye', 'Runnyeye Citadel'],
     mobCatalogNames: ['Runnyeye'],
     era: 'classic'
   }, // brewall only
@@ -360,19 +392,36 @@ export const ZONES: readonly ZoneEntry[] = [
   // links across these rows) even though EQ Legends has not opened it: exactly why the field
   // exists.
   { short: 'burningwood', name: 'The Burning Wood', aliases: ['Burning Woods'], era: 'kunark' }, // in default set
-  { short: 'cabeast', name: 'Cabilis East', aliases: ['East Cabilis'], era: 'kunark' }, // in default set
-  { short: 'cabwest', name: 'Cabilis West', aliases: ['West Cabilis'], era: 'kunark' }, // in default set
+  // RULERS OF KUNARK (client patch 2026-12-01) UNIFIED CABILIS: ZoneNames `106^Cabilis` on the
+  // `cabeast` stem (with a new `cabeast.eqg`), and the patched maps of Field of Bone, Swamp of No
+  // Hope, Warsliks Woods and Timorous Deep all label `to_Cabilis`; the producers letter: "East and
+  // West joined as one city". So both old halves' names are aliases of the one city: a log or a
+  // wiki row saying either half means Cabilis. `82^Cabilis West` is still in ZoneNames and its old
+  // map still ships, but no patched map leads there; the `cabwest` row is gone (travel retires its
+  // lines, kunarkEdges.ts RETIRED_ZONES).
+  {
+    short: 'cabeast',
+    name: 'Cabilis',
+    aliases: ['Cabilis East', 'East Cabilis', 'Cabilis West', 'West Cabilis'],
+    era: 'kunark'
+  }, // in default set
   { short: 'chardok', name: 'Chardok', era: 'kunark' },
-  { short: 'charasis', name: 'Howling Stones', era: 'kunark' },
+  // `Charasis`: the stem's own name, on an item page's drop heading (its mob: `Howling Stones`) and a quest page.
+  { short: 'charasis', name: 'Howling Stones', mobCatalogNames: ['Charasis'], era: 'kunark' },
   { short: 'citymist', name: 'City of Mist', era: 'kunark' },
   // Catalog says `Crypt of Dalnir` (26 rows) and a bare `Dalnir` (3 rows, the Diseased Wolf line);
   // the short form reaches the zone's own name through no fold, so it is stated here.
   { short: 'dalnir', name: 'Crypt of Dalnir', mobCatalogNames: ['Dalnir'], era: 'kunark' },
   { short: 'dreadlands', name: 'The Dreadlands', era: 'kunark' }, // in default set
-  { short: 'droga', name: 'Temple of Droga', era: 'kunark' },
+  // `Droga`: four item pages' drop headings; all four mobs are catalog `Temple of Droga` rows.
+  { short: 'droga', name: 'Temple of Droga', mobCatalogNames: ['Droga'], era: 'kunark' },
   { short: 'emeraldjungle', name: 'The Emerald Jungle', era: 'kunark' }, // in default set
   { short: 'fieldofbone', name: 'The Field of Bone', era: 'kunark' }, // in default set
-  { short: 'firiona', name: 'Firiona Vie', era: 'kunark' }, // in default set
+  // RENAMED by the 2026-12-01 client patch: ZoneNames `84^Tomar's Terrorfields`, the patched Swamp
+  // of No Hope and Dreadlands maps label `to_Tomar's_Terrorfields`, and the three port spells were
+  // renamed with it. The old name stays an alias: the wiki, older logs and the Lake of Ill Omen's
+  // map still say Firiona Vie, and both log names are the one zone.
+  { short: 'firiona', name: "Tomar's Terrorfields", aliases: ['Firiona Vie'], era: 'kunark' }, // in default set
   { short: 'frontiermtns', name: 'Frontier Mountains', era: 'kunark' },
   { short: 'kaesora', name: 'Kaesora', era: 'kunark' },
   { short: 'karnor', name: "Karnor's Castle", era: 'kunark' },
@@ -391,7 +440,16 @@ export const ZONES: readonly ZoneEntry[] = [
   { short: 'timorous', name: 'Timorous Deep', era: 'kunark' }, // in default set
   { short: 'trakanon', name: "Trakanon's Teeth", era: 'kunark' },
   { short: 'veeshan', name: "Veeshan's Peak", era: 'kunark' },
-  { short: 'warslikswood', name: "Warslik's Woods", aliases: ['Warsliks Woods'], era: 'kunark' },
+  // NEW in the 2026-12-01 client patch: `109^Veksar` with the open flags every Kunark zone carries,
+  // new `veksar.s3d` and a game map whose one line is `to_The_Lake_of_Ill_Omen`. Kunark era: id 109
+  // sits in the Kunark block and its only way in is the Lake of Ill Omen.
+  { short: 'veksar', name: 'Veksar', era: 'kunark' },
+  // ALSO LISTED by that patch, `277^Chardok: The Halls of Betrayal`, but with the switched-off
+  // flags of the closed Velious zones, so travel keeps it closed (eqlEdges.ts CLOSED_HUBS). No era
+  // claim: it is not one of the April 2000 Kunark zones. The short alias is how players say it.
+  { short: 'chardokb', name: 'Chardok: The Halls of Betrayal', aliases: ['Halls of Betrayal'] },
+  // `Warsliks Wood`: four item pages' drop headings (singular); their mobs are `Warslik(')s Woods` rows.
+  { short: 'warslikswood', name: "Warslik's Woods", aliases: ['Warsliks Woods'], mobCatalogNames: ['Warsliks Wood'], era: 'kunark' },
 
   // --- 4. VELIOUS. Stems are brewall-only except where marked. ---
   // All `era: 'velious'` (December 2000; 1,679 mob-zone links). Sleeper's Tomb is the row that
@@ -410,25 +468,77 @@ export const ZONES: readonly ZoneEntry[] = [
   { short: 'necropolis', name: 'Dragon Necropolis', era: 'velious' },
   { short: 'sirens', name: "Siren's Grotto", era: 'velious' },
   { short: 'skyshrine', name: 'Skyshrine', era: 'velious' },
-  { short: 'sleeper', name: "Sleeper's Tomb", era: 'velious' },
+  // `Kerafyrm's Lair`: nine item pages' drop headings, and every one of the nine mobs is a catalog
+  // `Sleeper's Tomb` row (Kerafyrm sleeps there); also a quest page's related zone.
+  { short: 'sleeper', name: "Sleeper's Tomb", mobCatalogNames: ["Kerafyrm's Lair"], era: 'velious' },
   { short: 'templeveeshan', name: 'Temple of Veeshan', era: 'velious' },
   { short: 'thurgadina', name: 'Thurgadin', era: 'velious' }, // in default set
   { short: 'thurgadinb', name: 'Icewell Keep', era: 'velious' }, // in default set
   { short: 'velketor', name: "Velketor's Labyrinth", era: 'velious' },
   { short: 'wakening', name: 'The Wakening Land', aliases: ['Wakening Lands'], era: 'velious' },
   { short: 'westwastes', name: 'Western Wastes', era: 'velious' },
-  // EQL client zone files dated 2026-10-22. Names are the client's ZoneNames.txt.
-  { short: 'nektropos', name: 'Nektropos Castle', aliases: ['Castle Nektropos'] },
-  { short: 'lakenerius', name: 'Lake Nerius' },
-  { short: 'nektrunder', name: 'Nektropos Undercrofts' }
+
+  // --- 5. EQL-NEW: THE CASTLE NEKTROPOS PATCH (client files dated 2026-10-22). DEFAULT SET. ---
+  // Three zones EQ Legends added, verified against the INSTALL rather than the log (the owner's
+  // log has not entered them yet), 2026-11-23:
+  //   * SHORT: each stem is a zone the client ships (`nektropos.eqg/.zon`, `lakenerius.eqg/.zon`,
+  //     `nektrunder.eqg/.zon`, plus `nektropos_chr.txt` / `lakenerius_chr.txt`) AND a base-layer
+  //     map in the game's OWN `<eqRoot>\maps` (`nektropos.txt`, `lakenerius.txt`,
+  //     `nektrunder.txt`, each with a `_1` labels file), stamped with the same patch date. The
+  //     game's zone-line labels join them: `lakenerius_1` carries `to_Castle_Nektropos` and
+  //     `to_Nektulos_Forest`, `nektropos_1` carries `to_Lake_Nerius`, `nektrunder_1` carries
+  //     `to_Lake_Nerius_(click)`.
+  //   * NAME: the client's own zone-name table, `<eqRoot>\Resources\ZoneNames.txt` — `28^Nektropos
+  //     Castle`, `900^Lake Nerius`, `902^Nektropos Undercrofts`. That file agrees with the log's
+  //     `You have entered X.` spelling on every section-1 row checked, including the ones no
+  //     fold could guess (`18^The Lair of the Splitpaw`, `32^Nagafen's Lair`, `39^The Ruins of
+  //     Old Paineel`, `99^New Sebilis Expedition`). The wiki (items, mobs, quests) uses the same three
+  //     names, so the catalog folds onto `name` with no `mobCatalogNames` row.
+  //   * ALIAS `Castle Nektropos`: the game's own map label above, and NPC dialogue on the wiki's
+  //     Call for Aid quest ("the tumult within Castle Nektropos").
+  //   * ERA `classic`, UNLIKE New Sebilis Expedition, and on stated evidence rather than history:
+  //     these zones are open on the server today, and the wiki files every page about them under
+  //     its era register's `{{Classic Era}}` banner (all 72 committed items that name one of the
+  //     three, and the quest pages that start there). `era` is read downstream as "reachable under
+  //     CURRENT_ERA", and with no claim here every drop in the Zone Loot table reads `era?`
+  //     (that surface sees the zone, never the banner), and any future page here that carries no
+  //     banner of its own would be hidden by the Current era filter.
+  {
+    short: 'nektropos',
+    name: 'Nektropos Castle',
+    aliases: ['Castle Nektropos'],
+    era: 'classic'
+  },
+  { short: 'lakenerius', name: 'Lake Nerius', era: 'classic' },
+  { short: 'nektrunder', name: 'Nektropos Undercrofts', era: 'classic' }
 ]
+
+/**
+ * Map stems a patch FOLDED INTO another zone: no table row (their names are the other zone's
+ * aliases), but the old map file still ships and an old stored pick may still name them. Each says
+ * which zone it is now and what to call its leftover map. Read by the Maps tab's labels, the Travel
+ * tab's stored-pick reader and travel's retired lines (travel/kunarkEdges.ts RETIRED_ZONES, which
+ * also says how to undo the Cabilis merge).
+ */
+export const MERGED_STEMS: Readonly<Record<string, { into: ZoneShort; label: string }>> = {
+  cabwest: { into: 'cabeast', label: 'Cabilis West (old map, part of Cabilis now)' }
+}
+
+/** A Map so a stem like `constructor` can never reach an inherited property. */
+const MERGED = new Map(Object.entries(MERGED_STEMS))
+
+/** The zone a stem is now: itself, or the zone a patch merged it into. */
+export function currentStem(short: string): string {
+  return MERGED.get(short)?.into ?? short
+}
 
 // TODO(zone table) — candidates deliberately LEFT OUT because they could not be verified:
 //   - `EverQuest Legends Tutorial`: the one observed log zone with no stem. It is EQL-new content
 //     (NPCs Doug / Dougina / "a rambunctious pet"), NOT Gloomingdeep, so `tutorial` / `tutoriala` /
 //     `tutorialb` would all be a guess. Resolves to null -> the viewer's zone picker.
-//   - `aviak` (Aviak Village), `erudsxing2` (Marauder's Mire), `cshome` (Sunset Home):
-//     on eqlwiki's table but with NO file in either pack, so nothing to point at.
+//   - `aviak` (Aviak Village), `erudsxing2` (Marauder's Mire), `cshome` (Sunset Home): on
+//     eqlwiki's table but with NO file in either pack, so nothing to point at. (`nektropos` sat
+//     here until EQL shipped the zone and its map in the 2026-10-22 patch; it is in section 5.)
 //   - `oldkaesoraa`: in the default set, no long name in any source. EQL-new or a variant of Kaesora.
 //   - The Live-EQ revamp stems the classic rows deliberately shadow — `northro`/`southro`,
 //     `commonlands`, `freeporteast`/`freeportwest`/`freeport*`, `kithforest`, `befallenb`,
@@ -562,7 +672,34 @@ function catalogIndex(): Map<string, ZoneEntry> {
 }
 
 export function zoneShortNameFromCatalog(name: string | undefined | null): ZoneShort | null {
+  return zoneEntryFromAnySpelling(name)?.short ?? null
+}
+
+/** The table row for ANY spelling — the log's, an alias, or a verified wiki spelling. */
+export function zoneEntryFromAnySpelling(name: string | undefined | null): ZoneEntry | null {
   const key = zoneKey(name)
   if (key === '') return null
-  return catalogIndex().get(key)?.short ?? null
+  return catalogIndex().get(key) ?? null
+}
+
+/**
+ * Every spelling the table knows for the zone a name resolves to: the name, its aliases and its
+ * wiki spellings. `[]` for a name the table does not carry. This is what makes a join ONE zone
+ * whichever authority spelled the input (the Zone Loot picker passes a catalog spelling, the log
+ * passes its own), where `catalogZonesFor` answers only from a log-side name.
+ */
+export function zoneSpellingsFor(name: string | undefined | null): string[] {
+  const e = zoneEntryFromAnySpelling(name)
+  return e ? [e.name, ...(e.aliases ?? []), ...(e.mobCatalogNames ?? [])] : []
+}
+
+/**
+ * The place-fold keys of every spelling of the zone `name` resolves to, plus `name`'s own key —
+ * the `zoneSameKeys` a slice hands `zoneScope.zoneAdmits` so ANY spelling the table knows for one
+ * zone is that zone. A name the table does not carry is just its own key.
+ */
+export function zoneSameKeys(name: string | undefined | null): Set<string> {
+  const out = new Set<string>([name, ...zoneSpellingsFor(name)].map(zoneKey))
+  out.delete('')
+  return out
 }

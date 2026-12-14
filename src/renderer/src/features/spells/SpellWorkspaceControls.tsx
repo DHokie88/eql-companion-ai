@@ -4,6 +4,7 @@ import { FormControl, FormControlLabel, Switch, InputLabel, MenuItem, Select, St
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import { SPELL_CLASSES, type SpellClass } from '@shared/spellLibrary'
 import { CLASS_ABBRS } from '@shared/classCombo'
+import { SPELL_EXPANSION_LABELS, SPELL_EXPANSION_OPTIONS, type SpellExpansionFilter } from '@shared/spellExpansion'
 import type { SpellTargetCount } from '@shared/spellAnalysis'
 import { SpellModifierControls } from './SpellModifierControls'
 import { SpellTargetControls } from './SpellTargetControls'
@@ -17,6 +18,7 @@ export function SpellWorkspaceControls({ state, classes, combo, modifiers, targe
   return <Stack spacing={1} data-testid="spells-workspace-controls">
     <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap">
       <ClassesPicker mode={state.mode} classes={classes} combo={combo} onChange={(mode, selected) => { state.setMode(mode); state.setClasses(selected) }} />
+      {(state.tab === 'browse' || state.tab === 'by-level') && <ExpansionPicker value={state.expansion} onChange={state.setExpansion} />}
       <SpellModifierControls state={modifiers}>
         <SpellTargetControls targets={targets} disabled={!modifiers.context || modifiers.saving || modifiers.loading} onChange={(value) => {
           state.setBrowseTargets(null)
@@ -27,6 +29,21 @@ export function SpellWorkspaceControls({ state, classes, combo, modifiers, targe
       <Tooltip disableInteractive title="Class/Level shows eligibility in the spell files. It does not confirm ownership, scroll availability, or acquisition. Yours badges show observed upgrades."><InfoOutlinedIcon sx={{ color: 'text.secondary', fontSize: 18 }} /></Tooltip>
     </Stack>
   </Stack>
+}
+
+function ExpansionPicker({ value, onChange }: { value: SpellExpansionFilter; onChange: (choice: SpellExpansionFilter) => void }): JSX.Element {
+  return <FormControl size="small" sx={{ minWidth: 208 }}>
+    <InputLabel id="spell-expansion-label">Expansion</InputLabel>
+    <Select<SpellExpansionFilter> labelId="spell-expansion-label" label="Expansion" value={value} data-testid="spell-expansion"
+      onChange={(event) => {
+        const choice = event.target.value as SpellExpansionFilter
+        if (SPELL_EXPANSION_OPTIONS.includes(choice)) onChange(choice)
+      }}>
+      {SPELL_EXPANSION_OPTIONS.map((choice) => <MenuItem key={choice} value={choice} data-testid={`spell-expansion-${choice}`}>
+        {SPELL_EXPANSION_LABELS[choice]}
+      </MenuItem>)}
+    </Select>
+  </FormControl>
 }
 
 function ClassesPicker({ mode, classes, combo, onChange }: {

@@ -19,10 +19,12 @@ import type { ComboProgress } from './classCombo'
 import type { ItemCountOverride } from './itemOverrides'
 import type { AchievementsSource, ClassUnlockClaim } from './outputs/achievements'
 import type { InventorySource } from './outputs/baseline'
+import type { RaceUnlockState } from './outputs/raceUnlocks'
 import type { ExaltPlan } from './planner/types'
 import type { GearSet } from './planner/gearSet'
 import type { WishList } from './planner/wishlist'
 import type { QuestPin } from './questPins'
+import type { ReincarnationRecord } from './reincarnation'
 
 /** Held-item counts keyed by lowercased item name. */
 export type HeldCounts = Record<string, number>
@@ -120,6 +122,17 @@ export interface ProgressState {
   /** metadata about the last achievements load — the file's mtime and when we read it (JOS-429). */
   achievementsSource?: AchievementsSource
   /**
+   * EVERY RACE UNLOCK the last achievements dump carried, objectives and their status included:
+   * the `Untapped Potential: Races` projection (`raceUnlockStates`). Unlike `achievementUnlocks`
+   * the `I` rows are kept, because an objective's status IS the progress the Races tab draws.
+   * Replaced whole on every read of the dump, so a corrected file corrects it.
+   *
+   * ADDITIVE and OPTIONAL - no schema bump and no migration, the `exaltPlans` precedent: every
+   * reader defaults on a missing key, and electron-store rewrites the whole parsed object so the
+   * key survives a round trip through an older build.
+   */
+  raceUnlocks?: RaceUnlockState[]
+  /**
    * HAND-STATED HELD COUNTS (JOS-186) — the escape hatch for an item the witnesses cannot see the
    * truth about: one destroyed, given away, or otherwise gone in a way no log line and no dump
    * records. One statement per counting key, each carrying the instant it was made, because loot
@@ -211,6 +224,12 @@ export interface ProgressState {
    */
   wishlist?: WishList
   /**
+   * REINCARNATIONS (shared/reincarnation.ts): every confirmed life the log showed, merged by
+   * instant so a re-fold or a rotated log never lowers a count, plus the player's hand-stated
+   * counts, which win. ADDITIVE and OPTIONAL, the `exaltPlans` precedent: no schema bump.
+   */
+  reincarnation?: ReincarnationRecord
+  /**
    * THE QUEST TRACKER (EQ Zera) — the catalog quests this character is following, each with the
    * checklist steps the player ticked BY HAND and the instant a completion was recorded
    * (`shared/questPins.ts`). Character-scoped for the reason every key here is: a quest is run by
@@ -228,6 +247,8 @@ export interface ProgressState {
    * that predates the tracker (`tests/questPins.test.mts` pins the sanitizer both ways).
    */
   questPins?: QuestPin[]
+  /** Original hand ticks retained by build when quest-step reconciliation removes any. */
+  questPinsReconcileBackups?: Record<string, QuestPin[]>
   /**
    * GROUP-ROSTER user edits (docs/plans/group-model.md §3). Character-scoped, like everything
    * else here. The roster itself is re-derived from the log on every replay; an edit is the one

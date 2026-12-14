@@ -10,15 +10,13 @@
 // keyed by item name; this one answers "what IS this quest" and is keyed by page. Same JSON, two
 // directions, and folding them into one map would mean every caller of either paid for both.
 //
-// Imported, not read from disk, exactly like posky/quests/spells in itemLookup.ts: electron-vite
-// INLINES an ES-imported JSON into the main bundle, while a path-relative readFile would miss in
-// `out/main/` in production. No `electron` import lives here on purpose — that is what lets a
+// The catalog is read from its file on first use (data/bundledJson.ts, perf plan M2),
+// the same parsed copy itemLookup.ts and mobLookupLocal.ts use. No `electron` import lives here on purpose — that is what lets a
 // unit test exercise the SHIPPED index rather than a mirror of it.
 
-import questsJson from '../renderer/src/data/eqlegends/quests.json'
+import { bundledJson } from './data/bundledJson'
 import type { QuestData, QuestEntry } from '../shared/types'
 
-const questData = questsJson as unknown as QuestData
 
 /**
  * The exact-title map and its case-insensitive fallback, built together in ONE pass the first
@@ -36,6 +34,7 @@ function pageIndex(): PageIndex {
   if (index) return index
   const exact = new Map<string, QuestEntry>()
   const lower = new Map<string, QuestEntry>()
+  const questData = bundledJson('quests') as QuestData
   for (const q of questData.quests) {
     // First entry wins on a duplicate title, so the answer does not depend on scrape order.
     if (!exact.has(q.page)) exact.set(q.page, q)
@@ -59,4 +58,14 @@ export function questByPage(page: string): QuestEntry | undefined {
   if (title === '') return undefined
   const idx = pageIndex()
   return idx.exact.get(title) ?? idx.lower.get(title.toLowerCase())
+}
+
+/**
+ * The step list the tracker's hand ticks are judged against (shared/questStepsSig.ts): the EXACT
+ * page only, because a pin is stored under the catalog's own title. Undefined for a page the catalog
+ * does not have, which the reconcile leaves as stored.
+ */
+export function questStepsOf(page: string): readonly string[] | undefined {
+  const q = pageIndex().exact.get(page)
+  return q === undefined ? undefined : (q.steps ?? [])
 }

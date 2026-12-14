@@ -1,3 +1,4 @@
+import { setEffectScore } from '../../../../shared/build/effectScore'
 import { useBuildLoadout, type PlannedGear } from './useBuildLoadout'
 import { strategyAllows, strategyScorer, strategyWeights, type BuildStrategy } from '@shared/build/strategies'
 // THE BUILD TAB'S STATE (EQ Zera, 2026-09-06): the worn set read off the inventory dump, the
@@ -30,7 +31,7 @@ import {
   type SoloKit,
   type SoloReading
 } from '../../../../shared/build/profiles'
-import { bestBuild, buildScore, groupUpgrades, rankUpgrades, upgradesFor, type BuildSet, type CellUpgrade } from '../../../../shared/build/optimizer'
+import { previewSet, bestBuild, buildScore, groupUpgrades, rankUpgrades, upgradesFor, type BuildSet, type CellUpgrade } from '../../../../shared/build/optimizer'
 import { slotLeaders, type SlotLeaders } from './slotPicks'
 // THE WORN READ IS SHARED NOW (shared/build/wornSet.ts). `useUpgradeFinder` asks the same question
 // from the Zone Loot rows and the item page, and two spellings of "what am I wearing" would be two
@@ -106,8 +107,11 @@ export interface BuildState {
   canLoadOwned: boolean
   weights: BuildWeights
   meters: Meters
-  /** the selected profile's score, and the best it could reach */
-  score: { current: number; best: number }
+  /**
+   * The selected profile's ITEM weight and the best it could reach (what ranks), and what the set's
+   * effects add on top (effectScore.ts: effects can usually be moved to other gear, so they are apart).
+   */
+  score: { current: number; best: number; effects: number }
   kit: SoloKit
   solo: SoloReading
   upgrades: CellUpgrade[]
@@ -133,11 +137,7 @@ export function useBuild(): BuildState {
   const [manaWis, setManaWis] = useRemembered('eq.build.manaWis', sanitizeManaStat)
   const byKey = useMemo(() => new Map(index.rows.map((r) => [r.key, r])), [index.rows])
   const { worn, unknown } = useMemo(() => wornSet(inventory?.hosts ?? [], byKey), [inventory, byKey])
-  const set = useMemo(() => {
-    const out = new Map(worn)
-    for (const [cell, row] of swaps) out.set(cell, row)
-    return out
-  }, [worn, swaps])
+  const set = useMemo(() => previewSet(worn, swaps), [worn, swaps])
 
   const excluded = useCallback(
     (row: GearRow) => (eraOnly && eraHidden(row)) || (ownedOnly && !ownedOrLooted(row)) || !strategyAllows(row, strategy),
@@ -184,13 +184,13 @@ export function useBuild(): BuildState {
   const leaders = useMemo(() => {
     const worn: GearRow[] = []
     for (const row of set.values()) if (row) worn.push(row)
-    return slotLeaders({ rows: candidates, scoreOf: rowScore, owned: ownedOrLooted, classes, worn })
-  }, [candidates, rowScore, ownedOrLooted, classes, set])
+    return slotLeaders({ rows: candidates, scoreOf: rowScore, owned, excluded, classes, worn })
+  }, [candidates, rowScore, owned, excluded, classes, set])
   const score = useMemo(() => {
     const current = buildScore(set, weights, rowScore, hasteScore) + gearManaScore(manaBaseline, worn.values(), set.values())
     const bestSet = bestBuild(candidates, BUILD_CELLS, { classes, weights, excluded, score: rowScore, hasteScore, mana })
     const estimate = buildScore(bestSet, weights, rowScore, hasteScore) + gearManaScore(manaBaseline, worn.values(), bestSet.values())
-    return { current, best: Math.max(current, estimate) }
+    return { current, best: Math.max(current, estimate), effects: setEffectScore(set.values(), weights) }
   }, [set, weights, rowScore, hasteScore, manaBaseline, worn, candidates, classes, excluded, mana])
 
 

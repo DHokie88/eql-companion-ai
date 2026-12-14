@@ -15,7 +15,7 @@ let initializing: Promise<SpellModifierCoordinator> | null = null
 let generation = 0
 
 async function readInputs(who: ModifierSelection): Promise<ModifierFacts> {
-  const [{ engineRequest, engineServeReadiness }, outputs, { COMMITTED_ITEMS }] = await Promise.all([
+  const [{ engineRequest, engineServeReadiness }, outputs, { committedItems }] = await Promise.all([
     import('../dataServer/engineClientHost'), import('../outputs'), import('../planner/wornFocusIndex')
   ])
   let ranks: SpellModifierContext['ranks'] = null
@@ -32,7 +32,7 @@ async function readInputs(who: ModifierSelection): Promise<ModifierFacts> {
   try {
     inventory = readModifierInventory(who.character, {
       status: (character) => outputs.outputStatus('inventory', character),
-      load: (character) => outputs.loadInventoryDump(character.name, character.server), items: COMMITTED_ITEMS
+      load: (character) => outputs.loadInventoryDump(character.name, character.server), items: committedItems()
     })
   } catch (error) {
     logError('main:spellModifiers:inventory', error)

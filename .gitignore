@@ -111,3 +111,6 @@ crash.*.log
 scripts/sources/cache/sodeq-items.txt.gz
 src/main/data/discord.previous-*/
 src/main/data/discord.stage-*/
+
+# TypeScript incremental output varies by platform and checkout.
+*.tsbuildinfo

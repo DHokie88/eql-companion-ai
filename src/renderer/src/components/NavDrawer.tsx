@@ -9,6 +9,8 @@ import {
   ListItemIcon,
   ListItemText,
 } from '@mui/material'
+import { RacesMark } from './railIcons'
+import TokenIcon from '@mui/icons-material/Token'
 import SettingsIcon from '@mui/icons-material/Settings'
 import NewspaperIcon from '@mui/icons-material/Newspaper'
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
@@ -105,6 +107,8 @@ const ROWS: NavRow[] = [
   { view: 'mobs', icon: <PetsIcon /> },
   { view: 'loot', icon: <ReceiptLongIcon /> },
   { view: 'bazaar', icon: <TrendingUpIcon /> },
+  { view: 'items', icon: <ReceiptLongIcon /> },
+  { view: 'epics', icon: <EmojiEventsIcon /> },
   { view: 'quests', icon: <AssignmentIcon /> },
   { view: 'zoneloot', icon: <TravelExploreIcon /> },
   // THE GEAR AREA follows Loot for the same reason Loot follows Mobs: it is the far side of one
@@ -120,10 +124,15 @@ const ROWS: NavRow[] = [
     opens: loadGearTab,
   },
   { view: 'maps', icon: <MapIcon /> },
+  { view: 'travel', icon: <TravelExploreIcon /> },
   { view: 'bosses', icon: <EmojiEventsIcon /> },
   { view: 'posky', icon: <ShieldMoonIcon /> },
+  { view: 'races', icon: <RacesMark /> },
+  { view: 'motes', icon: <TokenIcon /> },
+  { view: 'aa', icon: <AutoAwesomeIcon /> },
   { view: 'alerts', icon: <NotificationsActiveIcon /> },
   { view: 'leveling', icon: <TrendingUpIcon /> },
+  { view: 'levelguide', icon: <TravelExploreIcon /> },
   { view: 'spells', icon: <MenuBookIcon /> },
   { view: 'buffs', icon: <AutoFixHighIcon /> },
   // Respawn clocks (JOS-194) sit beside Buffs because both tabs are the same shape of answer —

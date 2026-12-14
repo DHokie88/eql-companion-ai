@@ -16,11 +16,24 @@ export type { ReleaseEntry, ReleaseEntryKind, ReleaseNote, WhatsNewState, WhatsN
 
 export const UPSTREAM_BASE = {
   project: 'EQ-Zera',
-  version: '1.28.0',
-  commit: '61029a77297584e2bbb6f18ab0b5096eefb03094'
+  version: '1.31.17',
+  commit: '3b4508ef52e5cb257b253ca010bce345ed76ac48'
 } as const
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
+  {
+    version: '0.34.0', date: '2026-12-14',
+    entries: [
+      { kind: 'new', text: 'Browse spells through Classic and Kunark, preview later expansions, or search the full client catalog.' },
+      { kind: 'new', text: 'Plan AA purchases and check reincarnation history and leveling estimates for your three classes.' },
+      { kind: 'new', text: 'Follow Kunark routes, open quest objectives on the map and track epic quest steps.' },
+      { kind: 'new', text: 'Plan spell and gear upgrades through +10 with your mote, fragment and spare item counts. Counts last for this session.' },
+      { kind: 'new', text: 'Look up items, star recipes for each character and reverse grouped loot order from the column headings.' },
+      { kind: 'new', text: 'Use Compare slots in Build to see the top item for each slot beside the best one in your inventory export.' },
+      { kind: 'fixed', text: 'Gear previews now account for displaced off-hand stats and avoid counting haste twice.' },
+      { kind: 'fixed', text: 'Dungeon crawl estimates can use measured goals for a specific difficulty, including Plane of Hate tier 4.' }
+    ]
+  },
   { version: '0.33.1', date: '2026-12-14', entries: [{ kind: 'fixed', text: 'The retired Discord refresh status uses its new EQ Oracle folder.' }] },
   { version: '0.33.0', date: '2026-12-08', entries: [{ kind: 'new', text: 'Choose a Level column in Spells to see and sort by the level for your selected classes.' }] },
   { version: '0.32.4', date: '2026-12-08', entries: [{ kind: 'fixed', text: 'Spell details stay in place while you scroll, including during routine catalog checks.', fromReport: true }] },
@@ -191,6 +204,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     version: '0.20.1',
     date: '2026-11-17',
     entries: [
+      { kind: 'new', text: 'Use Compare slots in Build to see the top item for each slot beside the best one in your inventory export.' },
       { kind: 'fixed', text: 'Gear previews and rankings use corrected upgrade math for attributes, resists, weight, Backstab and single-value Range. Elemental and bane damage stay separate from base weapon damage.' },
       { kind: 'changed', text: 'Gear shows the date of the active wiki update. Refresh the item catalog in Preferences → Wiki data, then restart to use the download.' }
     ]
@@ -337,48 +351,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     entries: [
       { kind: 'fixed', text: 'Gear gives item names more room and keeps stat columns compact.', fromReport: true },
       { kind: 'new', text: 'Drag Gear column dividers to resize them. Widths are remembered across tab changes and app restarts.', fromReport: true }
-    ]
-  },
-  {
-    version: '0.7.1',
-    date: '2026-10-20',
-    entries: [
-      { kind: 'fixed', text: 'Sky inventory refresh now confirms what loaded and reports failures instead of silently doing nothing.', fromReport: true },
-      { kind: 'changed', text: 'Click counts set by hand in Plane of Sky to compare each correction with your export and restore automatic counting for individual items. Manual corrections continue to take priority until you release them.', fromReport: true }
-    ]
-  },
-  {
-    version: '0.7.0',
-    date: '2026-10-20',
-    entries: [
-      { kind: 'new', text: 'Compare has a remove button beside each spell name and a Clear all button above the list.', fromReport: true },
-      { kind: 'changed', text: 'Bard and other slow spells show attack and movement slow percentages in their descriptions and comparison rows at the selected level.', fromReport: true }
-    ]
-  },
-  {
-    version: '0.6.0',
-    date: '2026-10-19',
-    entries: [
-      { kind: 'new', text: 'Copy fight log copies the rows shown in the Combat log, including timestamps and categories. It follows the show unparsed toggle.', fromReport: true }
-    ]
-  },
-  {
-    version: '0.5.0',
-    date: '2026-10-19',
-    entries: [
-      { kind: 'fixed', text: 'Damage/mana now displays exactly two decimal places across Browse, comparison, rankings and Leveling.', fromReport: true },
-      { kind: 'fixed', text: 'Ordinary DoT totals include the application pulse observed in combat logs, separately from duration. Modeled mana and casting cycles now apply rank reductions consistently.' },
-      { kind: 'new', text: 'Spell details show a rank 0-X breakdown of initial hits, periodic pulses, duration, mana and cast time. Unverified hybrid initial damage is identified explicitly.' }
-    ]
-  },
-  {
-    version: '0.4.0',
-    date: '2026-10-19',
-    entries: [
-      { kind: 'fixed', text: 'Browse uses compact column widths, hides repeated Direct Damage and Damage Over Time categories when their type is selected, and rounds damage and modeled DPS to whole points.', fromReport: true },
-      { kind: 'changed', text: 'Browse damage uses the client base and selected or observed mote rank without equipment focus. Spell details retain equipment estimates. Rank rules are identified as a community model, with separate direct-hit, DoT-tick and DoT-duration scaling.' },
-      { kind: 'new', text: 'Best in line now supports captured poison and other compatible DoT lines, including separate initial-hit and periodic effects. Area DoTs show their captured target cap, such as AoE4 DoT.' },
-      { kind: 'changed', text: 'Removed the separate AOE cap filter. Targets selects a scenario from one to eight enemies and respects each spell\'s own cap. Older oversized or maximum previews open at eight.' }
     ]
   },
   ...ORACLE_RELEASE_ARCHIVE

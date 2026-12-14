@@ -35,6 +35,9 @@ import type { CombatFocus } from './features/combat/combatFocus'
 // The mouse's Back button (JOS-201): the app-level answer, behind whatever drill is on screen.
 import { useBackFallback } from './appBack'
 import PoskyView from './features/posky/PoskyView'
+import MotesView from './features/motes/MotesView'
+import RacesView from './features/races/RacesView'
+import { KEY_ONLY_VIEWS } from './keyOnlyViews'
 import LootView from './features/loot/LootView'
 import BazaarView from './features/bazaar/BazaarView'
 import LevelingView from './features/leveling/LevelingView'
@@ -46,12 +49,10 @@ import GearView from './features/gear/GearView'
 import WishlistView from './features/wishlist/WishlistView'
 import BossView from './features/bosses/BossView'
 import MobsView from './features/mobs/MobsView'
-import MapsView from './features/maps/MapsView'
+import { MapsBranch } from './features/maps/MapsView'
 import CombatView from './features/combat/CombatView'
 import OverviewView from './features/overview/OverviewView'
 import AlertsView from './features/alerts/AlertsView'
-import BuffsView from './features/buffs/BuffsView'
-import TimersView from './features/timers/TimersView'
 import PreferencesView from './features/preferences/PreferencesView'
 // TWO FACTS THE PREFERENCES SNAPSHOT CANNOT LEARN FROM A CARD: what the X does (JOS-139 — the tray
 // menu carries the same checkbox) and WHICH OVERLAYS ARE OPEN (JOS-408 — the title bar's Overlay
@@ -68,8 +69,13 @@ import { SpellRoutes } from './features/spells/SpellRoutes'
 import { QuestsBranch } from './features/quests/QuestsView'
 import { ZoneLootBranch } from './features/zoneloot/ZoneLootView'
 import { CraftingBranch } from './features/crafting/CraftingView'
+// TRAVEL (EQ Zera) mounts in the sibling-branch idiom below the Crafting branch; every step opens its
+// zone in Maps through the router. The Races arm went to one line to keep this file at the ceiling.
+import { TravelBranch } from './features/travel/TravelView'
+// EPICS (EQ Zera, Rulers of Kunark) mounts beside Quests in the same idiom.
+import { EpicsBranch } from './features/epics/EpicsView'
 import { BuildBranch } from './features/build/BuildView'
-import { SpellLinkProvider } from './lib/spellLink'
+import { AppLinkProvider } from './lib/questLink'
 import { useFeedbackDialog, type FeedbackPrefill } from './features/feedback/useFeedback'
 // Usage analytics (docs/plans/usage-analytics.md). The notice is mounted unconditionally and
 // renders nothing once it has been answered; `useViewDwell` reports how long each tab was on
@@ -114,6 +120,7 @@ function PlainView({
    *  there when no Discord channel webhook has been set up yet. */
   onOpenSharingPrefs: () => void
 }): JSX.Element {
+  const KeyOnly = KEY_ONLY_VIEWS[view]
   return (
     <>
       {/* The Loot tab stays MOUNTED across a deep link (no `key` churn on item change) —
@@ -129,9 +136,14 @@ function PlainView({
         />
       )}
       {/* Maps remounts per character rebuild like the rest: the zone it auto-opens comes from
-          the character module, which re-hydrates under the new character anyway. */}
-      {view === 'maps' && <MapsView key={viewKey} />}
+          the character module, which re-hydrates under the new character anyway. It is mounted
+          below as a sibling (MapsBranch), since it takes a quest location chip's anchor. */}
+      {/* RACES: race-unlock progress off the achievements dump. Keyed like the rest, since the
+          dump and the faction fold are both one character's; its ways to raise a faction link out
+          to the Mobs and Quests tabs. */}
       {view === 'bazaar' && <BazaarView key={viewKey} onOpenLoot={routing.openLoot} />}
+      {view === 'motes' && <MotesView key={viewKey} scope={viewKey} />}
+      {view === 'races' && <RacesView key={viewKey} onOpenMob={routing.openMob} onOpenQuestPage={routing.openQuestPage} />}
       {/* Leveling stays MOUNTED across a deep link like Loot and Mobs: the level a toast asked
           for arrives through the nonce, not through a remount. */}
       {view === 'leveling' && (
@@ -161,11 +173,8 @@ function PlainView({
           every wish name links OUT to that item's Loot drill-down, the same contract the
           Exaltations tab's donor names use, so the drill's Back arrow comes home here. */}
       {view === 'wishlist' && <WishlistView key={viewKey} onOpenLoot={routing.openLoot} />}
-      {view === 'buffs' && <BuffsView key={viewKey} />}
-      {/* Respawn clocks (JOS-194). Character-scoped like the rest: the remount `key` is the
-          whole contract, since the watch list lives in the store and the clocks are re-derived
-          by the fold the character switch kicks off. */}
-      {view === 'timers' && <TimersView key={viewKey} />}
+      {/* Buffs, Timers and AAs take nothing but the `key` - keyOnlyViews.ts says why. */}
+      {KeyOnly && <KeyOnly key={viewKey} />}
       {view === 'alerts' && <AlertsView key={viewKey} {...{ onOpenVoicePrefs, onOpenOverlayPrefs }} />}
       {/* CHARACTER (JOS-45, released JOS-327). It sits HERE, below the no-characters gate, and not
           beside the triage branch: unlike triage this tab reads the game log (name, level, loadout)
@@ -184,21 +193,18 @@ function PlainView({
           onOpenSharingPrefs={onOpenSharingPrefs}
         />
       )}
-      {/* QUESTS (EQ Zera): mounted as a sibling, for the same reason SpellDrill is. */}
-      <QuestsBranch
-        view={view}
-        viewKey={viewKey}
-        onOpenLoot={routing.openLoot}
-        anchor={routing.questPage}
-        anchorNonce={routing.questPageNonce}
-        onAnchorApplied={routing.clearQuestPageFocus}
-      />
+      <MapsBranch view={view} viewKey={viewKey} routing={routing} />
+      {/* QUESTS (EQ Zera): mounted as a sibling, for the same reason SpellDrill is. It takes the
+          router whole (MapsBranch's shape) since its epic rows also open the Epics tab beside it. */}
+      <QuestsBranch view={view} viewKey={viewKey} routing={routing} />
+      <EpicsBranch view={view} viewKey={viewKey} routing={routing} />
       {/* ZONE LOOT (EQ Zera, ROADMAP §2): the same sibling idiom. Mob names drill into the Mobs
           tab, item names into the Loot drill-down, both through the router. */}
       <ZoneLootBranch view={view} viewKey={viewKey} onOpenLoot={routing.openLoot} onOpenMob={routing.openMob} />
       <BuildBranch view={view} viewKey={viewKey} onOpenLoot={routing.openLoot} onOpenMob={routing.openMob} />
       {/* CRAFTING (EQ Zera, roadmap 2 item 5): the gear area's sixth tab, the same sibling idiom. */}
       <CraftingBranch view={view} viewKey={viewKey} onOpenLoot={routing.openLoot} />
+      <TravelBranch view={view} viewKey={viewKey} onOpenMap={routing.openMap} />
     </>
   )
 }
@@ -252,7 +258,7 @@ function ViewContent({
   // The developers' patch notes read nothing from the game log, so a fresh machine sees them too.
   if (view === 'patchnotes') return <PatchNotesView />
   if (!hasCharacters) return <NoLogsEmptyState onOpenPreferences={onOpenPreferences} />
-  // EVERY SPELL NAME BELOW THIS LINE IS A LINK (JOS-508) — one provider rather than a prop threaded
+  // EVERY SPELL AND QUEST NAME BELOW THIS LINE IS A LINK (JOS-508) — one provider rather than a prop threaded
   // through AlertsView, BuffsView and LevelingView to the five places a name is drawn.
   // `lib/spellLink.tsx`'s header carries the argument; the short form is that whether a spell name
   // links is a property of the APP, not a per-caller decision. It sits HERE rather than at App's
@@ -260,7 +266,7 @@ function ViewContent({
   // triage tab return above it and draw none, and the overlay bundle — a different window, mounting
   // no provider at all — keeps the plain text it has always had.
   return (
-    <SpellLinkProvider open={routing.openSpell}>
+    <AppLinkProvider routing={routing}>
       <PlainView
         view={view}
         viewKey={viewKey}
@@ -319,7 +325,7 @@ function ViewContent({
           onOpenSharingPrefs={onOpenSharingPrefs}
         />
       )}
-    </SpellLinkProvider>
+    </AppLinkProvider>
   )
 }
 

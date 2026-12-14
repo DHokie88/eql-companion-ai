@@ -11,14 +11,27 @@ export type View =
   | 'combat'
   | 'mobs'
   | 'maps'
+  // THE TRAVEL TAB (EQ Zera): directions from one zone to another, fastest first, by zone line,
+  // boat and NPC translocator - never by another player's port. Beside Maps because every step
+  // opens there.
+  | 'travel'
   | 'bosses'
   | 'posky'
+  | 'races'
+  | 'aa'
+  | 'motes'
   | 'alerts'
   | 'leveling'
+  | 'levelguide'
   | 'spells'
   | 'loot'
   | 'bazaar'
+  | 'items'
   | 'quests'
+  // THE EPICS TAB (EQ Zera, Rulers of Kunark): one class's epic 1.0 at a time - the weapon, where it
+  // starts, the walkthrough as a checklist sharing the Quests tab's tracker, and links to the guides.
+  // Beside Quests because it is a focused face of the same catalog and the same progress store.
+  | 'epics'
   // ZONE LOOT (EQ Zera, ROADMAP §2): pick a zone, see every mob in it and what each drops, with
   // your own observed counts and per-hour beside the wiki's list. It sits next to Quests because
   // both are reads of the same committed corpus, and it links into Loot and Mobs.
@@ -95,14 +108,21 @@ export const VIEW_LABELS: Record<View, string> = {
   combat: 'Combat',
   mobs: 'Mobs',
   maps: 'Maps',
+  travel: 'Travel',
   bosses: 'Raid Targets',
   posky: 'Plane of Sky',
+  races: 'Races',
+  aa: 'AAs',
+  motes: 'Motes',
   alerts: 'Alerts',
   leveling: 'Leveling',
+  levelguide: 'Level Guide',
   spells: 'Spells',
   loot: 'Loot',
   bazaar: 'Bazaar',
+  items: 'Items',
   quests: 'Quests',
+  epics: 'Epics',
   // Two words, as a player says it. The nav rail sets it uppercase itself.
   zoneloot: 'Zone Loot',
   // THE BUILD TAB (EQ Zera, 2026-09-06): the character builder in the gear area — what you wear,
@@ -123,7 +143,7 @@ export const VIEW_LABELS: Record<View, string> = {
   crafting: 'Crafting',
   buffs: 'Buffs',
   timers: 'Timers',
-  patchnotes: 'Patch Notes',
+  patchnotes: 'EQL News',
   worth: 'New tools',
   preferences: 'Preferences',
   triage: 'Triage',
@@ -143,14 +163,21 @@ const KNOWN_VIEWS: View[] = [
   'combat',
   'mobs',
   'maps',
+  'travel',
   'bosses',
   'posky',
+  'races',
+  'aa',
+  'motes',
   'alerts',
   'leveling',
+  'levelguide',
   'spells',
   'loot',
   'bazaar',
+  'items',
   'quests',
+  'epics',
   'zoneloot',
   'build',
   'planner',

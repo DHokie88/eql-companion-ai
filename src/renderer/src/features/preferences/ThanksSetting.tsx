@@ -91,6 +91,85 @@ export function ThanksSetting(): JSX.Element {
   )
 }
 
+/**
+ * WHERE THE MAPS, ROUTES AND GUIDES COME FROM (owner: "lets give credit where it's due"). The
+ * Travel tab's zone lines are derived from the ProjectEQ database the EQEmu project publishes;
+ * only the facts (where each zone line sits, where it leads) ship, not the database. The map
+ * pack installer downloads Brewall's maps from eqmaps.info. The Level Guide stands on the players
+ * and guide writers each card links. Only already-allowlisted hosts are links here.
+ */
+export function DataCreditsSetting(): JSX.Element {
+  return (
+    <Stack spacing={0.75} data-testid="prefs-data-credits">
+      <Typography variant="body2">
+        The Travel tab&apos;s zone lines come from the ProjectEQ database, published by the EQEmu
+        project, a volunteer effort that has spent two decades mapping how EverQuest fits
+        together. Only the facts (where each zone line is and where it leads) are copied into this
+        app.
+      </Typography>
+      <Typography variant="body2">
+        The map pack installer downloads Brewall&apos;s maps, the community&apos;s best-known
+        EverQuest map set.
+      </Typography>
+      <Link
+        href="https://www.eqmaps.info/eq-map-files/"
+        target="_blank"
+        rel="noreferrer"
+        variant="body2"
+        data-testid="prefs-data-credits-brewall"
+      >
+        eqmaps.info
+      </Link>
+      <Typography variant="body2">
+        The Level Guide is built from what players have measured and written down: eqlwiki.com,
+        and the guide writers, video makers and forum posters each card links as its sources.
+      </Typography>
+      <Typography variant="body2" data-testid="prefs-data-credits-item-scaling">
+        Upgraded item stats (the +1 to +10 projections in item windows, the Gear tab and the
+        Character sheet) are calculated with a port of the EQLWiki item scaling engine by
+        Maergoth (github.com/Maergoth/EQLWiki, MIT licence), which the wiki calibrates against
+        in-game screenshots.
+      </Typography>
+      <Typography variant="caption" color="text.secondary">
+        None of them is affiliated with this app.
+      </Typography>
+    </Stack>
+  )
+}
+
+/**
+ * PEOPLE WHO HAVE SUPPORTED THE APP (owner, 2026-11-29: "Lets add a supporter list"). Names are
+ * added only as the owner gives them, exactly as he gives them, newest last. Add a row here and
+ * it shows on the card; nothing else reads this list.
+ */
+export const SUPPORTERS: readonly { readonly name: string; readonly what: string }[] = [
+  { name: 'Michael Y.', what: 'bought the first coffee' }
+]
+
+export function SupportersSetting(): JSX.Element {
+  return (
+    <Stack spacing={0.75} data-testid="prefs-supporters">
+      <Typography variant="body2">
+        EQ Zera is free and made in spare evenings. These people chipped in to keep it going,
+        and every one of them is appreciated.
+      </Typography>
+      <Stack spacing={0.25} component="ul" sx={{ m: 0, pl: 2.5 }}>
+        {SUPPORTERS.map((s) => (
+          <Typography key={s.name} component="li" variant="body2">
+            <b>{s.name}</b>{' '}
+            <Typography component="span" variant="caption" color="text.secondary">
+              {s.what}
+            </Typography>
+          </Typography>
+        ))}
+      </Stack>
+      <Typography variant="caption" color="text.secondary">
+        Thank you.
+      </Typography>
+    </Stack>
+  )
+}
+
 /** The project this one grew from. Named because the licence asks nothing, and honesty does. */
 export const UPSTREAM_CREDIT = {
   name: 'EverQuest Companion',
@@ -144,12 +223,26 @@ export function thanksSection(): PrefSection {
     icon: <FavoriteIcon fontSize="small" />,
     items: [
       {
+        id: 'supporters',
+        label: 'Supporters',
+        keywords: 'thanks supporters supporter donate donation donors coffee venmo support tip',
+        content: <SupportersSetting />
+      },
+      {
         id: 'image-credits',
         label: 'Where the art comes from',
         keywords:
           'thanks credit credits attribution wiki wikis eqlwiki project1999 p99 image images icon icons ' +
           'art portrait portraits picture source sources license attribution offline bundled shipped',
         content: <ThanksSetting />
+      },
+      {
+        id: 'data-credits',
+        label: 'Where the maps, routes and guides come from',
+        keywords:
+          'thanks credit credits attribution projecteq eqemu emulator zone lines travel directions route ' +
+          'brewall maps map pack eqmaps level guide leveling sources item scaling upgrade tier maergoth mit',
+        content: <DataCreditsSetting />
       },
       {
         id: 'built-on',

@@ -30,11 +30,9 @@
 
 mod estimate;
 
-use estimate::resolve_respawn;
-use crate::event::Event;
-use crate::jsmap::JsMap;
-use crate::EqModule;
+use crate::{event::Event, jsmap::JsMap, EqModule};
 use eqlog::names::id_key;
+use estimate::resolve_respawn;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -504,7 +502,8 @@ impl RespawnModule {
         let wiki_row = wiki().get(&h.key);
         let wiki_ms = wiki_row.and_then(|w| w.seconds).map(|s| s * 1000);
         let auto_adjust = self.watch_index.get(&h.key).is_some_and(|w| w.auto_adjust);
-        let (estimate_ms, source) = resolve_respawn(custom_ms, h.min_gap_ms, h.samples, wiki_ms, auto_adjust);
+        let (estimate_ms, source) =
+            resolve_respawn(custom_ms, h.min_gap_ms, h.samples, wiki_ms, auto_adjust);
         let base = base_of(h);
         let mut row = RespawnRow {
             id: format!("{}::{}", id_key(&h.zone), h.key),

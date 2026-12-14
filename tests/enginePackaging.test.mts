@@ -98,9 +98,12 @@ test('THE SHIPPED PATH IS THE PROBED PATH — composed, not restated', () => {
   // packaged address is exactly this. `resourcesPath` is a stand-in: what is being compared is the
   // SHAPE below the resources root, which is the half the two files have to agree on.
   const shipped = `RES/${to}/${filter}`
+  const windowsBinary = process.platform === 'win32' ? ENGINE_BIN_NAME : ENGINE_BIN_NAME + '.exe'
   const [firstPackagedCandidate] = engineBinaryCandidates({
     appPath: '',
-    resourcesPath: 'RES'
+    resourcesPath: 'RES',
+    // electron-builder targets Windows even when this comparison runs on Linux.
+    binName: windowsBinary
   })
   assert.equal(
     shipped,
@@ -109,7 +112,7 @@ test('THE SHIPPED PATH IS THE PROBED PATH — composed, not restated', () => {
       'packaged candidates — a mismatch here is a packaged app that silently runs with no engine'
   )
   // …and the name is the resolver's own constant rather than a second spelling of it.
-  assert.equal(filter, ENGINE_BIN_NAME)
+  assert.equal(filter, windowsBinary)
 })
 
 test('the binary comes out of cargo`s RELEASE directory, and only the binary does', () => {

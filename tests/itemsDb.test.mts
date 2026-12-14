@@ -35,7 +35,7 @@ test('stored bonus-damage records are repaired from their original stat text', (
   const entry = db.items['blessed champion arrows']
   assert.equal(knowledgeFromDb(entry).stats?.dmg, 11)
   assert.equal(index.get('blessed champion arrows')?.stats?.dmg, 11)
-  assert.ok(index.get('blessed champion arrows')?.stats?.extras.includes('Fire DMG: 4'))
+  assert.ok(index.get('blessed champion arrows')?.stats?.stats.some((stat) => stat.key === 'FIRE DMG' && stat.value === '4'))
 })
 
 /** Corpus floors — comfortably under the 2026-08-03 scrape so a growing wiki stays green. */

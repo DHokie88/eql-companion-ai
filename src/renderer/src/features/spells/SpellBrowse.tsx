@@ -9,6 +9,7 @@ import { SpellBrowseTable } from './SpellBrowseTable'
 import { useSpellScroll } from './spellWorkspace'
 import { BrowseColumnPicker, BrowseGroups } from './SpellBrowseAnalysis'
 import { SpellBrowseToolbar } from './SpellBrowseToolbar'
+import type { SpellListScope } from './useSpellViewState'
 
 function browseMaxCaption({ manual, effective, autoMax, levelCaption }: { manual: string | null; effective: number; autoMax: number; levelCaption?: string }): string | undefined {
   if (manual) return undefined
@@ -36,7 +37,8 @@ function BrowseResults({ browse, selected, onOpen, onToggle }: {
   </>
 }
 
-export function SpellBrowse({ classes, level, autoMax, levelCaption, characterKey = '', evaluation, analysis, allSpells, enabled, selected, controls, bestInLine = false, initialCategory, onFocusConsumed, onToggle, onOpen }: {
+export function SpellBrowse({ list, classes, level, autoMax, levelCaption, characterKey = '', evaluation, analysis, allSpells, enabled, selected, controls, bestInLine = false, initialCategory, onFocusConsumed, onToggle, onOpen }: {
+  list: SpellListScope
   classes: SpellClass[]; level: number; autoMax: number; levelCaption?: string; characterKey?: string; allSpells: boolean; enabled: boolean; selected: number[]
   evaluation: SpellEvaluationOptions
   analysis?: SpellAnalysisOptions
@@ -45,7 +47,7 @@ export function SpellBrowse({ classes, level, autoMax, levelCaption, characterKe
   initialCategory?: SpellRankingCategory; onFocusConsumed?: () => void
   onToggle: (id: number) => void; onOpen: (id: number) => void
 }): JSX.Element {
-  const browse = useSpellBrowse({ classes, level, autoMax, evaluation, allSpells, selected, analysis, enabled, bestInLine })
+  const browse = useSpellBrowse({ list, classes, level, autoMax, evaluation, allSpells, selected, analysis, enabled, bestInLine })
   const { data } = browse
   const focusCategory = browse.focusCategory
   const maxCaption = browseMaxCaption({ manual: browse.filters.max, effective: Number(browse.maximum), autoMax, levelCaption })

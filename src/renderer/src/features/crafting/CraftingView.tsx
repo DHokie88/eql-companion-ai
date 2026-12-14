@@ -28,7 +28,7 @@ import { useModule } from '../../lib/useModule'
 import { statedSkillLevels } from '../character/skillRows'
 import CraftRow from './CraftRow'
 import { craftPlan, type CraftVerdict, type HaveFn } from './craftPlan'
-import { useCraftHoldings, useCraftIndex, useCraftSkill } from './useCraftIndex'
+import { useCraftHoldings, useCraftIndex, useCraftSkill, useRecipeStars } from './useCraftIndex'
 
 /** Past this the answer is a narrower search, not a longer scroll (the QuestsView cap, same rule). */
 const ALL_CAP = 300
@@ -46,6 +46,8 @@ function Section({
   rows: CraftVerdict[]
   empty: string
   handlers: {
+    stars: ReadonlySet<string>
+    toggleStar: (id: string) => void
     expanded: ReadonlySet<string>
     toggle: (id: string) => void
     have: HaveFn
@@ -72,6 +74,8 @@ function Section({
           <CraftRow
             key={v.recipe.id}
             verdict={v}
+            starred={handlers.stars.has(v.recipe.id)}
+            onStar={handlers.toggleStar}
             expanded={handlers.expanded.has(v.recipe.id)}
             onToggle={handlers.toggle}
             have={handlers.have}
@@ -135,11 +139,12 @@ function footerText(index: CraftIndex, ingredients: number): string {
   return index.scrapedAt === '' ? line : `${line} · wiki data as of ${index.scrapedAt.slice(0, 10)}`
 }
 
-export default function CraftingView({ onOpenLoot }: { onOpenLoot: (item?: string) => void }): JSX.Element {
+export default function CraftingView({ viewKey, onOpenLoot }: { viewKey: string; onOpenLoot: (item?: string) => void }): JSX.Element {
   const { index, ready } = useCraftIndex()
   const { have, hasDump } = useCraftHoldings()
   const [query, setQuery] = useState('')
   const deferred = useDeferredValue(query)
+  const [stars, toggleStar] = useRecipeStars(viewKey)
   const [skill, setSkill] = useCraftSkill()
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set<string>())
   const skillSnap = useModule<SkillSnap>('skills')
@@ -160,7 +165,11 @@ export default function CraftingView({ onOpenLoot }: { onOpenLoot: (item?: strin
       return next
     })
   }, [])
-  const handlers = useMemo(() => ({ expanded, toggle, have, onOpenLoot }), [expanded, toggle, have, onOpenLoot])
+  const handlers = useMemo(
+    () => ({ expanded, toggle, have, onOpenLoot, stars, toggleStar }),
+    [expanded, toggle, have, onOpenLoot, stars, toggleStar]
+  )
+  const starred = useMemo(() => plan?.all.filter((v) => stars.has(v.recipe.id)) ?? [], [plan, stars])
 
   return (
     <Stack spacing={1.5} sx={{ height: '100%', minHeight: 0 }} data-testid="crafting-view">
@@ -178,6 +187,15 @@ export default function CraftingView({ onOpenLoot }: { onOpenLoot: (item?: strin
               <Typography variant="caption" color="text.secondary" sx={{ p: 0.75, display: 'block' }} data-testid="crafting-no-dump">
                 Load an inventory dump (/outputfile inventory) to see what you can make.
               </Typography>
+            )}
+            {stars.size > 0 && (
+              <Section
+                id="crafting-starred"
+                title="Starred recipes"
+                rows={starred}
+                empty="No starred recipes match these filters."
+                handlers={handlers}
+              />
             )}
             <Section
               id="crafting-makeable"
@@ -224,5 +242,5 @@ export function CraftingBranch({
   viewKey: string
   onOpenLoot: (item?: string) => void
 }): JSX.Element | null {
-  return view === 'crafting' ? <CraftingView key={viewKey} onOpenLoot={onOpenLoot} /> : null
+  return view === 'crafting' ? <CraftingView key={viewKey} viewKey={viewKey} onOpenLoot={onOpenLoot} /> : null
 }

@@ -86,10 +86,56 @@ export const EXTERNAL_LINK_ALLOWLIST: readonly ExternalLinkRule[] = [
   // whole `/api` surface are main's business and stay shut, which is the narrowest scope that
   // serves the link (owner ruling, JOS-263).
   { host: 'share.eqzera.com', pathPrefix: '/s' },
+  // The EQ Zera community server's permanent invite, from Preferences > Feedback
+  // (`EQ_ZERA_DISCORD_URL`, src/shared/feedbackReport.ts). Scoped to that ONE invite code:
+  // discord.gg is every server's invite host, and this app links to exactly one of them.
+  { host: 'discord.gg', pathPrefix: '/ekKTXN7PMa' },
   // The EverQuest Legends patch notes tab's "Open on everquestlegends.com" link, and any link in a
-  // note's body that points at another note (src/main/patchNotes.ts). Only the patch-notes subtree:
-  // the rest of the developer's site is not something this app links to.
-  { host: 'www.everquestlegends.com', pathPrefix: '/patch-notes' }
+  // note's body that points at another note (src/main/patchNotes.ts). Only the patch-notes and
+  // news subtrees (the same tab shows EQL News posts): the rest of the developer's site is not
+  // something this app links to.
+  { host: 'www.everquestlegends.com', pathPrefix: '/patch-notes' },
+  // `/news` also covers THE TRAVEL TAB'S SOURCE (shared/travel/eqlEdges.ts): the one developer
+  // page its EQ Legends connections cite, /news/eql-nektropos-castle, which had a rule of its own
+  // before the news subtree was opened.
+  { host: 'www.everquestlegends.com', pathPrefix: '/news' },
+  // The Brewall map pack card's credit link (shared/mapPack.ts BREWALL_PAGE_URL): the author's own
+  // map-files page, and nothing else on his site.
+  { host: 'www.eqmaps.info', pathPrefix: '/eq-map-files' },
+  // THE LEVEL GUIDE'S SOURCES (shared/levelingGuide/spots.ts + mechanics.ts): each spot cites the
+  // pages its advice came from, and a citation the player cannot open is not much of one. Each
+  // entry is scoped to the one page or section the guide links, never the whole site.
+  { host: 'itemlevel.net', pathPrefix: '/everquest-legends-leveling-guide' },
+  { host: 'forums.mmorpg.com', pathPrefix: '/discussion/511210' },
+  { host: 'hammackj.com', pathPrefix: '/videos/legendary-adventures' },
+  { host: 'thefriendlynecromancer.blogspot.com', pathPrefix: '/2026/08/dont-be-hatin-im-max-level-in-everquest.html' },
+  { host: 'eqlsource.com', pathPrefix: '/dungeons' },
+  { host: 'eqlegendstools.com', pathPrefix: '/zones' },
+  // YouTube is scoped to the three cited VIDEOS, by id on the short host: a `/watch` prefix would
+  // admit every video on the site, because the id rides in the query string.
+  { host: 'youtu.be', pathPrefix: '/0jByV2L0SMc' },
+  { host: 'youtu.be', pathPrefix: '/NPXjQQitVQo' },
+  { host: 'youtu.be', pathPrefix: '/Up9yqGVei-4' },
+  // THE EPICS TAB'S GUIDE LINKS (shared/epics.ts EPIC_FACTS, verified 2026-12-09): each class's
+  // epic 1.0 page on eqprogression.com and the site's epic index, one page each, never the site.
+  // tests/epics.test.mts proves every link in that table opens.
+  { host: 'www.eqprogression.com', pathPrefix: '/epic-1-0-usefulness-duration' },
+  { host: 'www.eqprogression.com', pathPrefix: '/bard-1-0-epic-quest' },
+  { host: 'www.eqprogression.com', pathPrefix: '/beastlord-1-0-epic-quest' },
+  { host: 'www.eqprogression.com', pathPrefix: '/berserker-1-0-epic-guide' },
+  { host: 'www.eqprogression.com', pathPrefix: '/cleric-epic-1-0' },
+  { host: 'www.eqprogression.com', pathPrefix: '/druid-1-0-epic-quest' },
+  { host: 'www.eqprogression.com', pathPrefix: '/enchanter-1-0-epic-quest' },
+  { host: 'www.eqprogression.com', pathPrefix: '/magician-1-0-epic-quest' },
+  { host: 'www.eqprogression.com', pathPrefix: '/monk-1-0-epic-quest' },
+  { host: 'www.eqprogression.com', pathPrefix: '/necromancer-1-0-epic-quest' },
+  { host: 'www.eqprogression.com', pathPrefix: '/paladin-1-0-epic-quest' },
+  { host: 'www.eqprogression.com', pathPrefix: '/ranger-1-0-epic-quest' },
+  { host: 'www.eqprogression.com', pathPrefix: '/rogue-1-0-epic-quest' },
+  { host: 'www.eqprogression.com', pathPrefix: '/shadow-knight-1-0-epic-quest' },
+  { host: 'www.eqprogression.com', pathPrefix: '/shaman-1-0-epic-quest' },
+  { host: 'www.eqprogression.com', pathPrefix: '/warrior-1-0-epic-quest' },
+  { host: 'www.eqprogression.com', pathPrefix: '/wizard-1-0-epic-quest' }
 ]
 
 /**

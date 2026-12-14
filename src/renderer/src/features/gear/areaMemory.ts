@@ -119,7 +119,14 @@ export const AREA_FORM_TIER = {
   'eq.build.manaInt': 'session',
   'eq.build.manaWis': 'session',
   // ---- the Character tab ----
-  'eq.character.search': 'session'
+  'eq.character.search': 'session',
+  'eq.levelguide.prefs': 'restart',
+  'eq.levelguide.override': 'session',
+  'eq.travel.options': 'restart',
+  'eq.travel.route': 'session',
+  'eq.items.search': 'session',
+  'eq.items.filters': 'session',
+  'eq.epics.class': 'session'
 } as const satisfies Record<string, MemoryTier>
 
 /** Entered total stats are session estimates; missing data remains explicitly unknown. */

@@ -80,7 +80,20 @@ const SERVER = 'freeport'
  * 200 MB per launch would be absurd, and a junction needs no elevation on Windows. Failure is not
  * fatal — the viewer's no-packs picker state is a correct, asserted outcome.
  */
-function stageMaps(installDir: string): void {
+// Route and quest specs test a deep link, independent of which map packs the player owns.
+function stageMaps(installDir: string, mode: true | 'navigation'): void {
+  if (mode === 'navigation') {
+    const maps = join(installDir, 'maps')
+    mkdirSync(maps)
+    const outline = [
+      'L -5000, -5000, 0, 5000, -5000, 0, 255, 255, 255',
+      'L 5000, -5000, 0, 5000, 5000, 0, 255, 255, 255',
+      'L 5000, 5000, 0, -5000, 5000, 0, 255, 255, 255',
+      'L -5000, 5000, 0, -5000, -5000, 0, 255, 255, 255'
+    ].join('\n')
+    for (const zone of ['halas.txt', 'akanon.txt', 'sro.txt']) writeFileSync(join(maps, zone), outline)
+    return
+  }
   const root = realEqRoot()
   const packs = root ? join(root, 'maps') : null
   if (!packs || !existsSync(packs)) return
@@ -278,7 +291,7 @@ function realEqRoot(): string | null {
 export function stageFixture(
   fixture: string,
   opts: {
-    maps?: boolean
+    maps?: boolean | 'navigation'
     spells?: boolean
     /**
      * HAND-AUTHORED `spells_us.txt` + `dbstr_us.txt` (JOS-507). Mutually exclusive with `spells`,
@@ -317,7 +330,7 @@ export function stageFixture(
   if (opts.inventory !== undefined) writeInventoryDump(installDir, opts.inventory)
   if (opts.achievements !== undefined) writeAchievementsDump(installDir, opts.achievements)
 
-  if (opts.maps) stageMaps(installDir)
+  if (opts.maps) stageMaps(installDir, opts.maps)
   if (opts.spells) stageSpells(installDir)
   if (opts.clientTables) stageClientTables(installDir)
 
@@ -366,7 +379,7 @@ export interface FixtureLaunch extends LaunchedApp {
  * two full runs.
  */
 function stagingOpts(opts: {
-  maps?: boolean
+  maps?: boolean | 'navigation'
   spells?: boolean
   clientTables?: boolean
   inventory?: string
@@ -395,7 +408,7 @@ function stagingOpts(opts: {
 export async function launchOnFixture(
   fixture: string | FixtureLog,
   opts: {
-    maps?: boolean
+    maps?: boolean | 'navigation'
     spells?: boolean
     /** Hand-authored client tables (JOS-507). Forwarded to `stageFixture` — see the note there. */
     clientTables?: boolean

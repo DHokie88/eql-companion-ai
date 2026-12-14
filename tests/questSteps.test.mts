@@ -61,7 +61,10 @@ test('PRECEDENCE: a Checklist beats a Short Walkthrough beats a Walkthrough; sub
 })
 
 test('Walkthrough fallback: hails and hand-ins are steps; replies, faction lines and exp markers are not', () => {
-  const steps = extractSteps(page(15092))
+  // Harvester Quest's own Walkthrough, read as the fallback it is when a page has no checklist: since
+  // its `== Checklist =={{CheckboxList}}` heading is SEEN (the test below), the page's steps are
+  // that checklist, so the checklist is cut away here to keep pinning the prose shape.
+  const steps = extractSteps(page(15092).replace(/== Checklist ==[\s\S]*?(?=== Walkthrough ==)/, ''))
   assert.deepEqual(steps.slice(0, 3), ["You Say 'Hail Vurgo'", "You Say 'What harvester?'", 'Hand Vurgo the Shadowed Scythe'])
   assert.ok(steps.some((s) => s.startsWith('Hand Vurgo the Note from above, the Fungus Eye, the Shadowed Knife, and Fire Opal')))
   for (const s of steps) {
@@ -86,6 +89,122 @@ test('an item page filed under Quests has no headings, so it has no steps (and n
   assert.deepEqual(extractSteps('== Walkthrough ==\n=== Stage 1 ===\n'), [], 'a sub-heading with nothing under it')
 })
 
+test('A TEMPLATE ON THE HEADING LINE (`== Checklist =={{CheckboxList}}`) still makes a heading', () => {
+  // Harvester Quest: unseen, its checklist read as the Reward section and four turn-ins became REWARDS.
+  const harvester = parseQuestPage('Harvester Quest', page(15092), (t) => /Scythe|note|Fungus Eye|Knife|Fire Opal|Harvester/i.test(t))
+  assert.deepEqual(harvester.rewards, ['Harvester'])
+  for (const item of ['Shadowed Scythe', 'A note', 'Fungus Eye', 'Shadowed Knife', 'Fire Opal']) {
+    assert.ok(harvester.requiredItems.includes(item), `${item} is needed, not a reward: ${JSON.stringify(harvester.requiredItems)}`)
+  }
+  assert.equal(harvester.steps[0], 'First turn-in')
+  assert.ok(harvester.steps[1].startsWith('Shadowed Scythe (drops off a shadowed man)'))
+  // Deeper headings too, and the checklist lines stay under their OWN piece, not the one above.
+  const shadowbound = parseQuestPage('ShadowBound Armor Quests', page(15779), () => true)
+  assert.ok(!shadowbound.rewards.includes('Scepter') || /Scepter/.test(page(15779).split('== ShadowBound Boots')[0]), JSON.stringify(shadowbound.rewards))
+  const dreadscale = extractSteps(page(15181))
+  assert.ok(dreadscale.includes('Dreadscale Helm:'), 'the helm is its own group line')
+  assert.deepEqual(extractSteps('== Checklist =={{CheckboxList}}\n* one\n* two\n{{End}}\n== Walkthrough ==\nprose\n'), ['one', 'two'])
+})
+
 test('parseQuestPage carries the steps', () => {
   assert.ok(parseQuestPage('Vurgo', page(15092)).steps.length >= 4)
+})
+
+// The Nektropos-patch pages (2026-11, e.g. "Hate, Betrayal, and Trust") use LEVEL-1 headings,
+// a "Summary" checklist and a "Starts In" label. All three used to read as nothing: no steps,
+// no reward, no start zone. Inline rather than a cache page, so a re-scrape cannot move the pin.
+const NEKTROPOS_SHAPE = [
+  '{| class="questTopTable"',
+  "! ''' Starts In: '''",
+  '| [[Lake Nerius]]',
+  '|-',
+  "! ''' Quest Giver: '''",
+  '| [[Retainer Ozval]]',
+  '|}',
+  '',
+  '= Reward =',
+  '<ul>',
+  "<li>{{:Blood's Unity}}</li>",
+  '</ul>',
+  '',
+  '= Summary =',
+  '{{CheckboxList}}',
+  '* Meet [[Retainer Ozval]] at the central huts.',
+  '* Loot the [[Ancient Signet Ring of House Everling]] and return it.',
+  '{{End}}',
+  '',
+  '= Walkthrough =',
+  'You say, "Hail, Retainer Ozval"',
+  ": Retainer Ozval says, 'Welcome.'",
+  '',
+  '= Notes =',
+  '* Not a step.'
+].join('\n')
+
+test('level-1 headings: the Summary checklist is the steps, and the reward and start zone are read', () => {
+  const q = parseQuestPage('Hate, Betrayal, and Trust', NEKTROPOS_SHAPE)
+  assert.deepEqual(q.steps, [
+    'Meet Retainer Ozval at the central huts.',
+    'Loot the Ancient Signet Ring of House Everling and return it.'
+  ])
+  assert.deepEqual(q.rewards, ["Blood's Unity"])
+  assert.equal(q.startZone, 'Lake Nerius')
+  assert.equal(q.giver, 'Retainer Ozval')
+})
+
+test('a level-1 Walkthrough still counts when there is no Summary', () => {
+  const steps = extractSteps('= Walkthrough =\nYou say, "Hail, Retainer Ozval"\n: Retainer Ozval says, \'Welcome.\'\n= Notes =\n* no\n')
+  assert.deepEqual(steps, ['You say, "Hail, Retainer Ozval"'])
+})
+
+test('NESTED BULLETS (`:*` / `::*`) are sub-steps, not NPC dialogue; an indented reply still is', () => {
+  // The Druid epic's checklist (page-15164) nests every turn-in one level down. Read as dialogue, the
+  // page kept only its six bold headline lines.
+  const druid = extractSteps(page(15164))
+  assert.ok(druid.length > 50, `druid epic steps: ${String(druid.length)}`)
+  assert.ok(druid.includes('Speak with Telin Darkforest in Burning Wood and say "I will take action" to receive a Worn note.'))
+  assert.ok(druid.includes('Chilled Tundra Root from Everfrost.'), 'a `::*` line two levels down')
+  assert.equal(
+    druid[druid.length - 1],
+    'Give Xanuusus in North Karana the Elaborate Scimitar and three cleansed spirits to receive the Nature Walkers Scimitar.'
+  )
+  assert.deepEqual(extractSteps("== Walkthrough ==\nHail [[Vurgo]].\n:Vurgo says, 'Go away.'\n:* Then hand him the [[Thing]].\n"), [
+    'Hail Vurgo.',
+    'Then hand him the Thing.'
+  ])
+})
+
+test('A STAGED PAGE (one quest per top-level section, each with its own Checklist) reads every stage', () => {
+  // Monk Shackle Quests (page-15184): seven shackles, one `== Shackle Quest No. N ==` each, the
+  // Checklists nested under them. Only the first nested Checklist was read: 3 steps.
+  const steps = extractSteps(page(15184))
+  const stages = steps.filter((s) => /^Shackle Quest No\. \d/.test(s))
+  assert.equal(stages.length, 7, stages.join(' | '))
+  assert.ok(steps.length > 40, `steps: ${String(steps.length)}`)
+  assert.ok(steps.includes('Obtain two Iksar Bandit Masks'), 'the Stone stage reads its "Checkbox" heading')
+  assert.ok(steps.includes('Give all three hands to Master Niska to receive Shackle of Rock'))
+  assert.ok(steps.includes('Left Hand with (Left Hand of Talon Southpaw)'), '{{Item Lore|...}} names which item')
+  assert.ok(!steps.some((s) => s.startsWith('Reference Links')))
+  // A page with a top-level step heading is NOT staged, even when a later section nests another one.
+  assert.deepEqual(extractSteps('== Checklist ==\n* Step one\n== Part 2 ==\n=== Checklist ===\n* Step two\n'), ['Step one'])
+  // ...and a staged page with no checklist anywhere keeps the old reading (every non-reward section).
+  assert.deepEqual(extractSteps('== Part 1 ==\n* Step one\n== Part 2 ==\n* Step two\n'), ['Part 1:', 'Step one', 'Part 2:', 'Step two'])
+})
+
+test("BOLD LABEL BLOCKS: a '''Reward''' label holds rewards, not turn-ins; a '''Faction''' label is not a step", () => {
+  // Patriarch Armor Quest (page-73642, Rulers of Kunark launch week): no Reward heading, each Part has
+  // '''Collect''' / '''Reward''' / '''Faction''' blocks. The rewards read as turn-ins before.
+  const items = new Set(['leech husk', "patriarch's bracer", 'spiderling silk', 'scarab carapace', "patriarch's cap", 'watcher signal torch'])
+  const q = parseQuestPage('Patriarch Armor Quest', page(73642), (t) => items.has(t.toLowerCase()))
+  assert.deepEqual(q.rewards, ["Patriarch's Bracer", "Patriarch's Cap"])
+  assert.deepEqual(q.requiredItems, ['Leech Husk', 'Spiderling Silk', 'Scarab Carapace', 'Watcher Signal Torch'])
+  assert.deepEqual(q.classes, ['Beastlord'])
+  assert.equal(q.giver, 'Prime Patriarch Vuzx')
+  assert.ok(!q.steps.includes('Faction'), q.steps.join(' | '))
+  assert.ok(q.steps.includes('4x Leech Husks from swamp leeches in Cabilis Sewers or Swamp of No Hope.'))
+  // A block ends at the next bold label or heading: the item after it is a turn-in again.
+  const isItem = (t: string): boolean => t === 'A' || t === 'B' || t === 'C'
+  const synthetic = parseQuestPage('X', "== Part 1 ==\n'''Reward:'''\n* [[A]]\n'''Collect'''\n* [[B]]\n== Part 2 ==\n* [[C]]\n", isItem)
+  assert.deepEqual(synthetic.rewards, ['A'])
+  assert.deepEqual(synthetic.requiredItems, ['B', 'C'])
 })

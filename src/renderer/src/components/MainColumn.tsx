@@ -33,10 +33,13 @@ import type { JSX } from 'react'
 import { Box } from '@mui/material'
 import GearAreaTabs from './GearAreaTabs'
 import { EngineLaunchBanner } from './EngineLaunchBanner'
+import { GameFileNotice } from '../features/gamefiles/GameFileNotice'
+import { UiSkinStaleNotice } from '../features/gamefiles/UiSkinStaleNotice'
 import { isGearAreaView, type View } from '../appViews'
 // THE PER-VIEW COMMIT COUNTER (JOS-513). Dev-only; the gate below is spelled inline because that
 // is the form vite folds at transform time — see lib/renderMeter.tsx's header for the measurement.
 import { RenderProfiler } from '../lib/renderMeter'
+import { BugReportContext } from '../lib/bugReport'
 
 export default function MainColumn({
   view,
@@ -56,6 +59,11 @@ export default function MainColumn({
       sx={{ flexGrow: 1, minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
     >
       <EngineLaunchBanner onReport={onReport} />
+      {/* A game patch changed a file this build cannot read (EQ Zera, 2026-11-25). A portalled
+          Snackbar, so it takes no layout here; it lives in the column rather than in App because
+          App is at its factoring ceiling and the notice is a statement about the content area. */}
+      <GameFileNotice />
+      <UiSkinStaleNotice />
       {isGearAreaView(view) && <GearAreaTabs view={view} onSelect={onSelect} />}
       <Box data-testid="app-content" sx={{ flexGrow: 1, overflow: 'auto', p: 2 }}>
         {/* THE VIEWCONTENT SEAM (JOS-513). `children` IS `App`'s `ViewContent`, so this is that
@@ -64,7 +72,11 @@ export default function MainColumn({
             named `overview` / `combat` / … in the app's own vocabulary. It counts the SCROLLER's
             contents only: the launch banner and the gear tabs above are fixed bands and belong to
             the app-wide row, not to the view's. */}
-        {import.meta.env.DEV ? <RenderProfiler id={view}>{children}</RenderProfiler> : children}
+        {/* …and the same report opener the banner gets, for a VIEW that has to say it stopped
+            working (the combat meter's unavailable card, lib/bugReport.ts). */}
+        <BugReportContext.Provider value={onReport}>
+          {import.meta.env.DEV ? <RenderProfiler id={view}>{children}</RenderProfiler> : children}
+        </BugReportContext.Provider>
       </Box>
     </Box>
   )

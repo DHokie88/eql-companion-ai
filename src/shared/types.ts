@@ -23,6 +23,7 @@ import type { TimerGrouping } from './buffTimers'
 // code that gives it meaning rather than in this file, which is at its factoring ceiling.
 import type { XpRowId } from './xpOverlay'
 import type { SliceId } from './timeslice'
+import type { Era } from './planner/era'
 
 export type { LootDisposition, LootSourceKind, ItemStatBlock }
 
@@ -123,11 +124,16 @@ export type { LootDisposition, LootSourceKind, ItemStatBlock }
  * index and nobody's window moves. It reads `progression`, `kills`, `loot`, `coin` and `deaths`,
  * so it joins `worldRebuilt.MODULE_READING_OVERLAYS`; `shared/runTracker.ts` carries the fold and
  * the four facts the engine does not emit that it therefore does not claim.
+ *
+ * The TWELFTH ('lockout', 2026-11-27) is a METER on the same terms: before 'alertBanner', the next
+ * free dock slot. It shows when YOUR Denon's Desperate Dirge can land on the same targets again
+ * (the 2026-11-10 lockout), off the `buffTimers` module's `lockouts`; `shared/spellLockouts.ts`
+ * carries the phases. Default off; it reads a module, so it is in `MODULE_READING_OVERLAYS` too.
  */
 // prettier-ignore
-export type OverlayKind = 'fight' | 'overall' | 'events' | 'heal-fight' | 'heal-overall' | 'toast' | 'buffs' | 'debuffs' | 'xp' | 'respawn' | 'farm' | 'run' | 'skyQuests' | 'alertBanner' | 'conCard'
+export type OverlayKind = 'fight' | 'overall' | 'events' | 'heal-fight' | 'heal-overall' | 'toast' | 'buffs' | 'debuffs' | 'xp' | 'respawn' | 'farm' | 'run' | 'skyQuests' | 'lockout' | 'alertBanner' | 'conCard'
 // prettier-ignore
-export const OVERLAY_KINDS: OverlayKind[] = ['fight', 'overall', 'events', 'heal-fight', 'heal-overall', 'toast', 'buffs', 'debuffs', 'xp', 'respawn', 'farm', 'run', 'skyQuests', 'alertBanner', 'conCard']
+export const OVERLAY_KINDS: OverlayKind[] = ['fight', 'overall', 'events', 'heal-fight', 'heal-overall', 'toast', 'buffs', 'debuffs', 'xp', 'respawn', 'farm', 'run', 'skyQuests', 'lockout', 'alertBanner', 'conCard']
 
 /** True for the two HEALING overlay kinds (they render HealMeter, not OverlayMeter). */
 export function isHealOverlayKind(kind: OverlayKind): boolean {
@@ -494,51 +500,8 @@ export interface PoskyData {
   quests: PoskyQuest[]
 }
 
-// ----- Wiki quest catalog (produced by scripts/scrape-quests.ts) -----
-//
-// The SECOND local-first source for item knowledge. Item pages only carry a quest
-// association when someone filled in their `|relatedquests` field, so classic turn-in
-// items (Dwarven Ale, Guard Bracelet, …) look quest-less from the item side. The linkage
-// actually lives on the QUEST pages, which this catalog indexes item-first.
-
-/** One quest scraped from an eqlwiki quest page (Category:Quests + quest subcategories). */
-export interface QuestEntry {
-  /** display name (the wiki page title) */
-  name: string
-  /** wiki page title (linkable) */
-  page: string
-  /** "Start Zone" cell. `startsIn` is the wiki Starts In label when the page states one. */
-  startZone?: string; startsIn?: string
-  /** "Quest Giver" NPC */
-  giver?: string
-  /** "Minimum Level" (numeric part only) */
-  minLevel?: number
-  /** classes the quest is offered to ("All" when unrestricted) */
-  classes?: string[]
-  /** "Related Zones" cell */
-  relatedZones?: string[]
-  /** "Related NPCs" cell */
-  relatedNpcs?: string[]
-  /** reward items (from the Reward section's item boxes/links) */
-  rewards?: { name: string }[]
-  /** items the quest body references (turn-ins / collectibles), reward items excluded */
-  requiredItems?: string[]
-  /** page carries an experience-reward marker */
-  expReward?: boolean
-  /**
-   * The quest's steps as plain text, one per line, from the wiki's Quick List / Checklist /
-   * Short Walkthrough when the page has one, else its Walkthrough with the NPC dialogue,
-   * faction lines and exp markers stripped (scripts/sources/questPage.ts `extractSteps`).
-   */
-  steps?: string[]
-}
-
-export interface QuestData {
-  scrapedAt: string
-  /** human-readable provenance, e.g. "eqlwiki.com Category:Quests (+ subcategories)" */
-  source: string
-  quests: QuestEntry[]
-}
+// ----- Wiki quest catalog: `QuestEntry` / `QuestData` and the per-step location facts live in
+// ./questTypes.ts (moved out at this barrel's 400-code-line ceiling), re-exported below. -----
 
 // ----- Item knowledge ("what's this lore/quest item for", Task #53) -----
 
@@ -691,6 +654,7 @@ export interface ItemKnowledge {
 // when the map viewer added spawn coordinates, and the block moved out rather than the rule
 // moving up. Re-exported here so every existing `@shared/types` import keeps working.
 export type * from './mobTypes'
+export type * from './questTypes'
 
 // ----- consider module (Task #63) -----
 
@@ -738,6 +702,13 @@ export interface RaidTarget {
   image?: string
   /** home zone / instance */
   zone?: string
+  /**
+   * The expansion this target belongs to, read off its eqlwiki page's `{{X Era}}` banner by
+   * scripts/scrape-bosses.ts (curated only where the page carries none). The roster sections by
+   * it, and a target from an era later than `CURRENT_ERA` never reaches the tab. Absent on rows
+   * written before 2026-12-09, which were all classic.
+   */
+  era?: Era
 }
 
 export interface BossData {
@@ -857,6 +828,8 @@ export interface LevelingSnap {
   /** AA-potion quaffs in log order. Uncapped like its siblings — the charge count is read off
    *  the LAST one, and a bottle never expires, so an old activation is still load-bearing. */
   aaPotions: AAPotionEvent[]
+  /** Reincarnations, confirmed and possible (shared/reincarnation.ts). ABSENT when there is none. */
+  reincarnations?: import('./reincarnation').ReincarnationEvent[]
 }
 export interface LevelingDelta {
   levels: LevelEvent[]

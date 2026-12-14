@@ -3880,3 +3880,26 @@ the tree, disabled.
   - `pointerWatch.test` registry cadence · expected two cursor reads after a 460 ms sleep,
     observed one under concurrent build/E2E load · 1 sighting (2026-10-18, Spells controls) · resolved
     with a controlled interval clock and exact read-count/cancellation assertions; runtime unchanged.
+
+## Historical upstream board workflow (moved 2026-12-14)
+
+- **THE BOARD IS IN LINEAR, AND THE OWNER STEERS IT (owner, 2026-08-05).**
+  Canonical project management is the kanban in the owner's PERSONAL Linear
+  workspace (Josh's Maker Space, team JOS — never the work workspace).
+  `scripts/linear.mts` is the CLI (auth: `.triage/linear.env`, gitignored).
+  The full loop is the `linear-board` skill (.claude/skills/linear-board) —
+  the short form: SYNC fresh before every pick (the owner reorders,
+  reprioritizes and cancels between reads; a Canceled ticket is a STOP order
+  even mid-flight), the ticket IS the brief (`linear.mts show JOS-N`; bodies
+  are self-contained build briefs), states are Todo → In Progress → Done
+  only (no Backlog), tickets are END-TO-END improvements titled
+  `Module / What the user gets`, and In Progress/Done moves carry
+  wave-and-commit comments. Only owner-accepted work becomes a ticket.
+- **DISPATCH COMMENT AFTER LAUNCH, NEVER BEFORE (owner, 2026-08-13).** Make
+  the Agent call, SEE IT SUCCEED, then move the ticket to In Progress and
+  write the "Dispatched" comment — never the reverse. Corollary: fleet
+  status is reported ONLY from evidence — a spawn result in context, a live
+  task, a worktree or branch — never from ticket comments. A "Dispatched"
+  comment found without a matching worker gets the ticket corrected (back to
+  Todo, honest note) immediately. The three same-day incidents
+  (JOS-287/296/297): docs/agents-archive.md.

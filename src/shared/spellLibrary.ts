@@ -1,3 +1,5 @@
+import type { Era } from './planner/era'
+import type { SpellExpansionFilter } from './spellExpansion'
 import type { SpellBrowseEffectSlot } from './spellBrowseEffects'
 import type { BrowseRankGuard, BrowseRankSource } from './browseSpellRank'
 import type { SpellEvaluationOptions, SpellFocusOptions, SpellModifierApplied, SpellModifierContext, SpellModifierUpdate, SpellRankEvidence } from './spellModifiers'
@@ -83,6 +85,7 @@ export type SpellBrowseSort = typeof SPELL_BROWSE_SORTS[number]
 export type SpellSortDirection = 'asc' | 'desc'
 export type SpellBrowseType = 'dd' | 'dot' | 'aoe' | 'rain' | `aoe${number}` | 'heal' | 'hot' | 'other'
 export interface SpellSearchQuery extends SpellQueryContext {
+  expansion?: SpellExpansionFilter
   bestInLine?: boolean
   /** HP families, separate from the metric used to evaluate and order results. */
   hpFilter?: SpellMetric
@@ -120,7 +123,7 @@ export interface SpellBrowseRankMetadata extends BrowseRankGuard {
   label: string
   owned: boolean
 }
-export type SpellSummary = Pick<ClientSpellRecord, 'id' | 'name' | 'rank' | 'classes' | 'mana' | 'category' | 'subcategory' | 'beneficial' | 'target'> & { calculations?: SpellCalculation[]; learnedLevel?: number | null; spellType?: SpellBrowseType; typeLabel?: string; castMs?: number; recoveryMs?: number; recastMs?: number; description?: string; detectedRank?: number | null; rankEvidence?: SpellRankEvidence | null; browseRank?: SpellBrowseRankMetadata; effects?: SpellBrowseEffectSlot[]; line?: { key: string; reason: string; alternatives: SpellSummary[] } }
+export type SpellSummary = Pick<ClientSpellRecord, 'id' | 'name' | 'rank' | 'classes' | 'mana' | 'category' | 'subcategory' | 'beneficial' | 'target'> & { expansion?: Era; calculations?: SpellCalculation[]; learnedLevel?: number | null; spellType?: SpellBrowseType; typeLabel?: string; castMs?: number; recoveryMs?: number; recastMs?: number; description?: string; detectedRank?: number | null; rankEvidence?: SpellRankEvidence | null; browseRank?: SpellBrowseRankMetadata; effects?: SpellBrowseEffectSlot[]; line?: { key: string; reason: string; alternatives: SpellSummary[] } }
 export interface SpellSearchResult {
   dataset: SpellDataset | null
   total: number

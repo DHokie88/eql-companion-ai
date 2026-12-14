@@ -25,6 +25,7 @@ import type { DiscordChannel } from '../shared/discordChannels'
 import type { CelebrationPostPrefs } from '../shared/celebrationPost'
 import type { AwayAlertsPrefs } from '../shared/awayAlerts'
 import type { LuclinPrefs } from '../shared/luclinModels'
+import type { StoredBaseline } from '../shared/questStepsSig'
 import type { WindowBounds } from './store'
 import type { BazaarWatchlist } from '../shared/bazaarWatch'
 
@@ -306,6 +307,13 @@ export interface StoreShape {
    * without reimporting the optional upstream stamp. */
   oracleLastSeenNotesVersion?: string | null
   /**
+   * The last-run version THIS build found on its first launch (`{ build, lastRun }`), the baseline
+   * the quest tracker judges pins stored before step keys against (shared/questStepsSig.ts
+   * `resolveLegacyBaseline`; src/main/launchVersion.ts). Written once per build, never overwritten by
+   * that build. Additive + optional, the `lastSeenNotesVersion` precedent above.
+   */
+  pinsLegacyBaseline?: StoredBaseline
+  /**
    * The MAIN window's zoom factor (JOS-123; shared/uiScale.ts) — the "text size" control in
    * Preferences. A factor, not a percentage: 1.25 is what the card labels "125%".
    *
@@ -449,6 +457,12 @@ export interface StoreShape {
    */
   uiSkinAccepted?: boolean
   /**
+   * THE BREWALL MAP PACK's one remembered answer (src/main/storeMapPack.ts): the player accepted the
+   * use-at-your-own-risk notice before their first install. ADDITIVE + OPTIONAL, like
+   * `uiSkinAccepted`: absent reads as "not yet". What is installed lives in <userData>\map-pack.
+   */
+  mapPackAccepted?: boolean
+  /**
    * EVERQUEST LEGENDS PATCH NOTES (src/main/patchNotes.ts): whether a launch asks
    * www.everquestlegends.com for new notes. `{ enabled }`.
    *
@@ -457,4 +471,11 @@ export interface StoreShape {
    * own, not settings.
    */
   patchNotes?: { enabled: boolean }
+  /**
+   * GAME-FILE HEALTH (src/main/gameFileHealth/, shared/gameFileHealth.ts): the notices the player
+   * closed (`dismissed`, keyed by reader + file version + layout) and the layouts already filed as
+   * an error report (`reported`, keyed by reader + layout). ADDITIVE + OPTIONAL: absent reads as
+   * two empty lists; `storeGameFileHealth.ts` drops anything that is not a short string.
+   */
+  gameFileHealth?: { dismissed: string[]; reported: string[] }
 }

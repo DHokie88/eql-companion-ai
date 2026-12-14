@@ -41,6 +41,8 @@ mod ingest;
 /// Which characters this install has. The app pushes the directory; this is the scan of it, and the
 /// one piece of this process that reads a log file's NAME rather than its bytes.
 mod logs;
+/// `module.snapshot`'s question: a module id and an optional projection of its state.
+mod module_query;
 mod ops;
 mod scan;
 mod search;
@@ -74,7 +76,29 @@ use crate::world::World;
 /// other one.
 const EXIT_REFUSED_TO_START: u8 = 1;
 
+/// EVERY PANIC IN THIS PROCESS PRINTS WHERE, NEVER WHAT (the v1.31.0 combat report's review).
+///
+/// The default hook prints a panic's message, and a Rust panic quotes the string it failed on -
+/// here, a line out of somebody's log. Stderr is what the app keeps as a failure's `detail`, shows
+/// on a card and files in a report, so the message is withheld for every thread and only the source
+/// location (code) is printed. The combat lane layers its own rate-limited line on top
+/// (`fold::lane`); everything else lands here.
+fn quiet_panics() {
+    std::panic::set_hook(Box::new(|info| {
+        let at = info
+            .location()
+            .map(|l| format!(" at {}:{}", l.file(), l.line()))
+            .unwrap_or_default();
+        let name = thread::current().name().unwrap_or("unnamed").to_owned();
+        let _ = writeln!(
+            io::stderr(),
+            "{DIAGNOSTIC_PREFIX} thread {name} panicked{at} (message withheld)"
+        );
+    }));
+}
+
 fn main() -> ExitCode {
+    quiet_panics();
     // Step 1 of the contract. The lock is scoped so the stdin-EOF watch below can take it again;
     // both use the process-global stdin buffer, so nothing the supervisor wrote is lost between
     // them.

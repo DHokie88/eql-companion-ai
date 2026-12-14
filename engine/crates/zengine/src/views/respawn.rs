@@ -176,13 +176,17 @@ mod tests {
     fn auto_adjust_survives_the_typed_wire_and_reaches_the_view() {
         let watch: protocol::generated::RespawnWatch = serde_json::from_value(serde_json::json!({
             "key": "king tranix", "display": "King Tranix", "autoAdjust": true
-        })).unwrap();
+        }))
+        .unwrap();
         let prefs = serde_json::json!({"watches": [watch]});
-        let f = folded(&[
-            r#"{"kind":"zone","seq":0,"ts":1000,"raw":"z","zone":"Nagafen's Lair"}"#,
-            r#"{"kind":"death","seq":1,"ts":2000,"raw":"d","name":"king tranix","bySelf":true}"#,
-            r#"{"kind":"death","seq":2,"ts":152000,"raw":"d","name":"king tranix","bySelf":true}"#,
-        ], prefs);
+        let f = folded(
+            &[
+                r#"{"kind":"zone","seq":0,"ts":1000,"raw":"z","zone":"Nagafen's Lair"}"#,
+                r#"{"kind":"death","seq":1,"ts":2000,"raw":"d","name":"king tranix","bySelf":true}"#,
+                r#"{"kind":"death","seq":2,"ts":152000,"raw":"d","name":"king tranix","bySelf":true}"#,
+            ],
+            prefs,
+        );
         let module = f.registry.respawn().unwrap();
         let rows = rows(module);
         assert_eq!(rows.len(), 1);

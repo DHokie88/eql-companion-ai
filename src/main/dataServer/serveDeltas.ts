@@ -81,6 +81,8 @@ import { sendToMain } from '../windows'
 import { noteTailLine } from '../switchNudge'
 import { noteEventKind } from '../telemetry/breadcrumbs'
 import { notifySpellModifierInputs } from '../spellLibrary/modifierEvents'
+import { phoneCursors } from '../phone/demand'
+import { windowSnapshots } from './snapshotMemo'
 
 /**
  * THE GATE IS GONE (JOS-499 item 9). It was the second half of "does the engine answer this
@@ -111,6 +113,11 @@ function push(frame: ModuleChanged): void {
 export function pushModuleChanged(moduleId: string, seq: number): void {
   if (!SERVE_ASKED) return
   if (['observedSpellRanks', 'character', 'combo'].includes(moduleId)) notifySpellModifierInputs()
+  // THE MAIN-SIDE GATES HEAR IT FIRST, before any window does, so a window that reacts to this
+  // cursor can never be handed the answer it is reacting against: the shared window snapshot memo
+  // (snapshotMemo.ts, perf plan R6) and the phone link's module gate (phone/demand.ts, M1).
+  windowSnapshots.note(moduleId, seq)
+  phoneCursors.note(moduleId, seq)
   push({ moduleId, seq })
   // THE TWO LIVE SIGNALS THAT USED TO RIDE THE TAIL (JOS-499). Both were fed by
   // `session.ts startTailer`'s line handler — the app's hottest path — and both are questions
@@ -188,5 +195,7 @@ function notifyCombatActivity(): void {
 export function pushWorldChanged(): void {
   if (!SERVE_ASKED) return
   notifySpellModifierInputs()
+  windowSnapshots.reset()
+  phoneCursors.reset()
   push({ moduleId: MODULE_WORLD_CHANGED, seq: -1 })
 }

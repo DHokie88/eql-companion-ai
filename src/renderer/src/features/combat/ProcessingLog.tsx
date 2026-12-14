@@ -1,7 +1,7 @@
 // The Combat tab's classification-ring readout — the append-only "Combat log" card at the
 // bottom of the view. Split out of CombatView.tsx.
 
-import { memo, useEffect, useRef, useState } from 'react'
+import { type ReactNode, memo, useEffect, useRef, useState } from 'react'
 import { Box, Button, FormControlLabel, Switch, Typography } from '@mui/material'
 import CheckIcon from '@mui/icons-material/Check'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
@@ -38,11 +38,14 @@ const LogLine = memo(
 export function ProcessingLog({
   lines,
   showUnparsed,
-  setShowUnparsed
+  setShowUnparsed,
+  actions
 }: {
   lines: ClassifiedLine[]
   showUnparsed: boolean
   setShowUnparsed: (v: boolean) => void
+  /** extra header controls beside the switch - the Combat tab's Reset layout. */
+  actions?: ReactNode
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
   const [copied, setCopied] = useState(false)
@@ -68,12 +71,15 @@ export function ProcessingLog({
   // FIXED height, not minHeight (Task #56): this card's body is an append-only ring that grows
   // to 150 lines. As `flex: 0 0 auto` it sized to that CONTENT and — being unshrinkable —
   // squeezed the entire dashboard down to its `minHeight: 0`, so a few seconds after the live
-  // tail started the Combat tab was JUST a scrolling log. The ring scrolls inside a fixed box.
+  // tail started the Combat tab was JUST a scrolling log. The ring scrolls inside a fixed box -
+  // whose height the user now picks: the card FILLS the fixed-height frame that
+  // CombatSplitLayout.BodyLogFrame draws for it (default 220px, the height it always had).
   return (
     <DashCard
       title="Combat log"
       right={
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          {actions}
           <Button
             size="small"
             data-testid="copy-fight-log"
@@ -91,7 +97,7 @@ export function ProcessingLog({
           />
         </Box>
       }
-      height={220}
+      fill
     >
       <Box
         ref={ref}
