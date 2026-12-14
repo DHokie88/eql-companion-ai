@@ -567,6 +567,7 @@ export const OVERLAY_TITLE: Partial<Record<OverlayKind, string>> = {
   farm: 'Farm Meter Overlay',
   run: 'Run Tracker Overlay',
   skyQuests: 'Sky Quest Overlay',
+  lockout: 'Dirge Lockout Overlay',
   alertBanner: 'Alert Banner Overlay',
   conCard: 'Mob Card Overlay'
 }
