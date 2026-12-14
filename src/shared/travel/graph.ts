@@ -15,13 +15,18 @@ import {
   EQL_EDGES,
   KUNARK_CLOSED,
   LINE_NOTES,
+  OPEN_IN_EQL,
   ORIGIN_SEC,
   RITUAL_SEC,
+  SAFE_POINTS,
   SELF_TRAVEL_SOURCES,
   VELIOUS_CLOSED,
   WIZARD_PORTS,
-  type ClosedZone
+  type ClosedZone,
+  type LineNote
 } from './eqlEdges'
+import { KUNARK_EDGES, KUNARK_SAFE_POINTS, RETIRED_ZONES, UNKNOWN_SAFE_POINTS } from './kunarkEdges'
+import { kunarkIsOut } from '../kunarkLaunch'
 import type { TravelOptions } from './options'
 import type { Confidence, Pt, SpecialEdge, TravelSource, ZoneLine, ZoneLineData } from './types'
 import zoneLinesJson from './zoneLines.json'
@@ -57,6 +62,18 @@ export interface Edge {
   confidence?: Confidence
   /** The map file of `from` labels this zone line too. */
   mapConfirmed: boolean
+  /** A point on the line for the map marker when `exit` leaves an axis free. */
+  mark?: Pt
+  /** The instruction, when "run to the zone line" would be wrong (a portal, a fall). */
+  action?: string
+  /** Seconds to reach a line that has no location (instead of the zone's span). */
+  crossingSec?: number
+  /** The way runs through a dungeon. */
+  dungeon?: boolean
+  /** Implied by a source but shown by none (types.ts SpecialEdge.unconfirmed); the step says so. */
+  unconfirmed?: boolean
+  /** Said when the route goes on from an assumed landing spot (types.ts SpecialEdge.landingNote). */
+  landingNote?: string
 }
 
 const PEQ_SOURCE: TravelSource = { label: 'ProjectEQ database (EQEmu), zone_points and doors' }
@@ -82,9 +99,20 @@ function fromLine(l: ZoneLine): Edge {
     sec: l.kind === 'door' ? 5 : 0,
     waitSec: 0,
     origin: 'peq',
-    ...(extra ? { note: extra.note, confidence: extra.confidence } : {}),
+    ...(l.mark ? { mark: l.mark } : {}),
+    ...(extra ? noteFields(extra) : {}),
     sources: extra ? [PEQ_SOURCE, ...extra.sources] : [PEQ_SOURCE],
     mapConfirmed: l.mapConfirmed
+  }
+}
+
+function noteFields(n: LineNote): Pick<Edge, 'note' | 'confidence' | 'action' | 'crossingSec' | 'dungeon'> {
+  return {
+    note: n.note,
+    confidence: n.confidence,
+    ...(n.action !== undefined ? { action: n.action } : {}),
+    ...(n.crossingSec !== undefined ? { crossingSec: n.crossingSec } : {}),
+    ...(n.dungeon === true ? { dungeon: true } : {})
   }
 }
 
@@ -104,6 +132,8 @@ function fromSpecial(s: SpecialEdge): Edge {
     ...(s.say !== undefined ? { say: s.say } : {}),
     ...(s.note !== undefined ? { note: s.note } : {}),
     ...(s.requires !== undefined ? { requires: s.requires } : {}),
+    ...(s.unconfirmed === true ? { unconfirmed: true } : {}),
+    ...(s.landingNote !== undefined ? { landingNote: s.landingNote } : {}),
     sources: s.sources,
     confidence: s.confidence,
     mapConfirmed: false
@@ -119,7 +149,7 @@ function selfEdge(from: string, to: string, kind: 'gate' | 'origin' | 'selfport'
     kind,
     exit: null,
     anywhere: true,
-    arrive: ZONE_LINES.safe[to] ?? null,
+    arrive: safePoint(to),
     sec,
     waitSec: 0,
     origin: 'self',
@@ -139,11 +169,19 @@ function selfEdges(opts: TravelOptions): Edge[] {
   return out
 }
 
+/** Every hand-authored edge: EQ Legends' own and the Kunark entrances from the 2026-12-01 patch. */
+export const SPECIAL_EDGES: readonly SpecialEdge[] = [...EQL_EDGES, ...KUNARK_EDGES]
+
+/** A generated line the patch made wrong: it touches a zone folded into another (Cabilis West). */
+function retired(l: ZoneLine): boolean {
+  return RETIRED_ZONES.has(l.from) || RETIRED_ZONES.has(l.to)
+}
+
 /** Every database line and hand-authored edge, before options (the data the integrity tests read). */
 export function baseEdges(): Edge[] {
-  const special = EQL_EDGES.filter((s) => s.disabled !== true)
+  const special = SPECIAL_EDGES.filter((s) => s.disabled !== true)
   const covered = new Set(special.map((s) => `${s.from}>${s.to}`))
-  const lines = ZONE_LINES.lines.filter((l) => !covered.has(`${l.from}>${l.to}`)).map(fromLine)
+  const lines = ZONE_LINES.lines.filter((l) => !retired(l) && !covered.has(`${l.from}>${l.to}`)).map(fromLine)
   return [...lines, ...special.map(fromSpecial)]
 }
 
@@ -154,17 +192,33 @@ export function buildEdges(opts: TravelOptions): Edge[] {
 
 const ENTRY = new Map<string, ZoneEntry>(ZONES.map((z) => [z.short, z]))
 
+/** Is this a Kunark zone (zones.ts era)? Trips into or out of Kunark may use unconfirmed edges. */
+export function isKunarkZone(short: string): boolean {
+  return ENTRY.get(short)?.era === 'kunark'
+}
+
 /** The zone's display name, or the short itself. */
 export function zoneName(short: string): string {
   return ENTRY.get(short)?.name ?? short
 }
 
-/** Why a zone is closed in EQ Legends under these options, or null when it is open. */
-export function closedZone(short: string, opts: Pick<TravelOptions, 'kunark'>): ClosedZone | null {
+/**
+ * Why a zone is closed in EQ Legends on the day `nowMs` falls on, or null when it is open. Kunark
+ * is closed until KUNARK_DATE and open from that local day on (its entrances are already in the
+ * graph, kunarkEdges.ts). The clock is passed in so both sides of launch day are testable.
+ */
+export function closedZone(short: string, nowMs: number = Date.now()): ClosedZone | null {
   const hub = CLOSED_HUBS[short]
   if (hub) return hub
+  if (OPEN_IN_EQL.has(short)) return null
   const era = ENTRY.get(short)?.era
   if (era === 'velious') return VELIOUS_CLOSED
-  if (era === 'kunark' && !opts.kunark) return KUNARK_CLOSED
+  if (era === 'kunark') return kunarkIsOut(nowMs) ? null : KUNARK_CLOSED
   return null
+}
+
+/** Where a route starting in `short` begins: the database's safe point, or EQ Legends' own. */
+export function safePoint(short: string): Pt | null {
+  if (UNKNOWN_SAFE_POINTS.has(short)) return null
+  return SAFE_POINTS[short] ?? KUNARK_SAFE_POINTS[short] ?? ZONE_LINES.safe[short] ?? null
 }

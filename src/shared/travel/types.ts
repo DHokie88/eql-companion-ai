@@ -32,6 +32,11 @@ export interface ZoneLine {
   exit: Pt | null
   /** Where you land in `to`, or null when unknown. */
   arrive: Pt | null
+  /**
+   * A point ON the line for the map marker, when `exit` leaves an axis free (a line along a whole
+   * zone edge): the map label for it, or the line's crossing nearest the zone's safe point.
+   */
+  mark?: Pt
   /** Who placed `exit`: the database, the map file's zone-line label, or nobody. */
   exitFrom: 'peq' | 'map' | 'none'
   /** True when the map file of `from` labels a line to `to` (an independent check). */
@@ -85,4 +90,15 @@ export interface SpecialEdge {
   confidence: Confidence
   /** Set when the connection is known but not working in EQ Legends today (a boat that does not run). */
   disabled?: boolean
+  /**
+   * Set when no source shows the connection, only something that implies it (kunarkEdges.ts's ways
+   * into Timorous Deep). The router uses it only for a trip that starts or ends in Kunark, or when
+   * nothing else gets there, so a guess never reroutes a trip that worked without it.
+   */
+  unconfirmed?: boolean
+  /**
+   * Said on the step when `arrive` is an ASSUMPTION and the route goes on from it (the next run
+   * is measured from there): e.g. which of two Timorous Deep translocators a port lands you at.
+   */
+  landingNote?: string
 }
