@@ -38,6 +38,7 @@ export const EQ_ITEM_COLORS = {
   value: '#e9eaf2',
   effect: '#f08ae0', // effects + filled exaltations — magenta
   ratio: '#ff8079', // damage ratio — red
+  projected: '#5fe08a', // projected gains
   meter: PALETTE.accent
 } as const
 
