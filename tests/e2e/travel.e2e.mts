@@ -147,7 +147,7 @@ async function stepAfterLaunch(page: Page): Promise<void> {
 
 /** Launch on the fixture with the clock pinned to `nowIso`. */
 function launchAt(nowIso: string): ReturnType<typeof launchOnFixture> {
-  return launchOnFixture('e2e-deep-link.log', { maps: true, env: { EQ_E2E_NOW: nowIso } })
+  return launchOnFixture('e2e-deep-link.log', { maps: 'navigation', env: { EQ_E2E_NOW: nowIso } })
 }
 
 async function stepRemembered(page: Page): Promise<void> {
