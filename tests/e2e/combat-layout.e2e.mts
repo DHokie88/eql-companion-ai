@@ -122,9 +122,11 @@ async function stepKeyboardAndChart(page: Page): Promise<void> {
   const dpsH = await height(page, CELL('dps'))
   const plotH = await height(page, PLOT)
   await page.focus(SPLIT('right'))
-  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown')
-  const grown = await settle(() => height(page, CELL('dps')), (h) => h > dpsH + 40, { timeoutMs: 8_000 })
-  check('arrow keys on a focused handle resize its panels (4 x 16px)', Math.abs(grown - dpsH - 64) <= TOL, `${String(dpsH)} -> ${String(grown)} px`)
+  // The fixed-height legend can wrap at Windows font scaling. Allow one extra step
+  // for the initial minimum height while requiring the full 16px per keystroke.
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowDown')
+  const grown = await settle(() => height(page, CELL('dps')), (h) => Math.abs(h - dpsH - 80) <= TOL, { timeoutMs: 8_000 })
+  check('arrow keys on a focused handle resize its panels (5 x 16px)', Math.abs(grown - dpsH - 80) <= TOL, `${String(dpsH)} -> ${String(grown)} px`)
   if (plotH > 0) {
     const plot2 = await settle(() => height(page, PLOT), (h) => h > plotH + 40, { timeoutMs: 8_000 })
     check('THE DPS CURVE REDRAWS TO ITS CELL - the plot grows with the panel', plot2 > plotH + 40, `${String(plotH)} -> ${String(plot2)} px`)

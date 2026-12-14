@@ -165,7 +165,7 @@ async function stepEpics(page: Page): Promise<void> {
 async function main(): Promise<void> {
   buildIfStale()
   const userData = makeUserData()
-  const log = stageFixture('e2e-maps.log', { maps: true })
+  const log = stageFixture('e2e-maps.log', { maps: 'navigation' })
   try {
     const app = await launchOnFixture(log, { userData })
     try {
