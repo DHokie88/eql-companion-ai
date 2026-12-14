@@ -22,7 +22,7 @@
 // "This build" is the newest release-notes entry — the running version in every published build
 // (shared/releaseNotes.ts says why `app.getVersion()` is not).
 
-import { latestReleaseVersion } from '../shared/releaseNotes'
+import { latestReleaseVersion } from '../shared/oracleReleaseNotes'
 import { resolveLegacyBaseline } from '../shared/questStepsSig'
 import { getLastSeenNotesVersion, settingsStore } from './store'
 
