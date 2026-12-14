@@ -57,6 +57,7 @@ export interface ItemDbEntry extends Partial<Omit<ItemKnowledge, 'cached' | 'pag
 /** The committed file: `src/main/data/items.json`. */
 export interface ItemDbFile {
   /** ISO stamp of the scrape that produced this file. */
+  classesUpdatedAt?: string
   scrapedAt: string
   /** human-readable provenance (which enumeration produced this) */
   source: string
@@ -87,7 +88,8 @@ export function knowledgeFromDb(entry: ItemDbEntry): Omit<ItemKnowledge, 'cached
 /** Correct old parsed records without discarding separately supplied classes, slots or effects. */
 function repairStoredDamage(entry: ItemDbEntry): ItemDbEntry {
   if (!entry.stats) return entry
-  return { ...entry, stats: withFlagFiledStats(withQualifiedDamage(entry.stats, entry.statsBlock)) }
+  const stats = withFlagFiledStats(withQualifiedDamage(entry.stats, entry.statsBlock))
+  return { ...entry, stats: itemKey(entry.page) === 'bracer of the witless' ? { ...stats, growingPenalty: true } : stats }
 }
 
 /** Apply a reviewed base AC correction to both bundled and newly downloaded wiki records. */

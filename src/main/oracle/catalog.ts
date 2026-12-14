@@ -1,6 +1,7 @@
 import type { OracleSource } from '../../shared/oracle'
 
-const wiki = (page: string): string => `https://eqlwiki.com/wiki/${encodeURIComponent(page.replaceAll(' ', '_'))}`
+import { wikiPageUrl } from '../../shared/wiki'
+const wiki = (page: string): string | null => wikiPageUrl(page) ?? null
 interface ItemSnapshot { scrapedAt: string; items: Record<string, { page: string }> }
 interface SpellSnapshot { scrapedAt: string; spells: { name: string }[] }
 interface QuestSnapshot { scrapedAt: string; quests: { name: string; page: string; requiredItems?: string[]; steps?: string[] }[] }
@@ -18,6 +19,14 @@ export async function catalogSources(): Promise<OracleSource[]> {
   for (const [name, item] of Object.entries(items.items)) {
     result.push({ id: `item:${name}`, kind: 'items', title: item.page, url: wiki(item.page), date: items.scrapedAt,
       attribution: 'Bundled EQL wiki item snapshot; may be incomplete or outdated.', text: JSON.stringify(item) })
+  }
+  const supplement = (await import('./supplementalSpells.json')).default
+  const names = new Set(spells.spells.map((s) => s.name.toLowerCase()))
+  for (const spell of supplement.spells) {
+    if (names.has(spell.name.toLowerCase())) continue
+    names.add(spell.name.toLowerCase())
+    result.push({ id: 'spell:' + spell.name, kind: 'spells', title: spell.name, url: wiki(spell.name), date: supplement.scrapedAt,
+      attribution: 'Supplemental EQLWiki reference. Availability and mechanics require client confirmation.', text: JSON.stringify(spell) })
   }
   for (const spell of spells.spells) {
     result.push({ id: `spell:${spell.name}`, kind: 'spells', title: spell.name, url: wiki(spell.name), date: spells.scrapedAt,

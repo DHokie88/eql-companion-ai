@@ -4,6 +4,7 @@ import AutoStoriesIcon from '@mui/icons-material/AutoStories'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import type { ItemKnowledge, ItemQuestUse, ItemRecipeUse } from '@shared/types'
 import { craftedByLabel, recipeUseLabel } from '@shared/itemKnowledge'
+import { itemSources } from '@shared/itemSources'
 import { wikiPageUrl } from '@shared/wiki'
 import { questUseWhere } from '../../lib/itemKnowledgeView'
 import { useQuestUseOpener } from '../../lib/questLink'
@@ -161,11 +162,17 @@ function CraftedNote({ crafted }: { crafted?: string }): JSX.Element | null {
 // from the ROOT — the `/wiki/<Title>` form this used to build 404s for EVERY item. The URL is
 // undefined when there's no page title, so the link renders only when it can actually go
 // somewhere.
-function SourceNote({ wikiUrl, questUses }: { wikiUrl?: string; questUses: ItemQuestUse[] }): JSX.Element | null {
-  if (!wikiUrl) return null
+function SourceNote({ data }: { data: ItemKnowledge }): JSX.Element | null {
+  const { questUses } = data
+  const wikiUrl = wikiPageUrl(data.page)
+  const ruby = itemSources(data.name, data.stats?.classes)
+  if (!wikiUrl && !data.name.trim()) return null
   return (
     <Typography variant="caption" color="text.disabled" display="block" sx={{ mt: 1 }}>
-      Source: <a href={wikiUrl} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>eqlwiki.com</a>
+      {wikiUrl && <a href={wikiUrl} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>eqlwiki.com</a>}
+      {wikiUrl && ' · '}
+      <a href={ruby.url} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}
+        title="Ruby live-server snapshot, matched by item name. Check the exact item before changing gear.">{ruby.note}</a>
       {questUses.some((u) => u.source === 'posky') && ' + Plane of Sky dataset'}
     </Typography>
   )
@@ -202,7 +209,7 @@ export function KnowledgeSection({
   // there is nothing else: one quiet caption, no header and no icon, which is not the "noise on
   // vendor trash" the gate exists to prevent.
   if (!hasKnowledge(data, recipes, crafted)) {
-    return <SourceNote wikiUrl={wikiPageUrl(data.page)} questUses={data.questUses} />
+    return <SourceNote data={data} />
   }
 
   return (
@@ -212,7 +219,7 @@ export function KnowledgeSection({
       <RecipesBlock recipes={recipes} questUseCount={data.questUses.length} />
       <RecipesNote note={data.recipesNote} recipeCount={recipes.length} />
       <CraftedNote crafted={crafted} />
-      <SourceNote wikiUrl={wikiPageUrl(data.page)} questUses={data.questUses} />
+      <SourceNote data={data} />
     </Box>
   )
 }

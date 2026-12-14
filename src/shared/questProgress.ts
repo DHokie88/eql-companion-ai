@@ -196,6 +196,8 @@ export interface QuestProgress {
   page: string
   /** step indexes the log satisfies */
   auto: Set<number>
+  /** Alternative steps bypassed by a completed route. Never written as player ticks. */
+  skipped?: Set<number>
   /** steps naming a held item (the existing rule) */
   lit: Set<number>
   /** required item keys turned in to the giver */
@@ -305,14 +307,14 @@ export function questProgress(
   const done = new Set(auto)
   for (const t of ticks) if (t >= 0 && t < steps.length) done.add(t)
 
+  const route = epicRoute(q, done)
   const out: QuestProgress = {
     page: q.page,
     auto,
     lit,
     turnedIn,
     complete,
-    total: steps.length,
-    done: done.size
+    ...route
   }
   if (completeAt !== undefined) out.completeAt = completeAt
   return out
@@ -336,4 +338,23 @@ export function newlyCompleted(
     if (complete && prev.get(page) !== true) out.push(page)
   }
   return out
+}
+
+/** The Monk robe is either a direct drop or the full subquest. Refuse changed step layouts. */
+export function epicRoute(q: QuestEntry, done: ReadonlySet<number>): Pick<QuestProgress, 'total' | 'done' | 'skipped'> {
+  const steps = q.steps ?? []
+  if (!monkRobeLayout(q.page, steps)) return { total: steps.length, done: done.size }
+  const subquest = [2, 3, 4, 5, 6, 7, 8, 9]
+  const direct = done.has(0)
+  const crafted = subquest.every((i) => done.has(i))
+  const skipped = new Set([1])
+  if (direct) for (const i of subquest) skipped.add(i)
+  if (crafted && !direct) skipped.add(0)
+  return { total: steps.length - 9, done: [...done].filter((i) => i >= 10).length + Number(direct || crafted), skipped }
+}
+
+function monkRobeLayout(page: string, steps: readonly string[]): boolean {
+  return page === 'Monk Epic Quest' && steps[0]?.startsWith('Kill Brother Zephyl or Brother Qwinn') &&
+    steps[1] === 'Robe of the Lost Circle sub-quest' && steps[9]?.startsWith('Combine Shadow Silk') &&
+    steps[10] === 'Robe of the Whistling Fists sub-quest'
 }

@@ -171,8 +171,11 @@ test('THE BREASTPLATE: the row the owner reported, decided from its own committe
   // the classic server the report was made on. Since Rulers of Kunark (2026-12-08) the Greenmist
   // rows bannered `Kunark` or `Chardok Revamp` name an expansion the server has opened, so today
   // they are in era; every revamp and Velious row the family carries is still out.
+  // The Kunark quest book shares the suffix but is not revamp armor.
+  const book = CORPUS.find((r) => r.key === 'book of the righteous')
+  assert.ok(book && layeredVerdict(book.zones, book.tag) === 'in-era')
   for (const family of ['of the righteous', 'of the untamed', 'legionnaire scale', 'greenmist']) {
-    const rows = CORPUS.filter((r) => r.key.includes(family) && r.tag !== undefined)
+    const rows = CORPUS.filter((r) => r.key.includes(family) && r.key !== 'book of the righteous' && r.tag !== undefined)
     assert.ok(rows.length >= 4, `only ${String(rows.length)} rows match "${family}"`)
     for (const row of rows) {
       const at = `${row.page} [${String(row.tag)}]`

@@ -1,3 +1,4 @@
+import { ClockContext, useDpsClock } from './DpsControl'
 // The dashboard's ANCHOR PANEL — the source meter (level 1) and, when drilled, ONE subject below
 // it. Split out of CombatView.tsx; the tab is now header + body + log, and this is the body's
 // first cell.
@@ -303,6 +304,7 @@ export function SegmentBody({
   // (The things around here that DO persist — the drill, the chart's hidden lines, Fight/Overall —
   // persist because they are answers a user would have to re-derive; a tab is one click.)
   const [tab, setTab] = useState<MeterTab>('damage')
+  const clock = useDpsClock(seg.activeSec)
   const dim = scopedDimension(seg, mode, scope, roster)
   const scoped = dim.rows
   const [combinePetRow] = useCombinePetRow()
@@ -338,7 +340,7 @@ export function SegmentBody({
         formatEntityText(seg, panel.subject, panel.pets)
       : d.targetDetail && d.targetName
         ? formatTargetText(seg, d.targetName, d.targetDetail)
-        : formatSegmentText(seg, mode === 'in' ? 'in' : 'out')
+        : formatSegmentText(seg, mode === 'in' ? 'in' : 'out', mode === 'out' ? clock : null)
 
   return (
     // Grid-cell sizing, exactly like DashCard's `fill`: 100% of the cell, zero intrinsic
@@ -357,6 +359,7 @@ export function SegmentBody({
         flexDirection: 'column'
       }}
     >
+      <ClockContext.Provider value={mode === 'out' ? clock : null}>
       <SegmentHeader
         seg={seg}
         mode={mode}
@@ -389,6 +392,7 @@ export function SegmentBody({
         setDrill={setDrill}
         tab={shownTab}
       />
+      </ClockContext.Provider>
     </Paper>
   )
 }

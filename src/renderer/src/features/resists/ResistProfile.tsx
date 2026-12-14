@@ -241,8 +241,9 @@ function AxisRow({ row }: { row: MobResistAxis }): JSX.Element {
             </Typography>
             {/* Wide enough for the two-number form, which is the honest width: a column sized to
                 `n=83` would push "8 informative · 83 total" onto the tag beside it. */}
-            <Typography variant="caption" color="text.secondary" sx={{ width: 148, flex: '0 0 auto' }}>
+            <Typography component="div" variant="caption" color="text.secondary" sx={{ width: 148, flex: '0 0 auto' }}>
               {countText(est.nInformative, est.n)}
+              {est.empirical.total > 0 && <Quiet>{est.empirical.resisted} of {est.empirical.total} resisted</Quiet>}
             </Typography>
             {/* The band, its two percentages and the thin-cell caveat are ONE sentence and share one
                 cell: the numbers are what a player scales their own case from (a rank-10 spell is

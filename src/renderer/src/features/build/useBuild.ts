@@ -1,4 +1,5 @@
 import { setEffectScore } from '../../../../shared/build/effectScore'
+import { canExchange, combatSkillPoints } from '@shared/build/gearChoices'
 import { useBuildLoadout, type PlannedGear } from './useBuildLoadout'
 import { strategyAllows, strategyScorer, strategyWeights, type BuildStrategy } from '@shared/build/strategies'
 // THE BUILD TAB'S STATE (EQ Zera, 2026-09-06): the worn set read off the inventory dump, the
@@ -72,6 +73,11 @@ export interface BuildState {
   hasLiveInventory: boolean
   usingLiveInventory: boolean
   followLive: () => void
+  exchange: (a: PlanSlotId, b: PlanSlotId) => void
+  skillWeight: number
+  setSkillWeight: (weight: number) => void
+  reducedAbove200: boolean
+  setReducedAbove200: (value: boolean) => void
   manaInt: number | null
   manaWis: number | null
   setManaInt: (value: number | null) => void
@@ -133,12 +139,15 @@ export function useBuild(): BuildState {
   const { ownedOrLooted } = useOwnedOrLooted(ownership.map)
   const [ownedOnly, setOwnedOnly] = useState(false)
   const [profile, setProfile] = useRemembered<BuildProfile>('eq.build.profile', sanitizeBuildProfile)
+  const [skillWeight, setSkillWeight] = useState(0)
+  const [reducedAbove200, setReducedAbove200] = useState(false)
   const [manaInt, setManaInt] = useRemembered('eq.build.manaInt', sanitizeManaStat)
   const [manaWis, setManaWis] = useRemembered('eq.build.manaWis', sanitizeManaStat)
   const byKey = useMemo(() => new Map(index.rows.map((r) => [r.key, r])), [index.rows])
   const { worn, unknown } = useMemo(() => wornSet(inventory?.hosts ?? [], byKey), [inventory, byKey])
   const set = useMemo(() => previewSet(worn, swaps), [worn, swaps])
 
+  const exchange = exchangeHandler({ set, swaps, inventory, loadPlan })
   const excluded = useCallback(
     (row: GearRow) => (eraOnly && eraHidden(row)) || (ownedOnly && !ownedOrLooted(row)) || !strategyAllows(row, strategy),
     [eraOnly, eraHidden, ownedOnly, ownedOrLooted, strategy]
@@ -158,10 +167,10 @@ export function useBuild(): BuildState {
 
   const weights = useMemo(() => strategyWeights(strategy, classes), [strategy, classes])
   const scoreStats = useMemo(() => strategyScorer(strategy, classes), [strategy, classes])
-  const rowScore = useCallback((row: GearRow) => scoreStats(row.stats), [scoreStats])
+  const rowScore = useCallback((row: GearRow) => scoreStats(row.stats) + combatSkillPoints(row.flags) * skillWeight, [scoreStats, skillWeight])
   const hasteScore = useCallback((row: GearRow) => scoreStats({ HASTE: row.stats.HASTE }), [scoreStats])
   const manaBaseline = useMemo<ManaEstimate>(() => ({ classes, intelligence: manaInt ?? 150, wisdom: manaWis ?? 150,
-    manaWeight: weights.MP ?? 0 }), [classes, manaInt, manaWis, weights.MP])
+    manaWeight: weights.MP ?? 0, reducedAbove200 }), [classes, manaInt, manaWis, weights.MP, reducedAbove200])
   const { canLoadOwned, loadOptimal, loadBestOwned } = useLoadBestPlan({ rows: index.rows, ownership: ownership.map,
     strategy, eraOnly, eraHidden, unknown, worn, classes, weights, rowScore, hasteScore, mana: manaBaseline, loadPlan })
   const mana = useMemo(() => manaForSet(manaBaseline, worn.values(), set.values()), [manaBaseline, worn, set])
@@ -199,7 +208,7 @@ export function useBuild(): BuildState {
     ready: index.ready && inventoryReady,
     hasDump: inventory !== null,
     hasLiveInventory, usingLiveInventory, followLive,
-    manaInt, manaWis, setManaInt, setManaWis,
+    exchange, skillWeight, setSkillWeight, reducedAbove200, setReducedAbove200, manaInt, manaWis, setManaInt, setManaWis,
     exportedAt: outputUpdatedMillis(inventory?.loadedAt),
     classes,
     profile,
@@ -223,4 +232,22 @@ export function useBuild(): BuildState {
     solo,
     upgrades, farmUpgrades, leaders
   }
+}
+
+function exchangeHandler({ set, swaps, inventory, loadPlan }: Pick<ReturnType<typeof useBuildLoadout>, 'swaps' | 'inventory' | 'loadPlan'> & { set: BuildSet }): BuildState['exchange'] {
+  const exchange = (a: PlanSlotId, b: PlanSlotId): void => {
+    if (!canExchange(set, a, b)) return
+    const next = new Map<PlanSlotId, { row: GearRow; tier: number } | null>()
+    for (const [cell, item] of swaps) next.set(cell, item ? { row: item, tier: item.planTier } : null)
+    const move = (from: PlanSlotId, to: PlanSlotId): void => {
+      const row = set.get(from)
+      const tier = swaps.get(from)?.planTier ?? inventory?.hosts.find((h) => h.slot === from)?.tier ?? 0
+      if (row) next.set(to, { row, tier })
+    }
+    move(a, b)
+    move(b, a)
+    loadPlan(next)
+  }
+
+  return exchange
 }

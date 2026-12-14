@@ -156,7 +156,10 @@ export function mergeWikiItems(base: ItemDbFile, cache: WikiDatasetCache | null)
   const freshByPage = new Map(Object.values(cache.items).map((row) => [canonicalTitle(row.page), row]))
   for (const [title, row] of freshByPage) {
     const old = oldByPage.get(title)
-    const entry = mergedEntry(old, row)
+    // A morning EOZ pack can predate a later wiki delta on the same day.
+    // Keep the newer page intact, but still admit pages missing from the bundle.
+    if (old && Date.parse(cache.generatedAt) < Date.parse(base.scrapedAt)) continue
+    const entry = datedEntry(old, row, cache.generatedAt, base.classesUpdatedAt)
     for (const key of oldKeys.get(title) ?? []) items[key] = entry
     installNames(items, entry, title)
   }
@@ -188,4 +191,12 @@ function mergedEntry(old: ItemDbEntry | undefined, row: ItemDbEntry): ItemDbEntr
   return { ...old, ...row, eraTag: old?.eraTag ?? row.eraTag,
     quest: [old?.quest, row.quest].some(Boolean),
     questUses: old?.questUses?.length ? old.questUses : row.questUses ?? [] }
+}
+
+function datedEntry(old: ItemDbEntry | undefined, row: ItemDbEntry, generated: string, classesAt?: string): ItemDbEntry {
+  const entry = mergedEntry(old, row)
+  if (old?.stats?.classes && entry.stats && classesAt && Date.parse(generated) < Date.parse(classesAt)) {
+    entry.stats = { ...entry.stats, classes: old.stats.classes }
+  }
+  return entry
 }

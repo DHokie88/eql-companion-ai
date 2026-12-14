@@ -866,6 +866,17 @@ export function createOverlayWindow(kind: OverlayKind): void {
     logError('overlay:preload-error', { preloadPath, error })
   )
   forwardConsoleMessages(wc, 'overlay:console')
+  let retried = false
+  const recover = (): void => {
+    if (w.isDestroyed() || overlayWindows[kind] !== w) return
+    if (retried) { w.destroy(); return }
+    retried = true
+    w.reload()
+  }
+  wc.on('render-process-gone', (_event, details) => {
+    logError('overlay:render-process-gone', { kind, reason: details.reason })
+    recover()
+  })
 
   // External links (the event log's wiki links, Task #59) open in the user's DEFAULT BROWSER —
   // the overlay window itself must NEVER navigate away from overlay.html. Both halves of that

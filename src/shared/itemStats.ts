@@ -69,6 +69,8 @@ export interface ItemExaltationSlot {
 }
 
 export interface ItemStatBlock {
+  /** Only set for a named item with a reviewed negative-stat merge preview. */
+  growingPenalty?: boolean
   /** "No Trade", "Lore Item", "Magic Item", … display-cased, source order */
   flags: string[]
   /** equip slot as written ("CHEST", "PRIMARY SECONDARY") */

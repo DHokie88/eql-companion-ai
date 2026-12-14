@@ -88,7 +88,7 @@ function EpicBody({ cls, quest, routing }: { cls: ClassName; quest: QuestEntry; 
         <EpicHeader cls={cls} quest={quest} />
         <EpicProgress
           progress={progress}
-          total={steps.length}
+          total={progress?.total ?? steps.length}
           pinned={pinned}
           ready={api.ready}
           onTrack={() => api.toggle(quest.page)}
@@ -100,8 +100,9 @@ function EpicBody({ cls, quest, routing }: { cls: ClassName; quest: QuestEntry; 
       <Stack spacing={1.5} sx={{ minHeight: 0, overflow: 'auto', pr: 0.5 }}>
         <MapZones zones={guide.mapZones} quest={quest.page} name={quest.name} onOpenMap={routing.openMap} />
         <NextStepCard guide={guide} steps={steps} quest={quest.page} name={quest.name} onOpenMap={routing.openMap} onRoute={onRoute} />
-        <Panel title={`Steps · ${String(progress?.done ?? 0)}/${String(steps.length)}`} testid="epics-steps">
-          <QuestSteps
+        <Panel title={`Steps · ${String(progress?.done ?? 0)}/${String(progress?.total ?? steps.length)}`} testid="epics-steps">
+          {progress?.skipped && <Typography variant="caption">Robe of the Lost Circle counts once. Check the first step for a direct drop, or complete the eight crafting steps.</Typography>}
+        <QuestSteps
             steps={steps}
             progress={progress}
             ticks={ticks}

@@ -1,3 +1,4 @@
+import { dpsText, type DpsClock } from './dpsClock'
 // PLAIN-TEXT SERIALIZATION of what the combat panel is currently showing — the "copy this
 // view" feature. Pure and MUI-free (node-testable exactly like dashboardData.ts), so the
 // golden tests assert EXACT output strings: the strings ARE the spec.
@@ -80,7 +81,7 @@ function segmentStats(seg: SegmentView, mode: 'out' | 'in'): string[] {
 }
 
 /** The ranked source table. Optional columns appear only when some row HAS that data. */
-function sourceTable(rows: SourceView[], mode: 'out' | 'in'): string[] {
+function sourceTable(rows: SourceView[], mode: 'out' | 'in', clock: DpsClock | null): string[] {
   const showCrit = rows.some((r) => r.crits > 0)
   const showHit = rows.some((r) => r.misses > 0)
   const showResist = rows.some((r) => r.resists > 0)
@@ -97,7 +98,7 @@ function sourceTable(rows: SourceView[], mode: 'out' | 'in'): string[] {
   return table(
     cols,
     rows.map((e, i) => {
-      const cells = [String(i + 1), sourceName(e), formatNum(e.total), formatRate(e.dps)]
+      const cells = [String(i + 1), sourceName(e), formatNum(e.total), dpsText(clock, e)]
       if (showCrit) cells.push(e.crits > 0 ? pctText(e.critPct) : '')
       // Same omission the meter row makes: hit% is only meaningful once a swing was avoided.
       if (showHit) cells.push(e.misses > 0 ? pctText(e.hitPct) : '')
@@ -147,7 +148,7 @@ function healFooter(seg: SegmentView): string[] {
  * outgoing numbers. Optional columns appear only when some row HAS that data — a fight with no
  * avoided swings has no Hit column at all, rather than a column of '100%'.
  */
-export function formatSegmentText(seg: SegmentView, mode: 'out' | 'in'): string {
+export function formatSegmentText(seg: SegmentView, mode: 'out' | 'in', clock: DpsClock | null = null): string {
   const rows = mode === 'out' ? seg.entities : seg.incoming
   const out: string[] = [subjectLine(null, seg), ...statLines(segmentStats(seg, mode))]
 
@@ -162,7 +163,7 @@ export function formatSegmentText(seg: SegmentView, mode: 'out' | 'in'): string 
     return out.join('\n')
   }
 
-  out.push('', ...sourceTable(rows, mode))
+  out.push('', ...sourceTable(rows, mode, clock))
   if (mode === 'in') out.push(...healFooter(seg))
   return out.join('\n')
 }

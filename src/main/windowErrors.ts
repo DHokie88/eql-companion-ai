@@ -95,7 +95,7 @@ export function captureMainWindowErrors(wc: Electron.WebContents, window: Window
     // ONE CRASH IS ONE COUNT (JOS-96) — counted here rather than off `logError`, because this
     // handler writes TWO log lines per crash (the details, then the recovery reload) and counting
     // lines would report every crash as two. `mainErrorLogLines` still sees both, correctly.
-    // MAIN WINDOW ONLY: overlays get `forwardConsoleMessages` but no crash handler, so an overlay
+    // MAIN WINDOW ONLY: overlays have separate recovery in windows.ts, so an overlay
     // crash is invisible to this counter and `telemetry/health.ts` says so.
     noteRendererCrash()
     // THE DETAILS RIDE ALONG UNDERNEATH the three fields the wire reads, so `errors.log` on the

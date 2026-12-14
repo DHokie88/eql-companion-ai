@@ -43,6 +43,7 @@ function pages(): ItemDbFile['items'][string][] {
 const SLOT_TOKENS: [token: string, canonical: string | null][] = [
   // the 18 canonical spellings (PRIMARY 1706 … AMMO 88)
   ['PRIMARY', 'PRIMARY'],
+  ['PRIMARY,', 'PRIMARY'],
   ['SECONDARY', 'SECONDARY'],
   ['CHEST', 'CHEST'],
   ['HEAD', 'HEAD'],
@@ -93,7 +94,7 @@ const SLOT_TOKENS: [token: string, canonical: string | null][] = [
 ]
 
 test('every measured slot token maps to a canonical slot or to silence', () => {
-  assert.equal(SLOT_TOKENS.length, 41, 'the measured inventory is 41 distinct tokens (2026-10-18 rescrape)')
+  assert.equal(SLOT_TOKENS.length, 42, 'includes the comma token on Drolvarg Warcaller')
   for (const [token, canonical] of SLOT_TOKENS) {
     const { slots, unknown } = normalizeSlotTokens(token)
     assert.deepEqual(unknown, [], `${token} should be known to the table`)
@@ -209,7 +210,7 @@ test('the class table covers the whole committed corpus', () => {
   }
   // Floors under the 2026-08-04 measurement (ALL 4752 bare rows, except 757, NONE 227).
   assert.ok(allRows >= 4000, `only ${allRows} plain ALL rows`)
-  assert.ok(exceptRows >= 700, `only ${exceptRows} 'except' rows`)
+  assert.equal(exceptRows, 0, 'December wiki refresh enumerates the allowed classes explicitly')
   assert.ok(noneRows >= 150, `only ${noneRows} NONE rows`)
   // The measured token inventory: 16 codes + ALL/All + NONE/None + except + two annotations —
   // plus `War`, the one Title Case class code the 2026-08-22 rescrape added (the case fold

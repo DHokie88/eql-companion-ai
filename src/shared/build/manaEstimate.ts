@@ -8,6 +8,7 @@ export interface ManaEstimate {
   wisdom: number
   /** Value of one raw mana point in the selected strategy. */
   manaWeight: number
+  reducedAbove200?: boolean
 }
 
 const INT_FULL: readonly ClassAbbr[] = ['WIZ', 'MAG', 'NEC', 'ENC']
@@ -17,12 +18,14 @@ const WIS_HYBRID: readonly ClassAbbr[] = ['PAL', 'RNG', 'BST']
 
 /** Approximate pools from the user's model: 9.4 mana/stat full, half for hybrid. */
 export function estimatedMana(model: ManaEstimate): number {
+  // EQL Tools dffe5d2a: one reported swap, not a confirmed server formula.
+  const effective = (stat: number): number => model.reducedAbove200 && stat > 200 ? 200 + (stat - 200) * (0.654 / 2.5) : stat
   const pools: number[] = []
   for (const cls of model.classes) {
-    if (INT_FULL.includes(cls)) pools.push(model.intelligence * 9.4)
-    else if (WIS_FULL.includes(cls)) pools.push(model.wisdom * 9.4)
-    else if (INT_HYBRID.includes(cls)) pools.push(model.intelligence * 4.7)
-    else if (WIS_HYBRID.includes(cls)) pools.push(model.wisdom * 4.7)
+    if (INT_FULL.includes(cls)) pools.push(effective(model.intelligence) * 9.4)
+    else if (WIS_FULL.includes(cls)) pools.push(effective(model.wisdom) * 9.4)
+    else if (INT_HYBRID.includes(cls)) pools.push(effective(model.intelligence) * 4.7)
+    else if (WIS_HYBRID.includes(cls)) pools.push(effective(model.wisdom) * 4.7)
   }
   pools.sort((a, b) => b - a)
   return (pools[0] ?? 0) + (pools[1] ?? 0)

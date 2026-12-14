@@ -28,7 +28,7 @@ export function useLoadBestPlan({ rows, ownership, strategy, eraOnly, eraHidden,
   }, [ownership])
   const loadSuggested = useCallback((mode: 'optimal' | 'owned'): void => {
     const candidates = loadBuildCandidates(rows, ownership, mode, (row) =>
-      strategyAllows(row, strategy) && (mode === 'owned' || !eraOnly || !eraHidden(row)))
+      strategyAllows(row, strategy) && (!eraOnly || !eraHidden(row)))
     if (candidates.length === 0) return
     const locked = new Set(unknown.map((item) => item.cell))
     loadPlan(estimatedPlan({ candidates, cells: BUILD_CELLS, worn, locked,

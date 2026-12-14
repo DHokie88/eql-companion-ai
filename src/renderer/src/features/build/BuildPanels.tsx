@@ -5,6 +5,7 @@
 import type { JSX } from 'react'
 import { Box, Button, Chip, IconButton, Paper, Stack, Typography } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
+import { canExchange } from '@shared/build/gearChoices'
 import type { GearRow } from '@shared/planner/gear'
 import { planSlotLabel, type PlanSlotId } from '@shared/planner/types'
 import { coverExcept, type CellUpgrade } from '../../../../shared/build/optimizer'
@@ -74,6 +75,16 @@ function SetRowName({
   return <BuildItemName name={row.name}>{line}</BuildItemName>
 }
 
+function Exchange({ build, cell }: { build: BuildState; cell: PlanSlotId }): JSX.Element | null {
+  const options = BUILD_CELLS.filter((other) => canExchange(build.set, cell, other))
+  if (!options.length) return null
+  return <select value="" aria-label={'Exchange ' + planSlotLabel(cell)} style={{ fontSize: 11, maxWidth: 82 }}
+    onChange={(event) => build.exchange(cell, event.target.value as PlanSlotId)}>
+    <option value="">Swap with…</option>
+    {options.map((other) => <option key={other} value={other}>{planSlotLabel(other)}</option>)}
+  </select>
+}
+
 function SetRow({ cell, build, onOpenLoot }: { cell: PlanSlotId; build: BuildState; onOpenLoot: (item: string) => void }): JSX.Element {
   const row = build.set.get(cell) ?? null
   const swapped = build.swaps.has(cell)
@@ -84,6 +95,7 @@ function SetRow({ cell, build, onOpenLoot }: { cell: PlanSlotId; build: BuildSta
         {planSlotLabel(cell)}
       </Typography>
       <Icon row={row} />
+      <Exchange build={build} cell={cell} />
       <SetRowName row={row} unknown={unknown} swapped={swapped} tier={build.swaps.get(cell)?.planTier} onOpenLoot={onOpenLoot} />
       {swapped && <Chip size="small" label="trying" color="primary" variant="outlined" sx={{ height: 18, fontSize: 9 }} />}
       {row && <BuildRowScore score={build.rowScore(row)} row={row} weights={build.weights} cover={coverExcept(build.set, [cell])} />}

@@ -84,8 +84,10 @@ export function scaleGearStats(
   stats: GearStats,
   state: ItemUpgradeState,
   voidSynth = false,
-  accuracy: 'explicit' | 'generated' = 'explicit'
+  rule: 'explicit' | 'generated' | { accuracy: 'explicit' | 'generated'; growingPenalty?: boolean } = 'explicit'
 ): GearStats {
+  const accuracy = typeof rule === 'string' ? rule : rule.accuracy
+  const growingPenalty = typeof rule === 'string' ? false : rule.growingPenalty
   const s = normalizeUpgradeState(state)
   const out: GearStats = {}
   // Iterated over the CLOSED key list rather than the object's own keys, so a scaled vector always
@@ -93,7 +95,8 @@ export function scaleGearStats(
   for (const key of GEAR_STAT_KEYS) {
     const base = stats[key]
     if (base === undefined) continue
-    out[key] = scaleGearStat(key, base, s, accuracy)
+    out[key] = growingPenalty && upgradeStatClass(key) === 'primary'
+      ? scalePrimary(base, s, true) : scaleGearStat(key, base, s, accuracy)
   }
   const ranked = voidAtTier(undefined, s, voidSynth)
   if (ranked !== undefined && out.SV_VOID === undefined && out.SV_CORRUPTION === undefined) out.SV_VOID = ranked
@@ -102,7 +105,8 @@ export function scaleGearStats(
 
 /** The same row at `state` — the map the gear table runs on every slider move. */
 export function scaleGearRow(row: GearRow, state: ItemUpgradeState): GearRow {
-  return { ...row, stats: scaleGearStats(row.stats, state, row.voidSynth === true, row.accuracySource ?? 'explicit') }
+  const stats = scaleGearStats(row.stats, state, row.voidSynth === true, { accuracy: row.accuracySource ?? 'explicit', growingPenalty: row.key === 'bracer of the witless' })
+  return { ...row, stats }
 }
 
 /**

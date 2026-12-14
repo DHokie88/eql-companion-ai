@@ -1,3 +1,5 @@
+import { useDpsClock } from '../features/combat/DpsControl'
+import { dpsText, type DpsClock } from '../features/combat/dpsClock'
 // meterBars — the damage overlay's BAR BODY: the ranked entity list and, one click down, the
 // breakdown for one entity. Split out of OverlayMeter so that file is the window chrome (header,
 // selector, footer) and this one is the meter itself.
@@ -270,10 +272,19 @@ function MeterEmpty({ live }: { live: boolean }): JSX.Element {
 /** The level-1 ranked source list: one bar per entity, EVERY entity. There is no row budget any
  *  more (owner feedback 2026-08-05) — the content pane scrolls instead of the meter deciding for
  *  you which of your group is worth seeing. */
+function aggregateRate(seg: SegmentView, clock: DpsClock): string {
+  const elapsed = formatRate(seg.outDps)
+  if (clock.mode === 'Fight' || seg.activeSec <= 0) return elapsed
+  const active = 'act ' + formatRate(seg.activeDps)
+  return clock.mode === 'Both' ? elapsed + ' · ' + active : active
+}
+
 function SourceLines({
+  clock,
   sources,
   setDrill
 }: {
+  clock: DpsClock
   sources: SourceView[]
   setDrill: ((d: Drill | null) => void) | null
 }): JSX.Element {
@@ -291,7 +302,7 @@ function SourceLines({
               {KIND_SUFFIX[e.kind] ?? ''}
             </>
           }
-          right={`${formatRate(e.dps)} · ${fmt(e.total)}`}
+          right={`${dpsText(clock, e)} · ${fmt(e.total)}`}
           onClick={setDrill ? () => setDrill({ entityId: e.id }) : undefined}
         />
       ))}
@@ -373,6 +384,7 @@ export function MeterBars({
 }): JSX.Element {
   // The SAME preference the Combat tab reads, out of the same localStorage key — one origin, one
   // store, and a 'storage' event when the other window's Preferences tab writes it.
+  const clock = useDpsClock(seg?.activeSec ?? 0)
   const [combine] = useCombinePetRow()
   // …and the SAME scope filter, out of the same shared module (features/combat/meterScope). It
   // returns the identical array by reference when nothing is filtered out, so a solo session
@@ -394,14 +406,14 @@ export function MeterBars({
   // THE AGGREGATE THE TITLE BAR USED TO CARRY (JOS-158) — the same `SegmentView.outDps`, moved
   // rather than recomputed, so the number a pinned meter shows did not change on the day its
   // label appeared. The crumb states what it covers; see overlay/meterCrumb.tsx.
-  const total: CrumbTotal = { text: formatRate(seg.outDps), accent: ACCENT }
+  const total: CrumbTotal = { text: aggregateRate(seg, clock), accent: ACCENT }
 
   if (panel.level !== 1)
     return <DrilledBars panel={panel} activeSec={seg.activeSec} dur={dur} total={total} setDrill={setDrill} />
 
   return (
     <MeterCrumb name={null} dur={dur} total={total} onBack={null}>
-      <SourceLines sources={panel.sources} setDrill={setDrill} />
+      <SourceLines clock={clock} sources={panel.sources} setDrill={setDrill} />
     </MeterCrumb>
   )
 }

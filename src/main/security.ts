@@ -75,6 +75,7 @@ export interface ExternalLinkRule {
  */
 export const EXTERNAL_LINK_ALLOWLIST: readonly ExternalLinkRule[] = [
   { host: 'eqlwiki.com' },
+  { host: 'eqlegendsruby.org', pathPrefix: '/search.html' },
   { host: 'www.eqlwiki.com' },
   { host: 'wiki.project1999.com' },
   { host: 'github.com', pathPrefix: '/Zeratfule/EQ-Zera' },

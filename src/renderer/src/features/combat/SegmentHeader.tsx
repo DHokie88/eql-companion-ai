@@ -1,3 +1,5 @@
+import { DpsControl, ClockContext } from './DpsControl'
+import { useContext } from 'react'
 // THE METER PANEL'S HEADER ROW — the segment's title, its stat run, and hard right of it the
 // copy affordance. Split out of SegmentPanel.tsx, which sits at the measured 400-code-line
 // ceiling (the rule here is to split, never to ratchet).
@@ -104,6 +106,10 @@ function SlowChip({ seg, mode }: { seg: SegmentView; mode: MeterMode }): React.J
  * panel (not to the tab's top bar), because what it copies is whatever level this panel is
  * currently showing.
  */
+function activeClock(clock: { mode: string } | null, seconds: number): boolean {
+  return clock?.mode === 'Active' && seconds > 0
+}
+
 export function SegmentHeader({
   seg,
   mode,
@@ -127,6 +133,7 @@ export function SegmentHeader({
   /** null in the Healing dimension — see the comment below. */
   copyView: (() => string) | null
 }): React.JSX.Element {
+  const clock = useContext(ClockContext)
   const heal = mode === 'heal'
   return (
     <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: 1, flexShrink: 0 }}>
@@ -135,6 +142,7 @@ export function SegmentHeader({
         {seg.active && <CircleIcon sx={{ fontSize: 10, color: 'success.main', ml: 1, verticalAlign: 'middle' }} />}
       </Typography>
       <Stack direction="row" spacing={0.5} alignItems="baseline" sx={{ minWidth: 0 }}>
+        {clock && <DpsControl />}
         {/* The rate carries its own UNIT WORD, so a healing headline can never be read as dps:
             `formatHealRate` prints 'hps' (lib/formatRate — one formatter, every surface). */}
         <Typography
@@ -142,8 +150,8 @@ export function SegmentHeader({
           sx={{ color: heal ? HEAL_COLOR : mode === 'out' ? 'primary.main' : KIND_COLOR.enemy }}
           title={heal ? healTotalTitle(seg.healing) : undefined}
         >
-          {heal ? formatHealRate(dps) : formatRate(dps)}{' '}
-          <ActiveDpsNote seg={seg} mode={mode} dps={dps} activeDps={activeDps} />
+          {heal ? formatHealRate(dps) : formatRate(activeClock(clock, seg.activeSec) ? activeDps : dps)}{' '}
+          {clock?.mode === 'Both' && <ActiveDpsNote seg={seg} mode={mode} dps={dps} activeDps={activeDps} />}
           <Typography component="span" variant="caption" color="text.secondary">
             {/* The bare total, testid'd because it is the number JOS-170 is about: it must follow
                 the drill and the pet preference, and only the real app can say that it does. */}

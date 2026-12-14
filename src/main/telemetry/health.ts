@@ -104,7 +104,7 @@ export function noteErrorLogLine(n = 1): void {
  * crash as two. `mainErrorLogLines` still counts both, and correctly: two lines really were
  * written.
  *
- * MAIN WINDOW ONLY. Overlay windows are created without a `render-process-gone` handler, so an
+ * MAIN WINDOW ONLY. Overlay recovery is tracked separately from main-window health, so an
  * overlay crash is invisible to this counter. Stated here rather than quietly implied.
  */
 export function noteRendererCrash(n = 1): void {

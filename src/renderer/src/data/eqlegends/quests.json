@@ -33039,6 +33039,71 @@
       ]
     },
     {
+      "name": "Iksar Penance",
+      "page": "Iksar Penance",
+      "startZone": "Cabilis",
+      "giver": "Varies per Class",
+      "classes": [
+        "Monk",
+        "Necromancer",
+        "Shaman",
+        "Shadow Knight",
+        "Warrior"
+      ],
+      "relatedZones": [
+        "ZONE_NAME"
+      ],
+      "relatedNpcs": [
+        "The Toilmaster"
+      ],
+      "rewards": [
+        {
+          "name": "ITEM_NAME"
+        }
+      ],
+      "requiredItems": [
+        "Ragged Book",
+        "Hammer of Exoneration",
+        "Penance Bag",
+        "Grotesque Mortar and Pestle"
+      ],
+      "expReward": true,
+      "steps": [
+        "Obtain Ragged Book from the class specific starter, using the unique dialogue for that NPC. (See below)",
+        "Speak with the class specific starter in Cabilis.",
+        "Obtain Ragged Book.",
+        "Turn in the Ragged Book to the Toilmaster and keep the book he returns to you",
+        "Obtain Hammer of Exoneration from Toilmaster (/say 'I need the hammer' to him)",
+        "TIP: (You can get multiple hammers and combine them up to +4 to move the proc to a better weapon)",
+        "Obtain Penance Bag from Toilmaster (/say 'I need the bag' to him)",
+        "Obtain Grotesque Mortar and Pestle from a mortician in a building next to the Necromancer guild (/say 'I need the mortar and pestle' to him)",
+        "Farm with the hammer proc until you have 8 Bones, combine them in the mortar and pestle. Repeat 7 times.",
+        "Combine 7 Bone Dust and one Flask of Bloodwater in the Bag",
+        "Return Combined Bag and Book back to the Class quest giver"
+      ],
+      "stepLinks": [
+        [],
+        [
+          {
+            "page": "Cabilis"
+          }
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          {
+            "page": "a mortician"
+          }
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
       "name": "Iksar Prisoner Quest",
       "page": "Iksar Prisoner Quest",
       "startZone": "East Cabilis",
@@ -64275,6 +64340,90 @@
       ]
     },
     {
+      "name": "Summoner Arte Quest",
+      "page": "Summoner Arte Quest",
+      "startZone": "Cabilis",
+      "giver": "Treatise on the Summoner Arte",
+      "classes": [
+        "ALL"
+      ],
+      "relatedZones": [
+        "Burning Woods",
+        "Temple of Droga",
+        "Kaesora",
+        "Lake of Ill Omen",
+        "Karnor's Castle",
+        "The Ruins of Sebilis"
+      ],
+      "relatedNpcs": [
+        "a forbidden scribe",
+        "Atheling Plague",
+        "Soothsayer Dregzak",
+        "Xalgoz",
+        "Chancellor of Di`Zok",
+        "Caller of Sathir",
+        "Emperor Chottal"
+      ],
+      "steps": [
+        "Slay Atheling Plague, who is skilled in the ways of the Summoner Arte. (Burning Woods)",
+        "Slay Soothsayer Dregzak, who is skilled in the ways of the Summoner Arte. (Temple of Droga)",
+        "Slay Xalgoz, who is skilled in the ways of the Summoner Arte. (Kaesora)",
+        "Slay Chancellor of Di`Zok, who is skilled in the ways of the Summoner Arte. (Lake of Ill Omen)",
+        "Slay Caller of Sathir, who is skilled in the ways of the Summoner Arte. (Karnor's Castle)",
+        "Slay Emperor Chottal, who is skilled in the ways of the Summoner Arte. (The Ruins of Sebilis)"
+      ],
+      "stepLinks": [
+        [
+          {
+            "page": "Atheling Plague"
+          },
+          {
+            "page": "Burning Woods"
+          }
+        ],
+        [
+          {
+            "page": "Soothsayer Dregzak"
+          },
+          {
+            "page": "Temple of Droga"
+          }
+        ],
+        [
+          {
+            "page": "Xalgoz"
+          },
+          {
+            "page": "Kaesora"
+          }
+        ],
+        [
+          {
+            "page": "Chancellor of Di`Zok"
+          },
+          {
+            "page": "Lake of Ill Omen"
+          }
+        ],
+        [
+          {
+            "page": "Caller of Sathir"
+          },
+          {
+            "page": "Karnor's Castle"
+          }
+        ],
+        [
+          {
+            "page": "Emperor Chottal"
+          },
+          {
+            "page": "The Ruins of Sebilis"
+          }
+        ]
+      ]
+    },
+    {
       "name": "Supplies for the New Sebilisian Expedition",
       "page": "Supplies for the New Sebilisian Expedition",
       "startZone": "The Northern Desert of Ro",
@@ -78994,6 +79143,29 @@
       ]
     },
     {
+      "name": "Unfortunate news",
+      "page": "Unfortunate news",
+      "startZone": "Finishing the quest Call for Aid",
+      "classes": [
+        "ALL"
+      ],
+      "relatedZones": [
+        "Lake Nerius"
+      ],
+      "relatedNpcs": [
+        "Dorian G`Wyn"
+      ],
+      "requiredItems": [
+        "A Curt Dismissal",
+        "Exorbitant Commission",
+        "Ordination of Might"
+      ],
+      "expReward": true,
+      "steps": [
+        "Deliver the responses back to Dorian in Lake Nerius"
+      ]
+    },
+    {
       "name": "Unfortunate News",
       "page": "Unfortunate News",
       "startZone": "Lake Nerius",
@@ -84019,5 +84191,6 @@
         "You also receive a minor item."
       ]
     }
-  ]
+  ],
+  "supplementedAt": "2026-12-14T19:47:20.723Z"
 }

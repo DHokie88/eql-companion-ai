@@ -22,6 +22,18 @@ export const UPSTREAM_BASE = {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '0.35.0', date: '2026-12-14',
+    entries: [
+      { kind: 'new', text: 'Compare item class restrictions from EQLWiki and Ruby, including Beastlord and Berserker eligibility.' },
+      { kind: 'new', text: 'Browse updated Kunark items, spell references and respawn estimates. Your own timers still take priority.' },
+      { kind: 'new', text: 'Exchange compatible gear slots and set a personal score for combat skill bonuses. Best owned now respects the selected era.' },
+      { kind: 'new', text: 'Choose Fight, Active or Both for outgoing source rows in Combat and the damage overlays. Active uses shared segment combat time.' },
+      { kind: 'new', text: 'Test reduced INT and WIS returns above 200 in Build. See the observed resist count beside each estimate.' },
+      { kind: 'changed', text: 'Count the two Monk robe routes once and use the observed penalty direction for Bracer of the Witless upgrades.' },
+      { kind: 'fixed', text: 'Open working EQLWiki citations from Ask EQ Oracle. A crashed overlay retries once and closes if it fails again.' }
+    ]
+  },
+  {
     version: '0.34.0', date: '2026-12-14',
     entries: [
       { kind: 'new', text: 'Browse spells through Classic and Kunark, preview later expansions, or search the full client catalog.' },

@@ -106,7 +106,7 @@ export function oracleSourceUrl(value: unknown): string | null {
     const url = new URL(value)
     if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
     if (url.hostname === 'discord.com' && /^\/channels\/\d+\/\d+(?:\/\d+)?\/?$/.test(url.pathname)) return url.href
-    if (url.hostname === 'eqlwiki.com' && url.pathname.startsWith('/wiki/')) return url.href
+    if (url.hostname === 'eqlwiki.com' && /^\/[^/?]+$/.test(url.pathname + url.search)) return url.href
     if (videoUrl(url)) return url.href
   } catch { return null }
   return null

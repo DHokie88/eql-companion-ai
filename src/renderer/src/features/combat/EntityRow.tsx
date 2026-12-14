@@ -1,3 +1,4 @@
+import { useRowRate } from './DpsControl'
 // ONE ROW of the source meter — the ranked bar that IS the combat tab's level 1. Its
 // value-equality memo is the reason a 1s snapshot tick doesn't re-render a frozen fight's whole
 // list, so it lives in its own module with that gate.
@@ -6,7 +7,7 @@ import { memo, useState } from 'react'
 import { Box, Chip, Collapse, Typography } from '@mui/material'
 import { Bar, KIND_COLOR, RESIST_COLOR, SkillBar } from './combatShared'
 import { flattenSkills } from './dashboardData'
-import { formatNum as fmt, formatRate } from '../../lib/formatRate'
+import { formatNum as fmt } from '../../lib/formatRate'
 import type { SourceView } from '@shared/combat'
 import { Tooltip } from '../../lib/Tooltip'
 import { PALETTE, withAlpha } from '../../../../shared/palette'
@@ -117,6 +118,7 @@ export const EntityRow = memo(function EntityRow({
 }): React.JSX.Element {
   // Fallback inline expand (the same flat, category-colored skill list) for the incoming
   // view, which has no drill-down; the outgoing view uses onDrill instead.
+  const rate = useRowRate()
   const [open, setOpen] = useState(false)
   const crit = e.critPct >= 1 ? ` · ${Math.round(e.critPct)}% crit` : ''
   const onClick = onDrill ?? (e.skills.length ? () => setOpen((o) => !o) : undefined)
@@ -150,7 +152,7 @@ export const EntityRow = memo(function EntityRow({
             {!compact && <StatBadges e={e} />}
           </>
         }
-        right={compact ? formatRate(e.dps) : `${fmt(e.total)} · ${formatRate(e.dps)}${crit}`}
+        right={compact ? rate(e) : `${fmt(e.total)} · ${rate(e)}${crit}`}
       />
       {!onDrill && (
         <Collapse in={open}>

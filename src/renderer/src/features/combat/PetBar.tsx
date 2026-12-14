@@ -1,3 +1,4 @@
+import { useRowRate } from './DpsControl'
 // The nested PET row — one line item inside your damage breakdown, drillable to the pet's own
 // skills. Shared by the Combat tab's meter panel and the Overview DPS card so the pet reads the
 // same on both (one look, one source of truth — the same rule combatShared exists for).
@@ -11,7 +12,7 @@ import type { JSX } from 'react'
 import { Typography } from '@mui/material'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { Bar, KIND_COLOR } from './combatShared'
-import { formatNum, formatRate } from '../../lib/formatRate'
+import { formatNum } from '../../lib/formatRate'
 import type { PetRow } from './petRows'
 
 export function PetBar({
@@ -24,6 +25,7 @@ export function PetBar({
   /** Present ⇒ the row drills into the pet's own skill breakdown. */
   onDrill?: () => void
 }): JSX.Element {
+  const rate = useRowRate()
   return (
     <Bar
       color={KIND_COLOR.pet}
@@ -44,7 +46,7 @@ export function PetBar({
       // `rate · total`, the SAME right end every other row of a drill now carries (JOS-35): the
       // pet's dps used to ride in the stat run, which left it as the one line in the list whose
       // rate was somewhere else.
-      right={`${formatRate(pet.dps)} · ${formatNum(pet.total)}`}
+      right={`${rate(pet)} · ${formatNum(pet.total)}`}
     />
   )
 }

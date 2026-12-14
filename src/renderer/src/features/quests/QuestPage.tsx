@@ -110,7 +110,7 @@ function StepsSection({
   where: Pick<QuestStepsProps, 'chips' | 'quest' | 'onOpenMap' | 'needs'>
 }): JSX.Element {
   const done = progress?.done ?? 0
-  const title = steps.length === 0 ? 'Steps' : `Steps · ${String(done)}/${String(steps.length)}`
+  const title = steps.length === 0 ? 'Steps' : `Steps · ${String(done)}/${String(progress?.total ?? steps.length)}`
   return (
     <Section title={title}>
       {progress?.complete === true && (

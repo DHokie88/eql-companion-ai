@@ -227,7 +227,7 @@ function compareOneBlock(
   extraKeys: Set<string>
 ): number {
   const base = readGearStats(block).stats
-  const fast = scaleGearStats(base, state, synthesizesVoidSave(block, { full: 1, fraction: 0 }))
+  const fast = scaleGearStats(base, state, synthesizesVoidSave(block, { full: 1, fraction: 0 }), { accuracy: 'explicit', growingPenalty: block.growingPenalty })
   const slow = vectorOf(scaleStatBlock(block, state))
   let compared = 0
   for (const [key, value] of Object.entries(fast)) {
@@ -310,6 +310,7 @@ test('the unindexed stat keys are exactly the per-item facts and the qualified d
     'FIRE_DMG',
     'MAGIC_DMG',
     'POISON_DMG',
+    'REC_LEVEL',
     'REQUIRED_LEVEL'
   ])
 })

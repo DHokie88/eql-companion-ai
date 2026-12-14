@@ -133,6 +133,7 @@ export function QuestSteps({ steps, progress, ticks, onTick, chips, quest = '', 
   return (
     <Box sx={{ display: 'grid', gap: 0.5 }} data-testid="quest-steps">
       {steps.map((step, i) => {
+        if (progress?.skipped?.has(i)) return null
         const auto = progress?.auto.has(i) ?? false
         const here = chips?.[i] ?? []
         return (

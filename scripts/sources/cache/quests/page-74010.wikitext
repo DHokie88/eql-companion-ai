@@ -1,0 +1,88 @@
+{{Era}}
+[[File:npc_XXXX.png|thumb|Quest_Giver_Name]]
+{| class="questTopTable"
+! ''' Starts In: '''
+| [[Cabilis]]
+|-
+! ''' Quest Giver: '''
+| Varies per Class
+|-
+! ''' Minimum Level: '''
+| ?
+|-
+! ''' Classes: '''
+|[[Monk]], [[Necromancer]], [[Shaman]], [[Shadow Knight]], [[Warrior]]
+|-
+! ''' Related Zones: '''
+| [[ZONE_NAME]]
+|-
+! ''' Related NPCs: '''
+| [[The Toilmaster]]
+|-
+! ''' Required Faction: '''
+| Dubious / Apprehensive / Indifferent / Amiable / Kindly / Warmly / Ally at all/some steps
+|}
+
+= Reward =
+
+<ul>
+<li>{{:ITEM_NAME}}</li>
+</ul>
+
+= Summary =
+{{CheckboxList}}
+* Obtain [[Ragged Book]] from the class specific starter, using the unique dialogue for that NPC. (See below)
+** Speak with the class specific starter in [[Cabilis]].
+** Obtain [[Ragged Book]].
+** Turn in the [[Ragged Book]] to the Toilmaster and keep the book he returns to you
+** Obtain [[Hammer of Exoneration]] from Toilmaster (/say 'I need the hammer' to him)
+**       TIP: (You can get multiple hammers and combine them up to +4 to move the proc to a better weapon)
+** Obtain [[Penance Bag]] from Toilmaster (/say 'I need the bag' to him)
+** Obtain [[Grotesque Mortar and Pestle]] from [[a mortician]] in a building next to the Necromancer guild (/say 'I need the mortar and pestle' to him)
+** Farm with the hammer proc until you have 8 Bones, combine them in the mortar and pestle.  Repeat 7 times.
+** Combine 7 Bone Dust and one Flask of Bloodwater in the Bag
+** Return Combined Bag and Book back to the Class quest giver
+{{End}}
+
+= Walkthrough =
+
+Quest Starters by Class:
+
+: Monk - Master Raska
+: Necromancer - Nihilist Zeegarn
+: Shadow Knight - Squire Gristle (Say 'no')
+: Shaman - Heirophant Oxyn
+: Warrior - Crusader Zixo
+
+NOTE: Beastlords do not have to do the Penance quest.  Do the first quest from [[Prime Patriarch Vuzx]] to get your Claw of the Cub
+
+
+You say, "Hail, NPC_NAME"
+
+: NPC_NAME says, '"Dialogue.'
+
+'''You receive [[QUEST_ITEM]].'''
+
+Hand [[QUEST_ITEM]] to [[NPC_NAME]]:
+
+: NPC_NAME says, '"Dialogue.'
+
+<div class="facblock">
+* Your faction standing with [[FACTION_NAME]] has been adjusted by X.
+* Your faction standing with [[FACTION_NAME]] has been adjusted by -Y.
+* Your faction standing with [[FACTION_NAME]] has been adjusted by -Z.
+</div>
+{{YouGainExperience}}
+
+'''You receive the [[ITEM_NAME]] and X-Y copper / silver / gold / platinum.'''
+
+= Notes =
+
+* Add factual tips, warnings, faction requirements, spawn information, or alternate steps here.
+
+= Related Quests =
+
+* [[RELATED_QUEST]]
+
+[[Category:Quests]]
+[[Category:ZONE_NAME]]

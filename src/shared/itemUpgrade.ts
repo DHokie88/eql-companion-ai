@@ -336,8 +336,18 @@ export function upgradeStatClass(key: string): UpgradeStatClass {
 
 // ---- the scaling rules ----------------------------------------------------------
 
+function growingStat(base: number, state: ItemUpgradeState): number {
+  const magnitude = -base
+  const s = normalizeUpgradeState(state)
+  if (!s.full) return base
+  if (magnitude <= RULES.primary.smallThreshold) return base - s.full
+  return -Math.floor(magnitude + magnitude * Math.log2(totalProgression(s)) / RULES.primary.divisor)
+}
+
 /** PRIMARY: see the header. Tier 0 and a zero base return the base untouched. */
-export function scalePrimary(base: number, state: ItemUpgradeState): number {
+export function scalePrimary(base: number, state: ItemUpgradeState, growingPenalty = false): number {
+  // Bracer of the Witless, Community merge preview 2026-12-10. Do not infer from era.
+  if (base < 0 && growingPenalty) return growingStat(base, state)
   const s = normalizeUpgradeState(state)
   if (!Number.isFinite(base) || s.full <= 0) return base
   if (base === 0) return 0
@@ -488,14 +498,14 @@ function renderStatValue(source: string, scaled: number): string {
   return `${body}${suffix}`
 }
 
-function scaleStat(stat: ItemStat, state: ItemUpgradeState, weapon: boolean): ItemStat {
+function scaleStat(stat: ItemStat, state: ItemUpgradeState, weapon: boolean, growingPenalty: boolean | undefined): ItemStat {
   const cls = upgradeStatClass(stat.key)
   const base = statNumber(stat.value)
   if (base === undefined) return stat
   let scaled: number
   switch (cls) {
     case 'primary':
-      scaled = scalePrimary(base, state)
+      scaled = scalePrimary(base, state, growingPenalty)
       break
     case 'flat':
       scaled = scaleFlat(base, state)
@@ -555,8 +565,8 @@ function scaleRangeText(range: string | undefined, state: ItemUpgradeState): str
 export function scaleStatBlock(block: ItemStatBlock, state: ItemUpgradeState): ItemStatBlock {
   const s = normalizeUpgradeState(state)
   const weapon = isScalingWeapon(block)
-  const stats = block.stats.map((st) => scaleStat(st, s, weapon))
-  const saves = block.saves.map((sv) => scaleStat(sv, s, weapon))
+  const stats = block.stats.map((st) => scaleStat(st, s, weapon, block.growingPenalty))
+  const saves = block.saves.map((sv) => scaleStat(sv, s, weapon, block.growingPenalty))
   const accuracy = generatedAccuracy(block, s)
   if (accuracy !== undefined) stats.push({ key: WEAPON_ACCURACY_KEY, value: `+${formatScaled(accuracy)}%` })
   if (synthesizesVoidSave(block, s)) saves.push({ key: 'SV VOID', value: `+${String(s.full * RULES.void.perTier)}` })

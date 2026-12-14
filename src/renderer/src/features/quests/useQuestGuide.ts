@@ -63,7 +63,7 @@ export function useQuestGuide(quest: QuestEntry, progress: QuestProgress | undef
   }, [quest, locs, heldKeys])
   const next = useMemo(() => {
     const hand = new Set(ticks)
-    return nextStepIndex(quest.steps?.length ?? 0, (i) => (progress?.auto.has(i) ?? false) || hand.has(i))
+    return nextStepIndex(quest.steps?.length ?? 0, (i) => progress?.skipped?.has(i) === true || (progress?.auto.has(i) ?? false) || hand.has(i))
   }, [quest.steps, progress, ticks])
   const nextZone = useMemo(() => (next === null ? null : stepZoneOrTrail(quest, next, locs, base.needs)), [quest, next, locs, base.needs])
   return { locs, ...base, next, nextZone, here }
