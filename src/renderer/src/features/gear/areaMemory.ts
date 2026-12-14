@@ -125,7 +125,8 @@ export const AREA_FORM_TIER = {
   'eq.travel.options': 'restart',
   'eq.travel.route': 'session',
   'eq.items.search': 'session',
-  'eq.items.filters': 'session'
+  'eq.items.filters': 'session',
+  'eq.epics.class': 'session'
 } as const satisfies Record<string, MemoryTier>
 
 /** Entered total stats are session estimates; missing data remains explicitly unknown. */

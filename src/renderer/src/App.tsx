@@ -72,6 +72,8 @@ import { QuestsBranch } from './features/quests/QuestsView'
 import { ZoneLootBranch } from './features/zoneloot/ZoneLootView'
 import { CraftingBranch } from './features/crafting/CraftingView'
 import { TravelBranch } from './features/travel/TravelView'
+// EPICS (EQ Zera, Rulers of Kunark) mounts beside Quests in the same idiom.
+import { EpicsBranch } from './features/epics/EpicsView'
 import { BuildBranch } from './features/build/BuildView'
 import { SpellLinkProvider } from './lib/spellLink'
 import { useFeedbackDialog, type FeedbackPrefill } from './features/feedback/useFeedback'
@@ -191,16 +193,10 @@ function PlainView({
         />
       )}
       <MapsBranch view={view} viewKey={viewKey} routing={routing} />
-      {/* QUESTS (EQ Zera): mounted as a sibling, for the same reason SpellDrill is. */}
-      <QuestsBranch
-        view={view}
-        viewKey={viewKey}
-        onOpenLoot={routing.openLoot}
-        anchor={routing.questPage}
-        anchorNonce={routing.questPageNonce}
-        onAnchorApplied={routing.clearQuestPageFocus}
-        onOpenMap={routing.openMap}
-      />
+      {/* QUESTS (EQ Zera): mounted as a sibling, for the same reason SpellDrill is. It takes the
+          router whole (MapsBranch's shape) since its epic rows also open the Epics tab beside it. */}
+      <QuestsBranch view={view} viewKey={viewKey} routing={routing} />
+      <EpicsBranch view={view} viewKey={viewKey} routing={routing} />
       {/* ZONE LOOT (EQ Zera, ROADMAP §2): the same sibling idiom. Mob names drill into the Mobs
           tab, item names into the Loot drill-down, both through the router. */}
       <ZoneLootBranch view={view} viewKey={viewKey} onOpenLoot={routing.openLoot} onOpenMob={routing.openMob} />
