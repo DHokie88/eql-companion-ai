@@ -13,7 +13,7 @@ export function CompareSlots({ leaders, onOpenLoot }: {
     <Link component="button" type="button" textAlign="left" onClick={() => { close(); onOpenLoot(pick.name) }}>
       {pick.name} · {Number(pick.score.toFixed(2))}
     </Link>
-  ) : '—'
+  ) : 'None found'
   return (
     <>
       <Button onClick={() => setOpen(true)} data-testid="build-compare-slots">Compare slots</Button>
