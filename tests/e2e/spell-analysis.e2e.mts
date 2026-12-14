@@ -6,6 +6,7 @@ import { mainWindow } from './appWindow.mjs'
 import { launchOnFixture, stageFixture } from './logFixture.mjs'
 import { stageAnalysisSources } from './spellAnalysisFixture.mjs'
 import { browseRainChecks, categoryAndTableChecks } from './spellRainBrowseSteps.mjs'
+import { chooseSpellExpansion } from './spellExpansionSteps.mjs'
 
 async function choose(page: Page, id: string, name: string): Promise<void> {
   await page.getByTestId(id).click()
@@ -156,6 +157,7 @@ try {
   await settle(() => page.evaluate(() => window.eq.spellLibrary.status()), (s) => s.dataset?.recordCount === count, { timeoutMs: 30_000 })
   await page.getByTestId('nav-spells').click()
   await page.getByTestId('spells-classes').click(); await page.getByTestId('spells-classes-all').click()
+  await chooseSpellExpansion(page, 'all')
   await browseRainChecks(page)
   await categoryAndTableChecks(page)
   await rankings(page); console.log('Rankings pagination, highlights, groups and sorting passed.')

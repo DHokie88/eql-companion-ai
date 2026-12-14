@@ -5,6 +5,7 @@ import { buildIfStale, dumpArtifacts, settle } from './appHarness.mjs'
 import { mainWindow } from './appWindow.mjs'
 import { launchOnFixture, stageFixture } from './logFixture.mjs'
 import { stageAnalysisSources } from './spellAnalysisFixture.mjs'
+import { chooseSpellExpansion } from './spellExpansionSteps.mjs'
 
 async function choose(page: Page, id: string, name: string): Promise<void> {
   await page.getByTestId(id).click()
@@ -131,6 +132,7 @@ try {
   await settle(() => page.evaluate(() => window.innerWidth), (width) => width <= 920)
   await page.getByTestId('nav-spells').click()
   await page.getByTestId('spells-classes').click(); await page.getByTestId('spells-classes-all').click()
+  await chooseSpellExpansion(page, 'all')
   await page.getByTestId('spells-group-all').click()
   for (const id of [201, 301, 302, 738]) await selectSpell(page, id)
   await compareControls(page)

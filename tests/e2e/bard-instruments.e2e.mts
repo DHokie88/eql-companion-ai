@@ -8,6 +8,7 @@ import { spellBundle, spellFields } from '../fixtures/spell-library/synthetic'
 import { buildIfStale, dumpArtifacts, settle, waitHydrated } from './appHarness.mjs'
 import { mainWindow } from './appWindow.mjs'
 import { launchOnFixture, stageFixture, type FixtureLog } from './logFixture.mjs'
+import { chooseSpellExpansion } from './spellExpansionSteps.mjs'
 
 function stageSources(staged: FixtureLog): void {
   const song = spellFields(101, 'Test String Recovery')
@@ -62,6 +63,7 @@ async function mine(page: Page): Promise<void> {
   await page.getByTestId('nav-spells').click()
   await page.getByTestId('spells-classes').click()
   await page.getByTestId('spells-classes-all').click()
+  await chooseSpellExpansion(page, 'all')
   await useMyRanks(page, true)
   await page.getByTestId('spells-open-101').click()
   const detail = page.getByTestId('spells-detail')

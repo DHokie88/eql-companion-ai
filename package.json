@@ -1,6 +1,6 @@
 {
   "name": "eq-oracle",
-  "version": "0.33.1",
+  "version": "0.34.0",
   "license": "FSL-1.1-MIT",
   "description": "EQ Oracle - the EverQuest Legends desktop toolkit. Live log parsing, overlays, quests, gear and crafting.",
   "main": "./out/main/index.js",
@@ -29,6 +29,7 @@
     "gen:icon": "tsx scripts/gen-icon.mts",
     "gen:sounds": "tsx scripts/gen-sounds.mts",
     "gen:eql-skin": "tsx scripts/gen-eql-skin.mts",
+    "gen:spell-expansions": "tsx scripts/gen-spell-expansions.mts",
     "gen:spell-lines": "tsx scripts/gen-spell-lines.ts",
     "gen:data-weight": "node --expose-gc --import tsx scripts/gen-data-weight.mts",
     "gen:protocol": "tsx scripts/gen-protocol.mts",

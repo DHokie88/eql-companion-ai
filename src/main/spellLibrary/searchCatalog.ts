@@ -10,6 +10,7 @@ import { clientSpellDescription } from '../../shared/clientSpellDescriptions'
 import { spellBrowseEffectSlots } from '../../shared/spellBrowseEffects'
 import { spellLineCandidate, type SpellLineCandidate } from '../../shared/clientSpellLines'
 import { bestCatalogSpellLines } from './bestSpellLines'
+import { catalogExpansion, matchesSpellExpansion } from './catalogExpansion'
 
 const CALCULATED_SORTS = new Set(['amount', 'efficiency', 'rate', 'cast', 'recovery', 'recast', 'duration', 'ticks', 'waves', 'targets', 'hits'])
 type SearchOptions = ReturnType<typeof spellSearchOptions>
@@ -17,7 +18,8 @@ interface EvaluationDependencies { calculate: SpellCalculator; mechanics?: Spell
 
 export function catalogSummary(record: ClientSpellRecord, classes: SearchOptions['classes'], facts: { mechanics?: SpellMechanicsCatalog; level?: number } = {}): SpellSummary {
   const { id, name, rank, mana, category, subcategory, beneficial, target, castMs, recoveryMs, recastMs } = record
-  return { id, name, rank, classes: record.classes, mana, category, subcategory, beneficial, target, castMs, recoveryMs, recastMs, description: clientSpellDescription(record, facts.level),
+  const expansion = catalogExpansion(record)
+  return { id, name, rank, ...(expansion ? { expansion } : {}), classes: record.classes, mana, category, subcategory, beneficial, target, castMs, recoveryMs, recastMs, description: clientSpellDescription(record, facts.level),
     learnedLevel: minimumSpellLevel(record.classes, classes), spellType: clientSpellType(record, facts.mechanics), typeLabel: clientSpellTypeLabel(record, facts.mechanics) }
 }
 function evaluate(record: ClientSpellRecord, row: SpellSummary, level: number, input: { calculate: SpellCalculator; metric?: SpellMetric }): void {
@@ -40,6 +42,7 @@ function collect(storage: SpellLibraryStorage, dataset: SpellDataset | null, opt
   const sourceRecords = new Map<number, ClientSpellRecord>()
   const untyped = { ...options, type: undefined }
   for (const record of dataset ? storage.records(dataset.snapshotId) : []) {
+    if (!matchesSpellExpansion(record, options.expansionCutoff)) continue
     if (record.category) categories.add(record.category)
     if (record.subcategory && (!options.category || record.category === options.category)) subcategories.add(record.subcategory)
     if (!matchesSpellSearch(record, untyped, input.mechanics)) continue
