@@ -330,7 +330,6 @@ function unlockSpells(client: SpellResistTable | null, supplement: ClientSupplem
 
 let cached: LevelUnlockData | null = null
 /** Was `cached` built with the client table in hand? See `buildLevelUnlocks`. */
-let cachedWithClient = false
 let cachedClient: SpellResistTable | null = null
 /** The client-file supplement `cached` was merged with (null = none). */
 let cachedSupplement: ClientSupplement | null = null
@@ -349,7 +348,7 @@ export function buildLevelUnlocks(
   // on Kunark's launch day and once the file is first read, so a dataset folded without them is
   // rebuilt the first time a read arrives with a different one. `clientSpellCatalog.ts` hands out
   // one object per file version, so identity is the right test.
-  if (cached && (!client || cachedClient === client) && (cachedWithClient || !client) && cachedSupplement === supplement) return cached
+  if (cached && (!client || cachedClient === client) && cachedSupplement === supplement) return cached
   const skillTable = classesJson.skillUnlocks as Record<string, RawUnlock[]>
   const discTable = classesJson.discUnlocks as Record<string, RawUnlock[]>
   const disputed: string[] = classesJson.disputed
@@ -359,7 +358,6 @@ export function buildLevelUnlocks(
     skills[code] = skillsFor(code, skillTable[code] ?? [], discTable[code] ?? [], disputed)
   }
   cached = { spells: unlockSpells(client, supplement), skills, scrapedAt: classesJson.scrapedAt }
-  cachedWithClient = client !== null
   cachedClient = client
   cachedSupplement = supplement
   return cached
@@ -368,7 +366,6 @@ export function buildLevelUnlocks(
 /** Test seam: forget the folded dataset so the next call re-reads its inputs. */
 export function resetLevelUnlocksCache(): void {
   cached = null
-  cachedWithClient = false
   cachedClient = null
   cachedSupplement = null
 }

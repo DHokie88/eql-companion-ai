@@ -392,9 +392,7 @@ export default function CombatView({
         noTimeline={noTimeline}
         mode={mode}
         setMode={setMode}
-        meterScope={meterScope}
-        roster={roster}
-        onShare={share.opener}
+        {...{ meterScope, roster, onShare: share.opener }}
       />
 
       {/* The expanded per-ability stats are remembered beside the drill they sit inside (JOS-116),

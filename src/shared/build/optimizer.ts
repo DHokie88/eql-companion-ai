@@ -54,10 +54,9 @@ export function candidatesForCell(rows: readonly GearRow[], cell: PlanSlotId, ct
   const slot = equipSlotOf(cell)
   const out: Scored[] = []
   for (const row of rows) {
-    if (slot !== null && !row.slots.includes(slot)) continue
-    if (slot === null && row.slots.length === 0) continue
+    if (slot === null ? row.slots.length === 0 : !row.slots.includes(slot)) continue
     if (!wearable(row, ctx.classes)) continue
-    if (row.flags?.includes('Temporary') || ctx.excluded?.(row)) continue
+    if (row.flags.includes('Temporary') || ctx.excluded?.(row)) continue
     if (ctx.allowsCell && !ctx.allowsCell(row, cell)) continue
     out.push({ row, score: ctx.score ? ctx.score(row) : itemScore(row.stats, ctx.weights) })
   }
@@ -189,15 +188,24 @@ function manaBreakdown(mana: ManaEstimate, current: GearRow | null, candidate: G
     derived: estimatedManaGain({ ...mana, manaWeight: 1 }, current, candidate), weight: mana.manaWeight }
 }
 
+export function unknownOffhand(row: GearRow, cell: PlanSlotId, unknown?: ReadonlySet<PlanSlotId>): boolean {
+  return cell === 'PRIMARY' && isTwoHander(row) && unknown?.has('SECONDARY') === true
+}
+
+function equippedScore(row: GearRow | null, ctx: BuildContext): number {
+  if (!row) return 0
+  return ctx.score ? ctx.score(row) : itemScore(row.stats, ctx.weights)
+}
+
 function upgradesForCell({ rows, set, cell, ctx, worn, perCell }: { rows: readonly GearRow[]; set: BuildSet; cell: PlanSlotId; ctx: BuildContext; worn: ReadonlySet<string>; perCell: number }): CellUpgrade {
   const current = set.get(cell) ?? null
-  const currentScore = current ? (ctx.score ? ctx.score(current) : itemScore(current.stats, ctx.weights)) : 0
+  const currentScore = equippedScore(current, ctx)
   const options: CellUpgrade['options'] = []
   if (ctx.unknownCells?.has(cell)) return { cell, current, currentScore, options }
   const otherHaste = otherHasteScore(set, cell, ctx)
   for (const c of candidatesForCell(rows, cell, ctx)) {
     if (worn.has(c.row.key)) continue
-    if (cell === 'PRIMARY' && isTwoHander(c.row) && ctx.unknownCells?.has('SECONDARY')) continue
+    if (unknownOffhand(c.row, cell, ctx.unknownCells)) continue
     const cost = handsCost(c.row, cell, set, ctx.weights)
     if (cost === null) continue
     const delta = replacementGain(c.row, current, otherHaste, ctx) - cost

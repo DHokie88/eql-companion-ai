@@ -507,9 +507,10 @@ function scaleStat(stat: ItemStat, state: ItemUpgradeState, weapon: boolean): It
       scaled = scaleRange(base, state)
       break
     case 'accuracy':
-      // Only a PERCENT Accuracy on a weapon is the bonus the engine scales; unitless is legacy.
-      if (!weapon || !/%\s*$/.test(stat.value)) return stat
-      scaled = base + accuracyBonus(state)
+      // Oracle tags explicit and generated lines. Older untagged records
+      // follow the wiki rule for percentage Accuracy on weapons.
+      if (stat.accuracy === undefined && (!weapon || !/%\s*$/.test(stat.value))) return stat
+      scaled = scaleAccuracy(base, state, stat.accuracy ?? 'explicit')
       break
     default:
       return stat

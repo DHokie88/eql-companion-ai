@@ -8,7 +8,6 @@ import CloseIcon from '@mui/icons-material/Close'
 import type { GearRow } from '@shared/planner/gear'
 import { planSlotLabel, type PlanSlotId } from '@shared/planner/types'
 import { coverExcept, type CellUpgrade } from '../../../../shared/build/optimizer'
-import { PROFILE_LABEL } from '../../../../shared/build/profiles'
 import { FONTS } from '../../../../shared/palette'
 import { itemIconUrl } from '../../lib/ItemWindow'
 // The item hover card, in this tab's one safe mode - see BuildItemName.tsx's header.
@@ -169,6 +168,7 @@ function UpgradeCell({ up, build, onOpenLoot }: { up: CellUpgrade; build: BuildS
           <Typography variant="caption" sx={{ ...SCORE_SX, color: 'success.main' }} data-testid="build-upgrade-gain">
             +{fmt(o.delta)}
           </Typography>
+          <BuildEffectGain row={o.row} weights={build.weights} cover={coverExcept(build.set, [up.cell])} />
           <Button size="small" variant="outlined" onClick={() => build.swap(up.cell, o.row, build.candidateTier(o.row))} sx={{ flexShrink: 0 }}>
             Try in plan
           </Button>

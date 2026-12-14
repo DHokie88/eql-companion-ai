@@ -1,5 +1,5 @@
 import { effectScore, type FocusCover } from './effectScore'
-import { coverExcept, handsCost, isTwoHander } from './optimizer'
+import { coverExcept, handsCost, unknownOffhand, replacementGain } from './optimizer'
 // THE UPGRADE FINDER (EQ Zera): one row, against what is on your body, under one profile — and the
 // zones that would sell you the ones that win.
 //
@@ -25,7 +25,7 @@ import type { GearRow } from '../planner/gear'
 import { ANY_CELLS, cellsForSlot, type PlanSlotId } from '../planner/types'
 import { itemScore, type BuildWeights } from './profiles'
 import { hastePoints, wearable, type BuildSet, type CellUpgrade } from './optimizer'
-import { estimatedManaGain, type ManaEstimate } from './manaEstimate'
+import type { ManaEstimate } from './manaEstimate'
 
 /** What one row is worth in the best cell it could take, against what is already there. */
 export interface UpgradeVerdict {
@@ -77,7 +77,7 @@ function coverFor(worn: BuildSet, cell: PlanSlotId): FocusCover {
 /** One cell's answer, or null where this file refuses to speak. */
 function cellVerdict(row: GearRow, cell: PlanSlotId, score: number, ctx: UpgradeContext): UpgradeVerdict | null {
   if (ctx.unknownCells.has(cell)) return null
-  if (cell === 'PRIMARY' && isTwoHander(row) && ctx.unknownCells.has('SECONDARY')) return null
+  if (unknownOffhand(row, cell, ctx.unknownCells)) return null
   const cost = handsCost(row, cell, ctx.worn, ctx.weights)
   if (cost === null) return null
   const cover = coverFor(ctx.worn, cell)
@@ -86,11 +86,7 @@ function cellVerdict(row: GearRow, cell: PlanSlotId, score: number, ctx: Upgrade
   const currentScore = current === null ? 0 : itemScore(current.stats, ctx.weights)
   let otherHaste = 0
   for (const [otherCell, item] of ctx.worn) if (otherCell !== cell && item) otherHaste = Math.max(otherHaste, hastePoints(item, ctx.weights))
-  const currentHaste = current ? hastePoints(current, ctx.weights) : 0
-  const nextHaste = hastePoints(row, ctx.weights)
-  const delta = score - cost - nextHaste - (currentScore - currentHaste)
-    + Math.max(otherHaste, nextHaste) - Math.max(otherHaste, currentHaste)
-    + (ctx.mana ? estimatedManaGain(ctx.mana, current, row) : 0)
+  const delta = replacementGain(row, current, otherHaste, ctx) - cost
   if (delta <= 0) return null
   return { cell, delta, score, currentScore, againstNothing: current === null, effect: effectScore(row, ctx.weights, cover) }
 }

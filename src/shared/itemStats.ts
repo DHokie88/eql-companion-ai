@@ -174,7 +174,7 @@ const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const KEY_ALT = [...ALL_KEYS].sort((a, b) => b.length - a.length).map(esc).join('|')
 const KEY_RE = new RegExp(`(?:^|\\s)(${PUNCTUATED_VOID}|${KEY_ALT})\\s*:\\s*`, 'gi')
 const BONUS_DAMAGE_RE = new RegExp(`(?:^|\\s)(?:${BONUS_DAMAGE_KEYS.map(esc).join('|')})\\s*:`, 'i')
-const BONUS_DAMAGE_KEY_SET = new Set(BONUS_DAMAGE_KEYS.map((key) => key.toUpperCase()))
+const BONUS_DAMAGE_KEY_SET = new Set(BONUS_DAMAGE_KEYS.filter((key) => !QUALIFIED_DAMAGE_KEYS.includes(key)).map((key) => key.toUpperCase()))
 
 /** Whether older parsers could have mistaken a damage modifier for base damage. */
 export function hasBonusDamage(raw: string): boolean {
@@ -378,7 +378,7 @@ export function withQualifiedDamage(block: ItemStatBlock, statsBlock: string | u
   const have = new Set(block.stats.map((s) => s.key))
   const added = fresh.stats.filter((s) => QUALIFIED_DAMAGE_UPPER.has(s.key) && !have.has(s.key))
   if (fresh.dmg === block.dmg && added.length === 0) return block
-  const out: ItemStatBlock = { ...block, stats: [...block.stats, ...added], extras: [...new Set([...block.extras, ...fresh.extras.filter(hasBonusDamage)])] }
+  const out: ItemStatBlock = { ...block, stats: [...block.stats, ...added] }
   // Absent stays the only spelling of "states no base damage" (a bane-only line is not a DMG).
   if (fresh.dmg === undefined) delete out.dmg
   else out.dmg = fresh.dmg
@@ -487,9 +487,13 @@ function applyPair(out: ItemStatBlock, keyRaw: string, value: string): void {
   // Every remaining field records TEXT, and empty text is nothing to record.
   if (!value) return
 
+  applyTextPair(out, key, value, upper)
+}
+
+function applyTextPair(out: ItemStatBlock, key: string, value: string, upper: string): void {
   if (BONUS_DAMAGE_KEY_SET.has(upper)) {
     out.extras.push(`${key}: ${value}`)
-    if (!QUALIFIED_DAMAGE_UPPER.has(upper)) return
+    return
   }
   if (EFFECT_KEYS.some((k) => k.toUpperCase() === upper)) {
     out.effects.push(parseEffect(key, value))

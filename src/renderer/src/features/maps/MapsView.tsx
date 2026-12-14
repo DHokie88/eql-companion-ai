@@ -360,6 +360,10 @@ function useMapOpenTracking(data: MapData | null): void {
   }, [loaded])
 }
 
+function bandsForMap(data: MapData | null) {
+  return data ? floorBands(data.zLevels, data.heightHint ? { hint: data.heightHint } : {}) : []
+}
+
 function markerWorld(
   data: MapData | null,
   mobs: readonly { name: string }[],
@@ -395,10 +399,7 @@ export default function MapsView(props: MapAnchorProps): JSX.Element {
   // THE FLOORS. `zLevels` is the raw distinct set (measured: 10,694 values in the default set's
   // crystallos.txt), so it is clustered once per loaded map and stepped through by hand — the only
   // character z is a /loc reading, and only a NEW one may move it (`floorForNewLoc`).
-  const bands = useMemo(
-    () => (data ? floorBands(data.zLevels, data.heightHint ? { hint: data.heightHint } : {}) : []),
-    [data]
-  )
+  const bands = useMemo(() => bandsForMap(data), [data])
   const [floor, setFloor] = useState<number | null>(null)
   // A new zone starts on All levels — a floor index means nothing across two different maps.
   useEffect(() => setFloor(null), [data?.zone])
@@ -426,7 +427,7 @@ export default function MapsView(props: MapAnchorProps): JSX.Element {
   // fetched: a marker attributed to a map that has not loaded would be drawn against the previous
   // zone's bounds for a frame — a dot in the wrong place, which is the one thing this must not do.
   // A map line that crosses the route refuses the marker. Cleared mobs come off the kill log.
-  const loc = useLocMarker(data?.zone ?? null, vp, markerWorld(data, pane.mobs, kills))
+  const loc = useLocMarker(drawn, vp, markerWorld(data, pane.mobs, kills))
 
   return (
     <Stack spacing={1.5} sx={{ height: '100%' }}>

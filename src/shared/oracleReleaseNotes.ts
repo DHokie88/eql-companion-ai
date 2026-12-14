@@ -340,48 +340,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       { kind: 'new', text: 'Drag Gear column dividers to resize them. Widths are remembered across tab changes and app restarts.', fromReport: true }
     ]
   },
-  {
-    version: '0.7.1',
-    date: '2026-10-20',
-    entries: [
-      { kind: 'fixed', text: 'Sky inventory refresh now confirms what loaded and reports failures instead of silently doing nothing.', fromReport: true },
-      { kind: 'changed', text: 'Click counts set by hand in Plane of Sky to compare each correction with your export and restore automatic counting for individual items. Manual corrections continue to take priority until you release them.', fromReport: true }
-    ]
-  },
-  {
-    version: '0.7.0',
-    date: '2026-10-20',
-    entries: [
-      { kind: 'new', text: 'Compare has a remove button beside each spell name and a Clear all button above the list.', fromReport: true },
-      { kind: 'changed', text: 'Bard and other slow spells show attack and movement slow percentages in their descriptions and comparison rows at the selected level.', fromReport: true }
-    ]
-  },
-  {
-    version: '0.6.0',
-    date: '2026-10-19',
-    entries: [
-      { kind: 'new', text: 'Copy fight log copies the rows shown in the Combat log, including timestamps and categories. It follows the show unparsed toggle.', fromReport: true }
-    ]
-  },
-  {
-    version: '0.5.0',
-    date: '2026-10-19',
-    entries: [
-      { kind: 'fixed', text: 'Damage/mana now displays exactly two decimal places across Browse, comparison, rankings and Leveling.', fromReport: true },
-      { kind: 'fixed', text: 'Ordinary DoT totals include the application pulse observed in combat logs, separately from duration. Modeled mana and casting cycles now apply rank reductions consistently.' },
-      { kind: 'new', text: 'Spell details show a rank 0-X breakdown of initial hits, periodic pulses, duration, mana and cast time. Unverified hybrid initial damage is identified explicitly.' }
-    ]
-  },
-  {
-    version: '0.4.0',
-    date: '2026-10-19',
-    entries: [
-      { kind: 'fixed', text: 'Browse uses compact column widths, hides repeated Direct Damage and Damage Over Time categories when their type is selected, and rounds damage and modeled DPS to whole points.', fromReport: true },
-      { kind: 'changed', text: 'Browse damage uses the client base and selected or observed mote rank without equipment focus. Spell details retain equipment estimates. Rank rules are identified as a community model, with separate direct-hit, DoT-tick and DoT-duration scaling.' },
-      { kind: 'new', text: 'Best in line now supports captured poison and other compatible DoT lines, including separate initial-hit and periodic effects. Area DoTs show their captured target cap, such as AoE4 DoT.' },
-      { kind: 'changed', text: 'Removed the separate AOE cap filter. Targets selects a scenario from one to eight enemies and respects each spell\'s own cap. Older oversized or maximum previews open at eight.' }
-    ]
-  },
   ...ORACLE_RELEASE_ARCHIVE
 ]
 

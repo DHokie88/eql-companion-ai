@@ -23,7 +23,7 @@ let pendingRevision = ''
 
 /** The shared pull. Exported for the detector, which needs the data outside React's render. */
 export function levelUnlocks(): Promise<LevelUnlockData> {
-  const revision = spellRevisionKey()
+  const revision = spellRevisionKey() + ':' + localDay(window.eq.e2eNowMs ?? Date.now())
   if (pendingRevision !== revision) { pending = null; pendingRevision = revision }
   pending ??= window.eq.getLevelUnlocks().catch(() => EMPTY_UNLOCK_DATA)
   return pending

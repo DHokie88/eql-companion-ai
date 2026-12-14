@@ -66,6 +66,10 @@ function Surface(): React.JSX.Element {
   if (kind === 'respawn') return <RespawnOverlay />
   if (kind === 'farm') return <FarmOverlay />
   if (kind === 'run') return <RunOverlay />
+  return <AdditionalSurface />
+}
+
+function AdditionalSurface(): React.JSX.Element {
   if (kind === 'skyQuests') return <SkyQuestsOverlay />
   if (kind === 'lockout') return <LockoutOverlay />
   if (isTimerOverlayKind(kind)) return <BuffsOverlay kind={kind} />
