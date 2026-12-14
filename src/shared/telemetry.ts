@@ -147,6 +147,7 @@ export const TELEMETRY_VIEWS = [
   'patchnotes',
   'races',
   'aa',
+  'motes',
   'levelguide',
   'travel',
   'items',

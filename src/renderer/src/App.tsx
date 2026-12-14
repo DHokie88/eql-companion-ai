@@ -35,6 +35,7 @@ import type { CombatFocus } from './features/combat/combatFocus'
 // The mouse's Back button (JOS-201): the app-level answer, behind whatever drill is on screen.
 import { useBackFallback } from './appBack'
 import PoskyView from './features/posky/PoskyView'
+import MotesView from './features/motes/MotesView'
 import RacesView from './features/races/RacesView'
 import { KEY_ONLY_VIEWS } from './keyOnlyViews'
 import LootView from './features/loot/LootView'
@@ -141,6 +142,7 @@ function PlainView({
           dump and the faction fold are both one character's; its ways to raise a faction link out
           to the Mobs and Quests tabs. */}
       {view === 'bazaar' && <BazaarView key={viewKey} onOpenLoot={routing.openLoot} />}
+      {view === 'motes' && <MotesView key={viewKey} scope={viewKey} />}
       {view === 'races' && <RacesView key={viewKey} onOpenMob={routing.openMob} onOpenQuestPage={routing.openQuestPage} />}
       {/* Leveling stays MOUNTED across a deep link like Loot and Mobs: the level a toast asked
           for arrives through the nonce, not through a remount. */}
