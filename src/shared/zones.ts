@@ -475,9 +475,9 @@ export const ZONES: readonly ZoneEntry[] = [
   { short: 'wakening', name: 'The Wakening Land', aliases: ['Wakening Lands'], era: 'velious' },
   { short: 'westwastes', name: 'Western Wastes', era: 'velious' },
   // EQL client zone files dated 2026-10-22. Names are the client's ZoneNames.txt.
-  { short: 'nektropos', name: 'Nektropos Castle', aliases: ['Castle Nektropos'] },
-  { short: 'lakenerius', name: 'Lake Nerius' },
-  { short: 'nektrunder', name: 'Nektropos Undercrofts' }
+  { short: 'nektropos', name: 'Nektropos Castle', aliases: ['Castle Nektropos'], era: 'classic' },
+  { short: 'lakenerius', name: 'Lake Nerius', era: 'classic' },
+  { short: 'nektrunder', name: 'Nektropos Undercrofts', era: 'classic' }
 ]
 
 /**
