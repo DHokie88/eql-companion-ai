@@ -4,8 +4,12 @@ A Windows desktop companion for **EverQuest Legends**. It reads the log file the
 writes and turns it into live views: a DPS meter, floating overlays, Plane of Sky quest tracking,
 loot and item knowledge, XP/AA progress, raid-target history, buff timers, and sound alerts.
 
-It reads your log and the three client spell data files. Nothing is injected into EverQuest,
-no game files are modified, no game memory is read, and gameplay is never automated.
+EQ Oracle reads your log and client spell data without changing the live log, reading game memory
+or automating gameplay. Installing optional maps or UI files is a separate user action.
+
+**Current desktop baseline** · [EQ Oracle 0.34.0 and EQ Zera 1.31.17](docs/upgrades/2026-12-integration.md).
+The integration record covers Classic and Kunark spell filters, three-class planning, travel,
+quest progress, gear comparisons, recipe favorites and the mote calculator.
 
 ## Origin
 

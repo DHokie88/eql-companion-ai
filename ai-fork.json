@@ -76,6 +76,16 @@
   },
   "upstream_integrations": [
     {
+      "date": "2026-12-14",
+      "source_repository": "https://github.com/Zeratfule/EQ-Zera",
+      "source_tag": "v1.31.17",
+      "source_commit": "3b4508ef52e5cb257b253ca010bce345ed76ac48",
+      "tag_commit": "2074a41f7d4da5019f94a83c1b229550a6f6e4df",
+      "fork_before": "439c1b7f7db3132a952d8a69ef148db33b9e4a1e",
+      "scope": "desktop and Rust engine",
+      "release_notes": "docs/upgrades/2026-12-integration.md"
+    },
+    {
       "date": "2026-10-19",
       "previous_base": {
         "repository": "https://github.com/Zeratfule/EQ-Zera",
