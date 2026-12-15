@@ -82,8 +82,9 @@ export function rankCost(entry: AaCatalogEntry, rank: number): number | null {
 /** The level rank `rank` needs, or null when the wiki states none. */
 export function rankLevel(entry: AaCatalogEntry, rank: number): number | null {
   const { levels } = entry.req
-  if (levels.length === 0) return null
-  return levels[Math.min(rank, levels.length) - 1]
+  if (rank < 1 || rank > entry.maxRank) return null
+  // A partial per-rank list does not confirm the level for later Kunark ranks.
+  return levels.length === 1 ? levels[0] : levels[rank - 1] ?? null
 }
 
 /** The prerequisite's rank needed for rank `rank` of this AA. */

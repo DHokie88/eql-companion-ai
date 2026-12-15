@@ -118,9 +118,29 @@ export function tableRowCells(body: string): string[][] {
   return rows
 }
 
+function annotatedCosts(text: string, ranks: number, issues: string[]): (number | null)[] | null {
+  // Kunark rows sometimes price only the first few ranks or a non-contiguous pair.
+  const each = /^(\d+) each Ranks (\d+) and (\d+)$/i.exec(text)
+  if (each && Number(each[2]) > 0 && Number(each[2]) < Number(each[3]) && Number(each[3]) <= ranks) {
+    const priced = [Number(each[2]), Number(each[3])]
+    return Array.from({ length: ranks }, (_, i) => priced.includes(i + 1) ? Number(each[1]) : null)
+  }
+  const prefix = /^([\d/]+) (?:Rank 1|Ranks 1[–-](\d+))$/i.exec(text)
+  if (prefix) {
+    const count = Number(prefix[2] ?? 1)
+    if (count > 0 && count <= ranks) {
+      const known = parseCosts(prefix[1], count, issues)
+      return Array.from({ length: ranks }, (_, i) => known[i] ?? null)
+    }
+  }
+  return null
+}
+
 /** Per-rank costs from the Cost cell. Unknown ranks are null; every surprise is an issue. */
 export function parseCosts(cell: string, ranks: number, issues: string[]): (number | null)[] {
   const text = cleanText(cell)
+  const annotated = annotatedCosts(text, ranks, issues)
+  if (annotated) return annotated
   const all = /^(\d+) for all ranks$/i.exec(text)
   if (all) return Array.from({ length: ranks }, () => Number(all[1]))
   const parts = text.split('/').map((p) => p.trim())
@@ -218,6 +238,18 @@ function parseRanks(cell: string, issues: string[]): number {
   return 1
 }
 
+function rankGates(name: string, rawDesc: string, req: AaRequirements, costs: (number | null)[]): void {
+  if (name === 'Rampage' && req.levels.length === 1 && /Rank 2 Available at level 40 to Warriors and Berserkers/i.test(cleanText(rawDesc))) {
+    req.levels.push(40)
+  }
+  // Only apply the grant to rows that explicitly document it.
+  if (name.startsWith('Unbound ') && costs.length === 4 && req.levels.length === 3 &&
+      /Granted at level 55 for 0 AA points/i.test(rawDesc)) {
+    req.levels.push(55)
+    costs[3] = 0
+  }
+}
+
 /** A General / Archetype / Class row: Name | Ranks | Cost | Description. */
 export function bought(cells: string[], block: AaSectionBlock): AaCatalogEntry | null {
   const wikiName = cleanText(cells[0] ?? '')
@@ -229,6 +261,7 @@ export function bought(cells: string[], block: AaSectionBlock): AaCatalogEntry |
   const costs = parseCosts(cells[2] ?? '', maxRank, issues)
   const rawDesc = cells.slice(3).join(' ')
   const { description, req } = parseRequirements(rawDesc, maxRank)
+  rankGates(name, rawDesc, req, costs)
   if (req.unparsed.length > 0) issues.push(`requirement not read: ${req.unparsed.map((u) => `"${u}"`).join(', ')}`)
   const entry: AaCatalogEntry = { name, section: block.section, maxRank, costs, description, req }
   if (name !== wikiName) entry.wikiName = wikiName

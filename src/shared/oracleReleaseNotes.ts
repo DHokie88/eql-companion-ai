@@ -22,8 +22,9 @@ export const UPSTREAM_BASE = {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
-    version: '0.35.0', date: '2026-12-14',
+    version: '0.35.0', date: '2026-12-15',
     entries: [
+      { kind: 'changed', text: 'Plan Kunark AA ranks with updated EQLWiki costs and level requirements. Undocumented effects remain unknown.' },
       { kind: 'new', text: 'Compare item class restrictions from EQLWiki and Ruby, including Beastlord and Berserker eligibility.' },
       { kind: 'new', text: 'Browse updated Kunark items, spell references and respawn estimates. Your own timers still take priority.' },
       { kind: 'new', text: 'Exchange compatible gear slots and set a personal score for combat skill bonuses. Best owned now respects the selected era.' },

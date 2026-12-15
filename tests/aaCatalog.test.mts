@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseAaCatalog, parseCosts, parseRequirements, tableRowCells } from '../scripts/sources/aaCatalog'
-import type { AaCatalogData, AaCatalogEntry } from '../src/shared/aaCatalog'
+import { rankLevel, type AaCatalogData, type AaCatalogEntry } from '../src/shared/aaCatalog'
 
 const ROOT = join(import.meta.dirname, '..')
 const FIXTURE = readFileSync(join(ROOT, 'tests/fixtures/eqlwiki-aa-trimmed.wikitext'), 'utf8').replace(/\r\n/g, '\n')
@@ -129,4 +129,17 @@ test('committed catalog invariants', () => {
   const reinc = (prefix: string): number => entries.filter((e) => e.name.startsWith(prefix) && e.granted === 'reincarnation').length
   assert.equal(reinc('Class Reincarnation: '), 16, 'one class reincarnation per class')
   assert.ok(reinc('Race Reincarnation: ') >= 15, 'the race reincarnations, under the client name')
+})
+
+test('Kunark rank annotations constrain costs and explicit level grants', () => {
+  const row = (name: string) => byName(name, COMMITTED.entries)
+  assert.equal(rankLevel(row('Rampage'), 2), 40)
+  assert.equal(rankLevel(row('Rampage'), 3), null)
+  assert.equal(rankLevel(row('Unbound Boon'), 4), null)
+  assert.deepEqual(row('Rampage').costs, [5, null, 5, null])
+  assert.deepEqual(row('Circular Breathing').costs, [2, 3, 4, 5, 6, null, null, null])
+  assert.deepEqual(row('Unbound Versatility').req.levels, [12, 30, 50, 55])
+  assert.deepEqual(row('Unbound Versatility').costs, [0, 0, 0, 0])
+  assert.deepEqual(row('Unbound Boon').costs, [0, 0, 0, null])
+  assert.deepEqual(row('Escape').costs, [9, null, null, null, null])
 })

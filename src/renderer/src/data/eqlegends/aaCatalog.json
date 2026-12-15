@@ -1,6 +1,6 @@
 {
  "source": "eqlwiki.com Alternate_Advancement",
- "revision": 201518,
+ "revision": 207093,
  "entries": [
   {
    "name": "Adamant Will",
@@ -106,14 +106,18 @@
   {
    "name": "Circular Breathing",
    "section": "general",
-   "maxRank": 4,
+   "maxRank": 8,
    "costs": [
     2,
     3,
     4,
-    5
+    5,
+    6,
+    null,
+    null,
+    null
    ],
-   "description": "This passive ability increases your endurance regeneration by 1/2/3/4 point(s).",
+   "description": "Ranks 1–4 This passive ability increases your endurance regeneration by 1/2/3/4 point(s).",
    "req": {
     "levels": [
      1
@@ -127,13 +131,18 @@
   {
    "name": "Combat Agility",
    "section": "general",
-   "maxRank": 3,
+   "maxRank": 8,
    "costs": [
     2,
     4,
-    6
+    6,
+    8,
+    10,
+    12,
+    null,
+    null
    ],
-   "description": "This passive ability increases your melee avoidance by 2/5/10%. Melee avoidance is the component of armor class that allows you to avoid incoming attacks and is derived from agility, item avoidance, and your defense skill.",
+   "description": "Ranks 1–3 This passive ability increases your melee avoidance by 2/5/10%. Melee avoidance is the component of armor class that allows you to avoid incoming attacks and is derived from agility, item avoidance, and your defense skill.",
    "req": {
     "levels": [
      1
@@ -147,14 +156,16 @@
   {
    "name": "Combat Fury",
    "section": "general",
-   "maxRank": 4,
+   "maxRank": 6,
    "costs": [
     1,
     2,
     3,
-    4
+    4,
+    6,
+    null
    ],
-   "description": "This passive ability increases your chance of performing a critical melee hit with all skills by 1/2/3/5%.",
+   "description": "Ranks 1–4 This passive ability increases your chance of performing a critical melee hit with all skills by 1/2/3/5%.",
    "req": {
     "levels": [
      1
@@ -168,13 +179,18 @@
   {
    "name": "Combat Stability",
    "section": "general",
-   "maxRank": 3,
+   "maxRank": 8,
    "costs": [
     2,
     4,
-    6
+    6,
+    8,
+    10,
+    12,
+    14,
+    16
    ],
-   "description": "This passive ability increases the armor class soft cap of your class by 2/5/10%. The armor class soft cap is the amount of armor class that functions at 100% effectiveness. Armor class gains in excess of this cap are reduced in effectiveness by a percentage based on your class and level.",
+   "description": "Ranks 1–3 This passive ability increases the armor class soft cap of your class by 2/5/10%. The armor class soft cap is the amount of armor class that functions at 100% effectiveness. Armor class gains in excess of this cap are reduced in effectiveness by a percentage based on your class and level.",
    "req": {
     "levels": [
      1
@@ -209,6 +225,35 @@
    }
   },
   {
+   "name": "Energetic Attunement",
+   "section": "general",
+   "maxRank": 10,
+   "costs": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "description": "",
+   "req": {
+    "levels": [],
+    "prereqs": [],
+    "pointsSpent": null,
+    "raw": null,
+    "unparsed": []
+   },
+   "issues": [
+    "cost not read: \"\"",
+    "cost lists 1 ranks of 10: \"\""
+   ]
+  },
+  {
    "name": "Fear Resistance",
    "section": "general",
    "maxRank": 4,
@@ -232,16 +277,18 @@
   {
    "name": "First Aid",
    "section": "general",
-   "maxRank": 6,
+   "maxRank": 8,
    "costs": [
     1,
     1,
     1,
     3,
     6,
-    9
+    9,
+    null,
+    null
    ],
-   "description": "This passive ability increases the maximum health you can bind wound to 80/90/100/100/100/100% and increases the amount of healing provided by a single bandage by 0/0/0/10/25/50%.",
+   "description": "Ranks 1–6 This passive ability increases the maximum health you can bind wound to 80/90/100/100/100/100% and increases the amount of healing provided by a single bandage by 0/0/0/10/25/50%.",
    "req": {
     "levels": [
      1
@@ -329,18 +376,42 @@
   {
    "name": "Innate Eminence",
    "section": "general",
-   "maxRank": 5,
+   "maxRank": 15,
    "costs": [
     3,
     3,
     3,
     3,
-    3
+    3,
+    3,
+    3,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
    ],
-   "description": "This passive ability increases your strength, stamina, agility, dexterity, wisdom, intelligence, and charisma by 2/4/6/8/10 points.",
+   "description": "Ranks 1–5 This passive ability increases your strength, stamina, agility, dexterity, wisdom, intelligence, and charisma by 2/4/6/8/10 points. Rank 7 Requires level 51 and increases each of the seven attributes by 14 points.",
    "req": {
     "levels": [
-     1
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     51,
+     51,
+     51,
+     51,
+     51,
+     51,
+     51,
+     51,
+     51
     ],
     "prereqs": [],
     "pointsSpent": null,
@@ -415,15 +486,25 @@
   {
    "name": "Innate Spell Resistance",
    "section": "general",
-   "maxRank": 5,
+   "maxRank": 15,
    "costs": [
     2,
     2,
     2,
     2,
-    2
+    2,
+    2,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
    ],
-   "description": "This passive ability improves your cold, disease, fire, magic, and poison resistances by 2/4/6/8/10 points.",
+   "description": "Ranks 1–5 This passive ability improves your cold, disease, fire, magic, and poison resistances by 2/4/6/8/10 points.",
    "req": {
     "levels": [
      1
@@ -457,14 +538,17 @@
   {
    "name": "Natural Durability",
    "section": "general",
-   "maxRank": 4,
+   "maxRank": 7,
    "costs": [
     2,
     4,
     6,
-    2
+    2,
+    4,
+    6,
+    8
    ],
-   "description": "This passive ability increases your maximum base health (derived from your stamina) by 2/5/10/12%.",
+   "description": "Ranks 1–4 This passive ability increases your maximum base health (derived from your stamina) by 2/5/10/12%.",
    "req": {
     "levels": [
      1
@@ -535,6 +619,26 @@
     "prereqs": [],
     "pointsSpent": null,
     "raw": "Level 1",
+    "unparsed": []
+   }
+  },
+  {
+   "name": "Planar Power",
+   "section": "general",
+   "maxRank": 5,
+   "costs": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "description": "All five ranks cost a total of 10 AA points.",
+   "req": {
+    "levels": [],
+    "prereqs": [],
+    "pointsSpent": null,
+    "raw": null,
     "unparsed": []
    }
   },
@@ -684,11 +788,12 @@
   {
    "name": "Ambidexterity",
    "section": "archetype",
-   "maxRank": 1,
+   "maxRank": 2,
    "costs": [
-    9
+    9,
+    null
    ],
-   "description": "This passive ability increases your chance to successfully dual wield by 32%.",
+   "description": "Rank 1 This passive ability increases your chance to successfully dual wield by 32%.",
    "req": {
     "levels": [
      1
@@ -702,13 +807,22 @@
   {
    "name": "Burst of Power",
    "section": "archetype",
-   "maxRank": 3,
+   "maxRank": 12,
    "costs": [
     3,
     6,
-    9
+    9,
+    11,
+    13,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
    ],
-   "description": "This passive ability increases your flurry chance (up to two extra attacks after a primary slot triple attack) by 7/11/15%.",
+   "description": "Ranks 1–3 This passive ability increases your flurry chance (up to two extra attacks after a primary slot triple attack) by 7/11/15%.",
    "req": {
     "levels": [
      46
@@ -816,13 +930,16 @@
   {
    "name": "Double Riposte",
    "section": "archetype",
-   "maxRank": 3,
+   "maxRank": 6,
    "costs": [
     3,
     6,
-    9
+    9,
+    null,
+    null,
+    null
    ],
-   "description": "This passive ability grants you a 5%/10%/15% chance to perform a double riposte.",
+   "description": "Ranks 1–3 This passive ability grants you a 5%/10%/15% chance to perform a double riposte.",
    "req": {
     "levels": [
      15
@@ -832,6 +949,25 @@
     "raw": "Level 15",
     "unparsed": []
    }
+  },
+  {
+   "name": "Entrap",
+   "section": "archetype",
+   "maxRank": 1,
+   "costs": [
+    null
+   ],
+   "description": "Ability Timer(s): 4.",
+   "req": {
+    "levels": [],
+    "prereqs": [],
+    "pointsSpent": null,
+    "raw": null,
+    "unparsed": []
+   },
+   "issues": [
+    "cost not read: \"\""
+   ]
   },
   {
    "name": "Exodus",
@@ -854,13 +990,16 @@
   {
    "name": "Finishing Blow",
    "section": "archetype",
-   "maxRank": 3,
+   "maxRank": 6,
    "costs": [
     2,
     4,
-    6
+    6,
+    8,
+    null,
+    null
    ],
-   "description": "This passive ability grants your critical melee attacks a 100% chance to deal 100/200/300% damage to level 50/53/55 and lower NPC targets with 10/12/15% or less health.",
+   "description": "Ranks 1–3 This passive ability grants your critical melee attacks a 100% chance to deal 100/200/300% damage to level 50/53/55 and lower NPC targets with 10/12/15% or less health.",
    "req": {
     "levels": [
      1
@@ -874,14 +1013,16 @@
   {
    "name": "Fury of Magic",
    "section": "archetype",
-   "maxRank": 4,
+   "maxRank": 6,
    "costs": [
     1,
     2,
     3,
-    4
+    4,
+    6,
+    null
    ],
-   "description": "This passive ability increases your chance to land a critical hit with your direct damage spells by 2/4/7/10%.",
+   "description": "Ranks 1–4 This passive ability increases your chance to land a critical hit with your direct damage spells by 2/4/7/10%.",
    "req": {
     "levels": [
      1
@@ -895,13 +1036,16 @@
   {
    "name": "Healing Adept",
    "section": "archetype",
-   "maxRank": 3,
+   "maxRank": 6,
    "costs": [
     2,
     4,
-    6
+    6,
+    8,
+    null,
+    null
    ],
-   "description": "This passive ability increases the effectiveness of your instant-duration healing spells by 2/5/10%.",
+   "description": "Ranks 1–3 This passive ability increases the effectiveness of your instant-duration healing spells by 2/5/10%.",
    "req": {
     "levels": [
      1
@@ -915,13 +1059,16 @@
   {
    "name": "Healing Boon",
    "section": "archetype",
-   "maxRank": 3,
+   "maxRank": 6,
    "costs": [
     3,
     6,
-    9
+    9,
+    null,
+    null,
+    null
    ],
-   "description": "This passive ability increased chance that your heal-over-time spells will exceptionally heal their target by 3/6/10%. An exceptional heal does double healing value of the spell for that 6 second interval.",
+   "description": "Ranks 1–3 This passive ability increased chance that your heal-over-time spells will exceptionally heal their target by 3/6/10%. An exceptional heal does double healing value of the spell for that 6 second interval.",
    "req": {
     "levels": [
      1
@@ -935,13 +1082,16 @@
   {
    "name": "Healing Gift",
    "section": "archetype",
-   "maxRank": 3,
+   "maxRank": 6,
    "costs": [
     2,
     4,
-    6
+    6,
+    8,
+    null,
+    null
    ],
-   "description": "This passive ability grants your instant-duration healing spells a 3%/6%/10% chance to score an exceptional heal. An exceptional heal doubles the healing value of the spell.",
+   "description": "Ranks 1–3 This passive ability grants your instant-duration healing spells a 3%/6%/10% chance to score an exceptional heal. An exceptional heal doubles the healing value of the spell.",
    "req": {
     "levels": [
      1
@@ -977,7 +1127,7 @@
    "costs": [
     5
    ],
-   "description": "Ability Activation ID: 80 - Refresh Time: 0:00:07 - Ability Timer(s): 2. This ability, when activated, grants you standard invisibility for up to 20 minutes. Can wear off in under 20 minutes, but is instant-cast and has only a 7-second cooldown.",
+   "description": "Ability Activation ID: 80 - Refresh Time: 0:00:07 - Ability Timer(s): 103. This ability, when activated, grants you standard invisibility for up to 20 minutes. Can wear off in under 20 minutes, but is instant-cast and has only a 7-second cooldown.",
    "req": {
     "levels": [
      40
@@ -987,6 +1137,30 @@
     "raw": "Level 40",
     "unparsed": []
    }
+  },
+  {
+   "name": "Innate Enlightenment",
+   "section": "archetype",
+   "maxRank": 5,
+   "costs": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "description": "",
+   "req": {
+    "levels": [],
+    "prereqs": [],
+    "pointsSpent": null,
+    "raw": null,
+    "unparsed": []
+   },
+   "issues": [
+    "cost not read: \"\"",
+    "cost lists 1 ranks of 5: \"\""
+   ]
   },
   {
    "name": "Innate Invis to Undead",
@@ -1063,13 +1237,16 @@
   {
    "name": "Mastery of the Past",
    "section": "archetype",
-   "maxRank": 3,
+   "maxRank": 6,
    "costs": [
     2,
     4,
-    6
+    6,
+    null,
+    null,
+    null
    ],
-   "description": "This passive ability makes it impossible for you to fizzle level 20/40/52 or lower spells.",
+   "description": "Ranks 1–3 This passive ability makes it impossible for you to fizzle level 20/40/52 or lower spells.",
    "req": {
     "levels": [
      1
@@ -1101,14 +1278,18 @@
   {
    "name": "Mental Clarity",
    "section": "archetype",
-   "maxRank": 4,
+   "maxRank": 8,
    "costs": [
     2,
     3,
     4,
-    5
+    5,
+    null,
+    null,
+    null,
+    null
    ],
-   "description": "This passive ability increases your mana regeneration by 1 points per rank.",
+   "description": "Ranks 1–4 This passive ability increases your mana regeneration by 1 points per rank.",
    "req": {
     "levels": [
      1
@@ -1222,13 +1403,14 @@
   {
    "name": "Quick Damage",
    "section": "archetype",
-   "maxRank": 3,
+   "maxRank": 4,
    "costs": [
     3,
     6,
-    9
+    9,
+    null
    ],
-   "description": "This passive ability reduces the base cast time of direct damage spells that have an initial cast time of 3 seconds or more by 2/5/10%.",
+   "description": "Ranks 1–3 This passive ability reduces the base cast time of direct damage spells that have an initial cast time of 3 seconds or more by 2/5/10%.",
    "req": {
     "levels": [
      1
@@ -1240,16 +1422,38 @@
    }
   },
   {
+   "name": "Radiant Cure",
+   "section": "archetype",
+   "maxRank": 3,
+   "costs": [
+    2,
+    null,
+    null
+   ],
+   "description": "Ability Timer(s): 8.",
+   "req": {
+    "levels": [],
+    "prereqs": [],
+    "pointsSpent": null,
+    "raw": null,
+    "unparsed": []
+   }
+  },
+  {
    "name": "Rampage",
    "section": "archetype",
-   "maxRank": 1,
+   "maxRank": 4,
    "costs": [
-    5
+    5,
+    null,
+    5,
+    null
    ],
-   "description": "Ability Activation ID: 109 - Refresh Time: 0:10:00 - Ability Timer(s): 81. This ability, when activated, performs a single primary slot combat round on all creatures within a 40 foot radius. The cooldown for this ability is reduced by 1 minute each time Frenzy or Cleave is used. The reduction is only 40 seconds if the player is in Berserker Stance.",
+   "description": "Rank 1 Ability Activation ID: 109 - Refresh Time: 0:10:00 - Ability Timer(s): 81. This ability, when activated, performs a single primary slot combat round on all creatures within a 40 foot radius. The cooldown for this ability is reduced by 1 minute each time Frenzy or Cleave is used. The reduction is only 40 seconds if the player is in Berserker Stance. Rank 2 Available at level 40 to Warriors and Berserkers. [https://www.everquestlegends.com/patch-notes/eql-update-notes-10-22-2026 October 22, 2026 patch notes]",
    "req": {
     "levels": [
-     30
+     30,
+     40
     ],
     "prereqs": [],
     "pointsSpent": null,
@@ -1339,6 +1543,24 @@
    }
   },
   {
+   "name": "Strikethrough",
+   "section": "archetype",
+   "maxRank": 3,
+   "costs": [
+    2,
+    3,
+    null
+   ],
+   "description": "",
+   "req": {
+    "levels": [],
+    "prereqs": [],
+    "pointsSpent": null,
+    "raw": null,
+    "unparsed": []
+   }
+  },
+  {
    "name": "Thief's Intuition",
    "section": "archetype",
    "maxRank": 4,
@@ -1408,13 +1630,16 @@
   {
    "name": "Reaching Notes",
    "section": "class",
-   "maxRank": 3,
+   "maxRank": 6,
    "costs": [
     2,
     4,
-    6
+    6,
+    null,
+    null,
+    null
    ],
-   "description": "Ability Activation ID: 227 - Refresh Time: 0:00:01 - Ability Timer(s): 0. This toggleable ability extends the radius of your beneficial area songs by 10/15/25%.",
+   "description": "Ranks 1–3 Ability Activation ID: 227 - Refresh Time: 0:00:01 - Ability Timer(s): 0. This toggleable ability extends the radius of your beneficial area songs by 10/15/25%.",
    "req": {
     "levels": [
      1
@@ -1475,15 +1700,16 @@
   {
    "name": "Symphonic Aura",
    "section": "class",
-   "maxRank": 5,
+   "maxRank": 6,
    "costs": [
     0,
     3,
     3,
     3,
+    3,
     3
    ],
-   "description": "Ability Activation ID: 152 - Refresh Time: 0:00:01 - Ability Timer(s): 0. This toggleable ability allows one/two/three/four/five Bard songs to auto pulse. In order for a song to be eligible, it must have no mana cost, have no cooldown, and be a non-targeted area of effect song. Any song that meets these criteria cannot be played manually while the ability is turned on. This ability chooses the first eligible song, starting from your final spell gem, and working backwards. Rank 1 is auto-granted.",
+   "description": "Ranks 1–5 Ability Activation ID: 152 - Refresh Time: 0:00:01 - Ability Timer(s): 0. This toggleable ability allows one/two/three/four/five Bard songs to auto pulse. In order for a song to be eligible, it must have no mana cost, have no cooldown, and be a non-targeted area of effect song. Any song that meets these criteria cannot be played manually while the ability is turned on. This ability chooses the first eligible song, starting from your final spell gem, and working backwards. Rank 1 is auto-granted.",
    "req": {
     "levels": [
      1
@@ -1500,18 +1726,20 @@
   {
    "name": "Unbound Versatility",
    "section": "class",
-   "maxRank": 3,
+   "maxRank": 4,
    "costs": [
+    0,
     0,
     0,
     0
    ],
-   "description": "Gives a passive 5/10/15% chance for you to continue casting through a stun.",
+   "description": "Ranks 1–3 Gives a passive 5/10/15% chance for you to continue casting through a stun. Rank 4 Granted at level 55 for 0 AA points.",
    "req": {
     "levels": [
      12,
      30,
-     50
+     50,
+     55
     ],
     "prereqs": [],
     "pointsSpent": null,
@@ -1724,11 +1952,14 @@
   {
    "name": "Bestow Divine Aura",
    "section": "class",
-   "maxRank": 1,
+   "maxRank": 4,
    "costs": [
-    3
+    3,
+    null,
+    null,
+    null
    ],
-   "description": "Ability Activation ID: 1061 - Refresh Time: 0:10:00 - Ability Timer(s): 60. Bestowed Divine Aura I, when activated, instantly renders your target invulnerable to most attacks but also unable to attack and heals 5000 health every 6 seconds for 0:00:18.",
+   "description": "Rank 1 Ability Activation ID: 1061 - Refresh Time: 0:10:00 - Ability Timer(s): 60. Bestowed Divine Aura I, when activated, instantly renders your target invulnerable to most attacks but also unable to attack and heals 5000 health every 6 seconds for 0:00:18.",
    "req": {
     "levels": [
      50
@@ -1752,11 +1983,14 @@
   {
    "name": "Divine Aura",
    "section": "class",
-   "maxRank": 1,
+   "maxRank": 4,
    "costs": [
-    6
+    6,
+    null,
+    null,
+    null
    ],
-   "description": "Ability Activation ID: 39 - Refresh Time: 0:10:00 - Ability Timer(s): 4. Divine Aura I, when activated, instantly renders you invulnerable to most attacks but also unable to attack and heals 5000 health every 6 seconds for 0:00:18.",
+   "description": "Rank 1 Ability Activation ID: 39 - Refresh Time: 0:10:00 - Ability Timer(s): 4. Divine Aura I, when activated, instantly renders you invulnerable to most attacks but also unable to attack and heals 5000 health every 6 seconds for 0:00:18.",
    "req": {
     "levels": [
      50
@@ -1794,11 +2028,14 @@
   {
    "name": "Purify Soul",
    "section": "class",
-   "maxRank": 1,
+   "maxRank": 4,
    "costs": [
-    5
+    5,
+    null,
+    null,
+    null
    ],
-   "description": "Ability Activation ID: 41 - Refresh Time: 0:30:00 - Ability Timer(s): 7. This ability, when activated, cures a target up to 100 feet away of 72 poison, disease, and curse counters and has a 95% chance to remove up to 6 detrimental effects.",
+   "description": "Rank 1 Ability Activation ID: 41 - Refresh Time: 0:30:00 - Ability Timer(s): 116. This ability, when activated, cures a target up to 100 feet away of 72 poison, disease, and curse counters and has a 95% chance to remove up to 6 detrimental effects.",
    "req": {
     "levels": [
      15
@@ -1822,11 +2059,12 @@
   {
    "name": "Turn Undead",
    "section": "class",
-   "maxRank": 1,
+   "maxRank": 2,
    "costs": [
-    3
+    3,
+    null
    ],
-   "description": "Ability Activation ID:558 - Refresh Time: 0:02:00 - Ability Timer(s): 6. Turn Undead I, when activated, infuses your undead target with holy energy which deals 200 damage every 6 seconds for 0:00:24 and has a 10% chance to trigger Infusion of Holy Light I which critically deals 1000 damage.",
+   "description": "Rank 1 Ability Activation ID:558 - Refresh Time: 0:02:00 - Ability Timer(s): 113. Turn Undead I, when activated, infuses your undead target with holy energy which deals 200 damage every 6 seconds for 0:00:24 and has a 10% chance to trigger Infusion of Holy Light I which critically deals 1000 damage.",
    "req": {
     "levels": [
      40
@@ -1843,13 +2081,14 @@
   {
    "name": "Unbound Boon",
    "section": "class",
-   "maxRank": 3,
+   "maxRank": 4,
    "costs": [
     0,
     0,
-    0
+    0,
+    null
    ],
-   "description": "This passive ability grants your healing spells a 2/4/6% chance to score an exceptional heal. An exceptional heal doubles the healing value of the spell.",
+   "description": "Ranks 1–3 This passive ability grants your healing spells a 2/4/6% chance to score an exceptional heal. An exceptional heal doubles the healing value of the spell.",
    "req": {
     "levels": [
      12,
@@ -2570,13 +2809,14 @@
   {
    "name": "Unbound Strikethrough",
    "section": "class",
-   "maxRank": 3,
+   "maxRank": 4,
    "costs": [
     0,
     0,
-    0
+    0,
+    null
    ],
-   "description": "This passive ability increases the chance you will strike through your opponent's active defenses, such as dodge, block, parry, and riposte, by 10/20/30%.",
+   "description": "Ranks 1–3 This passive ability increases the chance you will strike through your opponent's active defenses, such as dodge, block, parry, and riposte, by 10/20/30%.",
    "req": {
     "levels": [
      12,
@@ -2588,7 +2828,6 @@
     "raw": "Level 12/30/50",
     "unparsed": []
    },
-   "wikiName": "Unbounded Strikethrough",
    "classes": [
     "RNG"
    ]
@@ -2640,11 +2879,15 @@
   {
    "name": "Escape",
    "section": "class",
-   "maxRank": 1,
+   "maxRank": 5,
    "costs": [
-    9
+    9,
+    null,
+    null,
+    null,
+    null
    ],
-   "description": "Ability Activation ID: 102 - Refresh Time: 0:05:00 - Ability Timer(s): 89. This ability, when activated, allows you to escape combat from NPCs that are 20 or fewer levels higher than you, causes you to be the last possible target of rampage attacks from any current attacker, and triggers Evader's Invisibility which grants permanent invisibility. This ability consumes 2% of your endurance to activate.",
+   "description": "Rank 1 Ability Activation ID: 102 - Refresh Time: 0:05:00 - Ability Timer(s): 89. This ability, when activated, allows you to escape combat from NPCs that are 20 or fewer levels higher than you, causes you to be the last possible target of rampage attacks from any current attacker, and triggers Evader's Invisibility which grants permanent invisibility. This ability consumes 2% of your endurance to activate.",
    "req": {
     "levels": [
      10
@@ -2682,11 +2925,14 @@
   {
    "name": "Purge Poison",
    "section": "class",
-   "maxRank": 1,
+   "maxRank": 4,
    "costs": [
-    5
+    5,
+    null,
+    null,
+    null
    ],
-   "description": "Ability Activation ID: 107 - Refresh Time: 1:12:00 - Ability Timer(s): 12. This ability, when activated, cures you of 1200 poison counters.",
+   "description": "Rank 1 Ability Activation ID: 107 - Refresh Time: 1:12:00 - Ability Timer(s): 12. This ability, when activated, cures you of 1200 poison counters.",
    "req": {
     "levels": [
      15
@@ -2724,13 +2970,14 @@
   {
    "name": "Unbound Lethality",
    "section": "class",
-   "maxRank": 3,
+   "maxRank": 4,
    "costs": [
     0,
     0,
-    0
+    0,
+    null
    ],
-   "description": "Gives a passive 10/15/20% bonus to the duration of all poisons. Additionally lowers the resist value of all poisons by 25/50/75.",
+   "description": "Ranks 1–3 Gives a passive 10/15/20% bonus to the duration of all poisons. Additionally lowers the resist value of all poisons by 25/50/75.",
    "req": {
     "levels": [
      12,
@@ -2911,7 +3158,7 @@
    "costs": [
     5
    ],
-   "description": "Ability Activation ID: 47 - Refresh Time: 0:03:00 - Ability Timer(s): 2. Cannibalization I, when activated, consumes 1924 health to restore 1066 mana.",
+   "description": "Ability Activation ID: 47 - Refresh Time: 0:03:00 - Ability Timer(s): 101. Cannibalization I, when activated, consumes 1924 health to restore 1066 mana.",
    "req": {
     "levels": [
      40
@@ -2935,18 +3182,20 @@
   {
    "name": "Unbound Cascade",
    "section": "class",
-   "maxRank": 3,
+   "maxRank": 4,
    "costs": [
+    0,
     0,
     0,
     0
    ],
-   "description": "This passive ability increases the damage dealt by your critical damage over time spells by 10/20/30%.",
+   "description": "Ranks 1–3 This passive ability increases the damage dealt by your critical damage over time spells by 10/20/30%. Rank 4 Granted at level 55 for 0 AA points.",
    "req": {
     "levels": [
      12,
      30,
-     50
+     50,
+     55
     ],
     "prereqs": [],
     "pointsSpent": null,
@@ -2960,11 +3209,14 @@
   {
    "name": "Area Taunt",
    "section": "class",
-   "maxRank": 1,
+   "maxRank": 4,
    "costs": [
-    5
+    5,
+    5,
+    null,
+    null
    ],
-   "description": "Ability Activation ID: 110 - Refresh Time: 0:05:00 - Ability Timer(s): 2. Area Taunt I, when activated, taunts all creatures within a 40 foot radius, placing you 100 points of hate higher than your opponents' previously most hated target.",
+   "description": "Rank 1 Ability Activation ID: 110 - Refresh Time: 0:05:00 - Ability Timer(s): 100. Area Taunt I, when activated, taunts all creatures within a 40 foot radius, placing you 100 points of hate higher than your opponents' previously most hated target.",
    "req": {
     "levels": [
      25
@@ -3023,18 +3275,20 @@
   {
    "name": "Unbound Wrath",
    "section": "class",
-   "maxRank": 3,
+   "maxRank": 4,
    "costs": [
+    0,
     0,
     0,
     0
    ],
-   "description": "This passive ability increases your melee critical hit damage by 10/20/30%.",
+   "description": "Ranks 1–3 This passive ability increases your melee critical hit damage by 10/20/30%. Rank 4 Granted at level 55 for 0 AA points.",
    "req": {
     "levels": [
      12,
      30,
-     50
+     50,
+     55
     ],
     "prereqs": [],
     "pointsSpent": null,
@@ -3052,7 +3306,7 @@
    "costs": [
     3
    ],
-   "description": "Ability Activation ID: 111 - Refresh Time: 0:36:00 - Ability Timer(s): 3. War Cry I, when activated, grants all group members within a 100 foot radius immunity to fear spells for 10 seconds.",
+   "description": "Ability Activation ID: 111 - Refresh Time: 0:36:00 - Ability Timer(s): 108. War Cry I, when activated, grants all group members within a 100 foot radius immunity to fear spells for 10 seconds.",
    "req": {
     "levels": [
      25
@@ -3090,7 +3344,6 @@
     "raw": "Level 30",
     "unparsed": []
    },
-   "wikiName": "Warrior's Endurance",
    "classes": [
     "WAR"
    ]
@@ -3569,8 +3822,7 @@
     "3%",
     "6%",
     "9%"
-   ],
-   "wikiName": "Class Reincarnation: Barbarian"
+   ]
   },
   {
    "name": "Race Reincarnation: Dark Elf",
@@ -3590,8 +3842,7 @@
     "3",
     "6",
     "9"
-   ],
-   "wikiName": "Class Reincarnation: Dark Elf"
+   ]
   },
   {
    "name": "Race Reincarnation: Dwarf",
@@ -3611,8 +3862,7 @@
     "10",
     "20",
     "30"
-   ],
-   "wikiName": "Class Reincarnation: Dwarf"
+   ]
   },
   {
    "name": "Race Reincarnation: Erudite",
@@ -3632,8 +3882,7 @@
     "+2 Mana gen",
     "+4 Mana gen",
     "+6 Mana gen"
-   ],
-   "wikiName": "Class Reincarnation: Erudite"
+   ]
   },
   {
    "name": "Race Reincarnation: Froglok",
@@ -3653,8 +3902,7 @@
     "+1 HP gen + 10% Jump Power",
     "+2 HP gen + 20% Jump Power",
     "+3 HP gen + 30% Jump Power"
-   ],
-   "wikiName": "Class Reincarnation: Froglok"
+   ]
   },
   {
    "name": "Race Reincarnation: Gnome",
@@ -3674,8 +3922,7 @@
     "10%",
     "20",
     "30"
-   ],
-   "wikiName": "Class Reincarnation: Gnome"
+   ]
   },
   {
    "name": "Race Reincarnation: Half Dark Elf",
@@ -3695,8 +3942,7 @@
     "10%",
     "20",
     "30"
-   ],
-   "wikiName": "Class Reincarnation: Half Dark Elf"
+   ]
   },
   {
    "name": "Race Reincarnation: Half Elf",
@@ -3716,8 +3962,7 @@
     "3",
     "6",
     "9"
-   ],
-   "wikiName": "Class Reincarnation: Half Elf"
+   ]
   },
   {
    "name": "Race Reincarnation: Halfling",
@@ -3737,8 +3982,7 @@
     "15%",
     "30",
     "45"
-   ],
-   "wikiName": "Class Reincarnation: Halfling"
+   ]
   },
   {
    "name": "Race Reincarnation: High Elf",
@@ -3758,8 +4002,7 @@
     "3",
     "6",
     "9"
-   ],
-   "wikiName": "Class Reincarnation: High Elf"
+   ]
   },
   {
    "name": "Race Reincarnation: Human",
@@ -3779,8 +4022,7 @@
     "5",
     "10",
     "15"
-   ],
-   "wikiName": "Class Reincarnation: Human"
+   ]
   },
   {
    "name": "Race Reincarnation: Iksar",
@@ -3800,8 +4042,7 @@
     "+2 HP Gen +5 AC",
     "+4 HP Gen +10 AC",
     "+6 HP Gen +15 AC"
-   ],
-   "wikiName": "Class Reincarnation: Iksar"
+   ]
   },
   {
    "name": "Race Reincarnation: Kerran",
@@ -3821,8 +4062,7 @@
     "+2 END gen +10 Safe Fall",
     "+4 END gen +20 Safe Fall",
     "+6 END gen +30 Safe Fall"
-   ],
-   "wikiName": "Class Reincarnation: Kerran"
+   ]
   },
   {
    "name": "Race Reincarnation: Ogre",
@@ -3842,8 +4082,7 @@
     "10%",
     "20%",
     "30%"
-   ],
-   "wikiName": "Class Reincarnation: Ogre"
+   ]
   },
   {
    "name": "Race Reincarnation: Troll",
@@ -3863,8 +4102,7 @@
     "+3 HP gen",
     "+6 HP gen",
     "+9 HP gen"
-   ],
-   "wikiName": "Class Reincarnation: Troll"
+   ]
   },
   {
    "name": "Race Reincarnation: Wood Elf",
@@ -3884,8 +4122,7 @@
     "10",
     "20",
     "30"
-   ],
-   "wikiName": "Class Reincarnation: Wood Elf"
+   ]
   },
   {
    "name": "Reincarnation: Class Completionist",

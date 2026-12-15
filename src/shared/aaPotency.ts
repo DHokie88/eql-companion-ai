@@ -230,6 +230,16 @@ function overrideFor(entry: AaCatalogEntry, overrides: Overrides): AaPotency | n
 /** What the description gives, and which shape it came from. */
 function parse(entry: AaCatalogEntry): { kind: Exclude<AaPotencyKind, 'override'>; effects: AaEffect[] } | null {
   if (entry.maxRank < 2) return null
+  // A higher Kunark cap does not extend an explicitly bounded effect.
+  const range = /^Ranks 1[–-](\d+)\s+/i.exec(entry.description)
+  if (range && Number(range[1]) < entry.maxRank) {
+    const known = parse({ ...entry, maxRank: Number(range[1]), description: entry.description.slice(range[0].length) })
+    if (!known) return null
+    for (const effect of known.effects) {
+      while (effect.values.length < entry.maxRank) effect.values.push(null)
+    }
+    return known
+  }
   const sections = rankSections(entry)
   if (sections) return { kind: 'rankText', effects: [{ lead: '', label: '', values: sections }] }
   const lists = findLists(entry)

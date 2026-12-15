@@ -49,17 +49,24 @@ function coverage(overrides?: Record<string, AaPotencyOverride>): { kinds: Recor
   return { kinds, none: none.sort() }
 }
 
-test('COVERAGE (description alone): every multi-rank AA but three, and no single-rank AA', () => {
-  assert.equal(CATALOG.entries.length, 178)
+// These rows now have multiple ranks but no comparable series of effects.
+const incomplete = [
+  'Ambidexterity', 'Area Taunt', 'Bestow Divine Aura', 'Divine Aura', 'Energetic Attunement',
+  'Escape', 'Innate Enlightenment', 'Planar Power', 'Purge Poison', 'Purify Soul',
+  'Radiant Cure', 'Rampage', 'Strikethrough', 'Turn Undead'
+]
+
+test('COVERAGE (description alone): account for each undocumented or curated effect', () => {
+  assert.equal(CATALOG.entries.length, 184)
   const { kinds, none } = coverage(NO_OVERRIDES)
   assert.deepEqual(kinds, { list: 73, perRank: 3, rankText: 1, granted: 33 })
-  assert.deepEqual(none, ['Harm Touch', 'Lay on Hands', 'Quick Evacuation'])
+  assert.deepEqual(none, [...incomplete, 'Harm Touch', 'Lay on Hands', 'Quick Evacuation'].sort())
 })
 
-test('COVERAGE (as shipped, with the curated table): all 113 multi-rank AAs', () => {
+test('COVERAGE (as shipped, with the curated table): 113 documented multi-rank effects', () => {
   const { kinds, none } = coverage()
   assert.deepEqual(kinds, { list: 70, perRank: 3, rankText: 1, granted: 33, override: 6 })
-  assert.deepEqual(none, [])
+  assert.deepEqual(none, incomplete)
 })
 
 test('a slash list per rank, two effects, labels from the words after each list', () => {
@@ -84,7 +91,7 @@ test('"by N" reads the label from before the list, with + for increases and - fo
 })
 
 test('per-rank linear values multiply by the rank', () => {
-  assert.deepEqual(values('Mental Clarity'), ['1', '2', '3', '4'])
+  assert.deepEqual(values('Mental Clarity'), ['1', '2', '3', '4', null, null, null, null])
   assert.deepEqual(values('Persistent Casting'), ['11%', '22%', '33%', '44%', '55%', '66%'])
   assert.equal(potency('Persistent Casting').effects[0].label, 'chance to regain your concentration')
   const hunter = values("Hunter's Attack Power")
@@ -93,7 +100,7 @@ test('per-rank linear values multiply by the rank', () => {
 })
 
 test('percent on every token, decimals and spaced slashes', () => {
-  assert.deepEqual(values('Double Riposte'), ['5%', '10%', '15%'])
+  assert.deepEqual(values('Double Riposte'), ['5%', '10%', '15%', null, null, null])
   const slay = potency('Slay Undead')
   assert.deepEqual(slay.effects[0].values, ['2.25%', '2.35%', '2.4%'])
   assert.deepEqual(slay.effects[1].values, ['445%', '850%', '1250%'])
@@ -109,7 +116,7 @@ test('a "?" is UNKNOWN (null), never 0', () => {
 
 test('word lists count as numbers', () => {
   const p = potency('Symphonic Aura')
-  assert.deepEqual(p.effects[0].values, ['1', '2', '3', '4', '5'])
+  assert.deepEqual(p.effects[0].values, ['1', '2', '3', '4', '5', null])
   assert.equal(effectTextAt(p.effects[0], 3), '3 Bard songs to auto pulse')
 })
 
