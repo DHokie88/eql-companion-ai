@@ -321,6 +321,9 @@ const LAYOUT_2026_11B = LAYOUT_2026_11 + 16
  * table): every field this parser reads agrees spell for spell.
  */
 const LAYOUT_2026_12 = LAYOUT_2026_11B + 1
+/** Dec 14 client: 74,033 rows compared with the prior captured 191-field revision.
+ * 73,870 shared rows are identical after removing raw field 190; effect slots remain last. */
+const LAYOUT_2026_12B = LAYOUT_2026_12 + 1
 
 /**
  * Every row width `realign` accepts, for the game-file health check (shared/gameFileDetect.ts):
@@ -334,7 +337,7 @@ const LAYOUT_2026_12 = LAYOUT_2026_11B + 1
  * reading it would put every field after the drop one off with no slots at all. A width belongs
  * here only once a real file has been measured at it.
  */
-export const KNOWN_ROW_LENGTHS: ReadonlySet<number> = new Set([LAYOUT_2026_08, LAYOUT_2026_11, LAYOUT_2026_11B, LAYOUT_2026_12])
+export const KNOWN_ROW_LENGTHS: ReadonlySet<number> = new Set([LAYOUT_2026_08, LAYOUT_2026_11, LAYOUT_2026_11B, LAYOUT_2026_12, LAYOUT_2026_12B])
 
 /**
  * The widths whose effect slots are found as the LAST field, after an unread tail. The rule is the
@@ -342,7 +345,7 @@ export const KNOWN_ROW_LENGTHS: ReadonlySet<number> = new Set([LAYOUT_2026_08, L
  * tail again costs one measured width here, never a new offset. Still a closed list: a width
  * nobody measured is skipped, and the field checks still judge everything before the tail.
  */
-const TAIL_LAYOUTS: ReadonlySet<number> = new Set([LAYOUT_2026_11B, LAYOUT_2026_12])
+const TAIL_LAYOUTS: ReadonlySet<number> = new Set([LAYOUT_2026_11B, LAYOUT_2026_12, LAYOUT_2026_12B])
 
 export function realign(f: string[]): string[] | null {
   if (f.length === LAYOUT_2026_08) return f
@@ -351,7 +354,8 @@ export function realign(f: string[]): string[] | null {
     // Some saved 190-field exports have a trailing label. Prefer the measured
     // December slot when present, but keep the older slot if only it is packed.
     const packed = /^\d+\|-?\d+\|/
-    const slots = f.length === 191 && !packed.test(f[190]) && packed.test(f[189]) ? f[189] : f[f.length - 1]
+    const previous = f.length - 2
+    const slots = !packed.test(f[f.length - 1]) && packed.test(f[previous]) ? f[previous] : f[f.length - 1]
     return [...f.slice(0, INSERTED_BEFORE), ...f.slice(INSERTED_BEFORE + 1, F_SLOTS + 1), slots]
   }
   return null

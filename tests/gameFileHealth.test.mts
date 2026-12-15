@@ -77,10 +77,10 @@ test('spells_us: the 191-field file of 2026-12-01 is ok, and every row is read',
   assert.deepEqual(r.histogram, { '191': 20 })
 })
 
-test('spells_us: a 192-field file (a tail that grew again) is unrecognised until it is measured', () => {
-  const r = spellsVerdict(spellFile(192, 20))
+test('spells_us: an unmeasured 193-field file is unrecognised', () => {
+  const r = spellsVerdict(spellFile(193, 20))
   assert.equal(r.status, 'unrecognised')
-  assert.equal(r.signature, 'fields-192')
+  assert.equal(r.signature, 'fields-193')
 })
 
 test('spells_us: a 200-field file is unrecognised and names the width it saw', () => {
@@ -165,7 +165,7 @@ test('the notice names the reader in plain copy, with no em dash', () => {
   assert.ok(n)
   assert.equal(
     n.sentence,
-    "The game's last patch changed spells_us.txt; mob resist estimates and client spell figures are paused until EQ Zera updates."
+    "The game's last patch changed spells_us.txt; mob resist estimates and client spell figures are paused until EQ Oracle supports the new format."
   )
   assert.equal(n.more, 0)
   assert.deepEqual(n.dismissKeys, [dismissKey(BROKEN)])

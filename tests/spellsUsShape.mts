@@ -107,6 +107,7 @@ export function parityFixtures(): Record<string, { text: string; verdict: 'ok' |
   return {
     'ok-190': { text: join(base), verdict: 'ok' },
     'ok-191': { text: join(Array.from({ length: n }, (_, i) => shaped191(i))), verdict: 'ok' },
+    'ok-192': { text: join(Array.from({ length: n }, (_, i) => { const f = shaped191(i); f.splice(f.length - 1, 0, '1'); return f })), verdict: 'ok' },
     'moved-20-61-191': { text: join(moveColumns(Array.from({ length: n }, (_, i) => shaped191(i)), 20, 61)), verdict: 'unrecognised' },
     'content-patch': { text: join(content), verdict: 'ok' },
     'moved-20-61': { text: join(moveColumns(base, 20, 61)), verdict: 'unrecognised' },

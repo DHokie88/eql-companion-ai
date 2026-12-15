@@ -4,7 +4,7 @@ import { parseClientSpellBundle } from '../src/shared/clientSpellParser'
 import { spellDifferences } from '../src/main/spellLibrary/differences'
 import { spellBundle, spellFields } from './fixtures/spell-library/synthetic'
 
-for (const layout of [173, 174, 190, 191] as const) {
+for (const layout of [173, 174, 190, 191, 192] as const) {
   test(`full ${layout}-column map joins strings, messages, effects and unmodified fields`, () => {
     const fields = spellFields(101, 'Test Beacon Rk. II', layout)
     fields[60] = 'opaque future value'
@@ -193,7 +193,7 @@ test('a validated trailing column is kept and a short or unrecognized row fails'
   const missing = spellFields(102, 'Test Beacon', 190)
   missing.pop()
   assert.equal(missing.length, 189)
-  assert.throws(() => parseClientSpellBundle(spellBundle([missing.join('^')])), /spells_us.txt row 1: unsupported row layout \(189 fields\).*173-, 174-, 190-, or 191-field/)
+  assert.throws(() => parseClientSpellBundle(spellBundle([missing.join('^')])), /spells_us.txt row 1: unsupported row layout \(189 fields\).*173-, 174-, 190-, 191-, or 192-field/)
   const malformed = spellFields(103, 'Test Beacon', 190)
   malformed[189] = '1|79|bad|0|100|0'
   assert.throws(() => parseClientSpellBundle(spellBundle([spellFields().join('^'), malformed.join('^')])), /invalid number/)
@@ -211,15 +211,15 @@ test('a validated trailing column is kept and a short or unrecognized row fails'
 })
 
 test('exact layouts accept a blank effect pack and trailing columns still need a validated pack', () => {
-  for (const layout of [173, 174, 190, 191] as const) {
+  for (const layout of [173, 174, 190, 191, 192] as const) {
     const fields = spellFields(101, 'Test Beacon', layout)
-    const slot = layout === 191 ? 190 : layout === 190 ? 189 : layout === 174 ? 173 : 172
+    const slot = layout === 192 ? 191 : layout === 191 ? 190 : layout === 190 ? 189 : layout === 174 ? 173 : 172
     fields[slot] = ''
     const [record] = parseClientSpellBundle(spellBundle([fields.join('^')]))
     assert.equal(record.layout, layout)
     assert.deepEqual(record.effects, [])
     fields.push('tail', 'more')
-    assert.throws(() => parseClientSpellBundle(spellBundle([fields.join('^')])), /unsupported row layout/)
+    assert.throws(() => parseClientSpellBundle(spellBundle([fields.join('^')])), /unsupported row layout|malformed effect slot/)
   }
 })
 
