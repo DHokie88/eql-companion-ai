@@ -20,7 +20,7 @@ type Presets = Record<SpellColumnPreset, BrowseDisplayField[]>
 const presetColumns: Presets = {
   direct: ['category', 'type', 'amount', 'mana', 'efficiency', 'rate', 'cast', 'recast', 'selected'],
   area: ['type', 'amount', 'mana', 'efficiency', 'rate', 'waves', 'targets', 'hits', 'selected'],
-  dot: ['category', 'amount', 'mana', 'efficiency', 'rate', 'duration', 'ticks', 'selected'],
+  dot: ['category', 'amount', 'damagePerTick', 'mana', 'efficiency', 'rate', 'duration', 'ticks', 'selected'],
   healing: ['type', 'amount', 'mana', 'efficiency', 'rate', 'cast', 'ticks', 'selected'],
   buffs: ['description', 'category', 'mana', 'cast', 'recast', 'spa'],
   debuffs: ['description', 'type', 'mana', 'cast', 'recast', 'spa'],

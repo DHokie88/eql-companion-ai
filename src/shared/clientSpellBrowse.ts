@@ -118,7 +118,7 @@ function timingSortValues(record: SpellSummary): Partial<Record<SpellBrowseSort,
 function analysisSortValue(record: SpellSummary, field: SpellBrowseSort): number | null {
   const calculation = record.calculations?.[0], analysis = calculation?.analysis
   const values: Partial<Record<SpellBrowseSort, number | null | undefined>> = {
-    ...timingSortValues(record), ticks: calculation?.ticks, waves: analysis?.waves,
+    ...timingSortValues(record), damagePerTick: calculation?.metric === 'damage' && calculation.perTick ? calculation.perTick : null, ticks: calculation?.ticks, waves: analysis?.waves,
     targets: analysis?.effectiveTargets, hits: analysis?.hits
   }
   return values[field] ?? null

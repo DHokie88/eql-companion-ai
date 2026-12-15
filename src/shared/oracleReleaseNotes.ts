@@ -21,6 +21,7 @@ export const UPSTREAM_BASE = {
 } as const
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
+  { version: '0.36.0', date: '2026-12-15', entries: [{ kind: 'new', text: 'Compare damage per tick alongside total damage in the DoT spell columns.' }] },
   {
     version: '0.35.0', date: '2026-12-15',
     entries: [

@@ -24,6 +24,7 @@ function CategoryCell({ record, display }: Pick<CellProps, 'record' | 'display'>
 }
 function CalculationCell({ record, field }: Pick<CellProps, 'record' | 'field'>): JSX.Element {
   const calculation = record.calculations?.[0]
+  if (field === 'damagePerTick') return <DamagePerTick record={record} />
   if (field === 'efficiency') return <>{record.mana === 0 ? '-' : efficiencyAmount(calculation?.perMana ?? null)}</>
   return <>{calculation ? <><EstimateAmount calculation={calculation} compact /><SpellCastSummary calculation={calculation} compact /></> : '-'}</>
 }
@@ -43,9 +44,13 @@ export function SpellDataCell({ record, field, display = 'both' }: Pick<CellProp
   if (field === 'id') return <>{record.id}</>
   if (field === 'spa') return <SpaCell record={record} />
   if (field === 'category' || field === 'subcategory') return <CategoryCell record={record} display={display} />
-  if (field === 'amount' || field === 'efficiency') return <CalculationCell record={record} field={field} />
+  if (['amount', 'efficiency', 'damagePerTick'].includes(field)) return <CalculationCell record={record} field={field} />
   if (field === 'mana') return <>{record.calculations?.[0]?.mana ?? record.mana}</>
   return <TextCell record={record} field={field} />
+}
+function DamagePerTick({ record }: { record: SpellSummary }): JSX.Element {
+  const calculation = record.calculations?.[0]
+  return <>{calculation?.metric === 'damage' && calculation.perTick ? amount(calculation.perTick) : '-'}</>
 }
 function SpaCell({ record }: { record: SpellSummary }): JSX.Element {
   const slots = record.effects ?? []

@@ -12,7 +12,7 @@ import { spellLineCandidate, type SpellLineCandidate } from '../../shared/client
 import { bestCatalogSpellLines } from './bestSpellLines'
 import { catalogExpansion, matchesSpellExpansion } from './catalogExpansion'
 
-const CALCULATED_SORTS = new Set(['amount', 'efficiency', 'rate', 'cast', 'recovery', 'recast', 'duration', 'ticks', 'waves', 'targets', 'hits'])
+const CALCULATED_SORTS = new Set(['amount', 'damagePerTick', 'efficiency', 'rate', 'cast', 'recovery', 'recast', 'duration', 'ticks', 'waves', 'targets', 'hits'])
 type SearchOptions = ReturnType<typeof spellSearchOptions>
 interface EvaluationDependencies { calculate: SpellCalculator; mechanics?: SpellMechanicsCatalog; effectRank?: (record: ClientSpellRecord) => number | null }
 
