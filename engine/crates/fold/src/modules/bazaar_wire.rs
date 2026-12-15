@@ -92,7 +92,7 @@ pub(super) fn asking_median(module: &BazaarModule, raw: &str, offer: &Offer) -> 
         return None;
     }
     let middle = prices.len() / 2;
-    let even = prices.len() % 2 == 0;
+    let even = prices.len().is_multiple_of(2);
     let (lower, median, _) = prices.select_nth_unstable_by(middle, f64::total_cmp);
     if even {
         let previous = lower.iter().copied().max_by(f64::total_cmp)?;

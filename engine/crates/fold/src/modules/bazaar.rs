@@ -90,6 +90,7 @@ pub struct LiveOffer {
 const LIVE_KEEP: usize = 100;
 
 type Key = (String, Dir, String, u32);
+type SeenKey = (String, Dir, String, u32, String);
 
 #[derive(Default, Serialize, Deserialize)]
 pub struct BazaarModule {
@@ -107,7 +108,7 @@ pub struct BazaarModule {
         serialize_with = "serialize_seen",
         deserialize_with = "deserialize_seen"
     )]
-    seen: HashSet<(String, Dir, String, u32, String)>,
+    seen: HashSet<SeenKey>,
     seen_day: String,
     live: VecDeque<LiveOffer>,
     seq: i64,
@@ -163,7 +164,7 @@ fn deserialize_rows<'de, D: Deserializer<'de>>(
 }
 
 fn serialize_seen<S: Serializer>(
-    seen: &HashSet<(String, Dir, String, u32, String)>,
+    seen: &HashSet<SeenKey>,
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
     let mut entries: Vec<_> = seen
@@ -176,7 +177,7 @@ fn serialize_seen<S: Serializer>(
 
 fn deserialize_seen<'de, D: Deserializer<'de>>(
     deserializer: D,
-) -> Result<HashSet<(String, Dir, String, u32, String)>, D::Error> {
+) -> Result<HashSet<SeenKey>, D::Error> {
     Vec::<(String, String, String, u32, String)>::deserialize(deserializer)?
         .into_iter()
         .map(|(speaker, dir, item, tier, price)| {
