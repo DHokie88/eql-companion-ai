@@ -91,7 +91,7 @@ export const GAME_FILE_READERS: Readonly<Record<GameFileId, GameFileReader>> = {
 /** The one sentence a notice shows for a reader. No em dashes: this is copy. */
 export function noticeSentence(id: GameFileId): string {
   const r = GAME_FILE_READERS[id]
-  return `The game's last patch changed ${r.label}; ${r.paused} until EQ Zera updates.`
+  return `The game's last patch changed ${r.label}; ${r.paused} until EQ Oracle supports the new format.`
 }
 
 /** The key a dismissal is stored under: one reader, one file version, one layout. */

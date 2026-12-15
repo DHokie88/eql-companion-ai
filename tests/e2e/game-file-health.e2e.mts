@@ -26,7 +26,7 @@ import type { GameFileHealthView } from '../../src/shared/gameFileHealth'
 const NOTICE = '[data-testid="gamefile-notice"]'
 const NOTICE_TEXT = '[data-testid="gamefile-notice-text"]'
 const SENTENCE =
-  "The game's last patch changed spells_us.txt; mob resist estimates and client spell figures are paused until EQ Zera updates."
+  "The game's last patch changed spells_us.txt; mob resist estimates and client spell figures are paused until EQ Oracle supports the new format."
 
 /** Twenty spell rows at a width no build has measured. Synthetic: ids and names are invented. */
 function writeUnknownSpells(installDir: string): void {

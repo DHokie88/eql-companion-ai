@@ -65,7 +65,7 @@ export function spellDataNote(status: { state: SpellTableState; path: string }):
   }
   // The layout gate (shared/gameFileHealth.ts): the same words as the game-file notice.
   if (status.state === 'changed') {
-    return "Spell data unavailable - the game's last patch changed spells_us.txt, so mob resist estimates are paused until EQ Zera updates."
+    return "Spell data unavailable - the game's last patch changed spells_us.txt, so mob resist estimates are paused until EQ Oracle supports the new format."
   }
   return 'Reading your EverQuest spell data...'
 }

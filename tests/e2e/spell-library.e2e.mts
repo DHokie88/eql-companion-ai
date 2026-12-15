@@ -119,11 +119,11 @@ buildIfStale()
 const staged = stageFixture('e2e-combat.log')
 staged.append('[50 BRD/PAL/WIZ] Primitive (Human) ZONE: East Freeport (freporte)')
 const userData = makeUserData()
-const first = spellFields(101, 'Test Beacon I', 174), second = spellFields(102, 'Test Beacon II', 174)
-const heal = spellFields(103, 'Test Remedy', 174)
-heal[28] = '1'; heal[173] = '1|79|80|0|100|80'
+const first = spellFields(101, 'Test Beacon I', 192), second = spellFields(102, 'Test Beacon II', 192)
+const heal = spellFields(103, 'Test Remedy', 192)
+heal[28] = '1'; heal[191] = '1|79|80|0|100|80'
 heal[47] = '255' // Internal record: All spells must retain this even after a class filter.
-second[173] = '1|79|-80|0|100|80'
+second[191] = '1|79|-80|0|100|80'
 const sources = spellBundle([first.join('^'), second.join('^'), heal.join('^')])
 for (const file of SPELL_SOURCE_FILES) writeFileSync(join(staged.installDir, file), sources[file])
 let launched = await launchOnFixture(staged, { userData })
@@ -157,7 +157,7 @@ try {
 
   // An unchanged catalog check changes status and re-renders the parent while details stay open.
   // Watch the actual dialog: replacing the record collapses it and loses its scroll position.
-  await page.getByText('All 174 raw client columns', { exact: true }).click()
+  await page.getByText('All 192 raw client columns', { exact: true }).click()
   const scrollBefore = await page.locator('[data-testid="library-spell-dialog"] [role="dialog"]').evaluate((dialog) => {
     const el = dialog as HTMLElement
     el.scrollTop = el.scrollHeight
