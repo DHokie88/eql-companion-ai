@@ -33,6 +33,22 @@ test('Browse sorts the entire filtered catalog before pagination, with determini
   } finally { f.close() }
 })
 
+test('damage per tick sorts periodic damage across pages and keeps instant spells last', () => {
+  const slow = spellRow(1, 'Slow burn', 10, 100); slow[11] = '5'
+  const fast = spellRow(2, 'Fast burn', 10, 200); fast[11] = '5'
+  const instant = spellRow(3, 'Instant', 10, 1000)
+  const f = fixture([slow, fast, instant])
+  try {
+    const query = { level: 50, allSpells: true, sortBy: 'damagePerTick', direction: 'desc', pageSize: 1 } as const
+    const first = f.search(query)
+    assert.deepEqual(ids(first), [2])
+    assert.equal(first.records[0].calculations?.[0].perTick, 200)
+    assert.deepEqual(ids(f.search({ ...query, page: 2 })), [1])
+    assert.deepEqual(ids(f.search({ ...query, page: 3 })), [3])
+    assert.deepEqual(ids(f.search({ ...query, direction: 'asc', pageSize: 3 })), [1, 2, 3])
+  } finally { f.close() }
+})
+
 test('expansion filters Browse and Progression before computing rankings or paging', () => {
   const f = fixture([
     spellRow(660, 'Frost Storm VII', 10, 150),

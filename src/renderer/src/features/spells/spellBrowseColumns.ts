@@ -27,13 +27,13 @@ const compareHpColumns: BrowseColumn[] = [
 ]
 const compareEffectsColumns: BrowseColumn[] = [{ field: 'effects', label: 'Effects' }, { field: 'effect-duration', label: 'Effect duration' }]
 const compareRemove: BrowseColumn = { field: 'remove', label: 'Remove' }
-const hpOnly = new Set<BrowseDisplayField>(['amount', 'efficiency', 'rate', 'duration', 'ticks', 'waves', 'hits', 'targets'])
+const hpOnly = new Set<BrowseDisplayField>(['amount', 'damagePerTick', 'efficiency', 'rate', 'duration', 'ticks', 'waves', 'hits', 'targets'])
 
 export function selectableBrowseColumns(metric: SpellMetric, view: SpellColumnView = 'browse'): BrowseColumn[] {
   const metricLabel = metric === 'damage' ? 'Damage' : 'Healing'
   const common: BrowseColumn[] = [
     { field: 'id', label: 'ID' }, ...identityColumns, { field: 'description', label: 'Description' }, { field: 'category', label: 'Category / subcategory' },
-    { field: 'type', label: 'Type' }, { field: 'amount', label: metricLabel }, { field: 'mana', label: 'Mana' },
+    { field: 'type', label: 'Type' }, { field: 'amount', label: metricLabel }, { field: 'damagePerTick', label: 'Damage/tick' }, { field: 'mana', label: 'Mana' },
     { field: 'efficiency', label: `${metricLabel}/Mana` }, { field: 'rate', label: metric === 'damage' ? 'Modeled DPS' : 'Modeled HPS' },
     ...BROWSE_EXTRA_COLUMNS, { field: 'spa', label: 'SPA' }
   ]

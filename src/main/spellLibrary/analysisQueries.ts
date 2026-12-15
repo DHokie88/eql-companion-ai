@@ -152,7 +152,7 @@ export class SpellAnalysisQueries {
   }
 
   private byLevelCalculations(record: ClientSpellRecord, level: number, query: Record<string, unknown>, calculate: SpellCalculator) {
-    if (query.analysis === undefined && query.evaluation === undefined && query.sortBy !== 'amount' && query.sortBy !== 'efficiency') return undefined
+    if (query.analysis === undefined && query.evaluation === undefined && query.sortBy !== 'amount' && query.sortBy !== 'damagePerTick' && query.sortBy !== 'efficiency') return undefined
     return record.effects.some((effect) => [0, 79, 100, 101, 334].includes(effect.spa))
       ? [calculate(record, level, record.beneficial ? 'healing' : 'damage')] : []
   }

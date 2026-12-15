@@ -59,6 +59,9 @@ function useVisibleSort(input: {
   }, [visible, sortField, chooseSort])
 }
 
+const DOT_BROWSE_COLUMNS: typeof DEFAULT_BROWSE_COLUMNS = [...DEFAULT_BROWSE_COLUMNS, 'damagePerTick']
+function defaultColumns(type: string) { return type === 'dot' ? DOT_BROWSE_COLUMNS : DEFAULT_BROWSE_COLUMNS }
+
 export function useSpellBrowse({ list, classes, level, autoMax, allSpells, evaluation, selected, analysis, bestInLine = false, enabled = true }: {
   list: SpellListScope
   classes: SpellClass[]; level: number; autoMax: number; allSpells: boolean; evaluation: SpellEvaluationOptions; selected: number[]; analysis?: SpellAnalysisOptions; bestInLine?: boolean; enabled?: boolean
@@ -68,7 +71,7 @@ export function useSpellBrowse({ list, classes, level, autoMax, allSpells, evalu
   const sort = useSpellSort<SpellBrowseSort>('efficiency', 'desc', 'id')
   const [group, setGroup] = useSpellWorkspaceState<NonNullable<SpellSearchQuery['group']>>('browse-group', 'all')
   const [metric, setMetric] = useSpellWorkspaceState<SpellMetric>('browse-metric', 'damage')
-  const columnSelection = useSpellColumnSelection('browse-visible-columns', { view: 'browse', baseline: DEFAULT_BROWSE_COLUMNS, inferred: filterColumnPreset(filters) })
+  const columnSelection = useSpellColumnSelection('browse-visible-columns', { view: 'browse', baseline: defaultColumns(filters.type), inferred: filterColumnPreset(filters) })
   const { columns } = columnSelection
   const queryText = useSearchText(filters.text)
   const includeEffects = columns.includes('spa')
