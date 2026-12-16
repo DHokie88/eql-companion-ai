@@ -151,6 +151,7 @@ export function buildArrowCompareRows(opts: {
     rows.push({
       arrowKey: arrow.key,
       arrowName: arrow.name,
+      qualifiedDamage: arrow.qualifiedDamage,
       arrowDamage: arrow.stats.DMG,
       arrowRange: arrow.stats.RANGE?.toString(),
       upgradedBowDamage: pair.bowResult.upgradedDamage,

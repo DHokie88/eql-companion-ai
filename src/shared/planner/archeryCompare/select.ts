@@ -18,6 +18,7 @@
 
 import type { GearRow } from '../gear'
 import { classifyRanged, type ItemTypeIndex, type RangedClassification } from './ranged'
+import type { BowCompareRow } from './types'
 
 /**
  * A bow. The four conditions `classifyRanged` puts behind `kind === 'bow'`, in words:
@@ -91,6 +92,34 @@ export function selectBows(rows: readonly GearRow[], opts?: ArcherySelectors): G
  */
 export function selectArrows(rows: readonly GearRow[], opts?: ArcherySelectors): GearRow[] {
   return rows.filter((row) => classifyRanged(row, opts?.items).kind === 'arrow' && row.stats.DMG !== undefined)
+}
+
+/** The ten strongest stated physical arrow damages; qualified damage does not enter this ranking. */
+export function selectTopArrows(rows: readonly GearRow[], opts?: ArcherySelectors): GearRow[] {
+  return selectArrows(rows, opts).sort((a, b) =>
+    (b.stats.DMG ?? -Infinity) - (a.stats.DMG ?? -Infinity) || a.name.localeCompare(b.name)
+  ).slice(0, 10)
+}
+
+/** Restrict the top-arrow corpus to the keys that passed Gear's ammo filters. */
+export function eligibleTopArrows(top: readonly GearRow[], eligible: readonly GearRow[]): GearRow[] {
+  const allowed = new Set(eligible.map(row => row.key))
+  return top.filter(row => allowed.has(row.key))
+}
+
+/** A pinned bow remains comparable even if the current Gear filters hide it. */
+export function withPinnedBow(eligible: readonly GearRow[], all: readonly GearRow[], key: string | null): readonly GearRow[] {
+  if (!key || eligible.some(row => row.key === key)) return eligible
+  const pinned = all.find(row => row.key === key)
+  return pinned ? [pinned, ...eligible] : eligible
+}
+
+/** Keep the selected bow first, followed by at most three alternatives in existing sort order. */
+export function selectComparisonBows(rows: readonly BowCompareRow[], selected: string | null): BowCompareRow[] {
+  if (!selected) return rows.slice(0, 4)
+  const chosen = rows.find(row => row.bowKey === selected)
+  if (!chosen) return []
+  return [chosen, ...rows.filter(row => row.bowKey !== selected).slice(0, 3)]
 }
 
 /**

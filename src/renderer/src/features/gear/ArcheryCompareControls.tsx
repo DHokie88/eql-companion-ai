@@ -50,8 +50,6 @@ export function ArcheryControls({
   setBowSimulatedTier,
   arrowSimulatedTier,
   setArrowSimulatedTier,
-  manualArrowDamage,
-  setManualArrowDamage,
   showManualArrow,
   handleSort,
   handleModeChange,
@@ -102,11 +100,6 @@ export function ArcheryControls({
             slotProps={{ htmlInput: { min: 0, max: 10, step: 1 } }} sx={{ minWidth: 140 }} />
         )}
 
-        {showManualArrow && (
-          <TextField size="small" type="number" label="Manual Arrow Damage" value={manualArrowDamage}
-            onChange={e => setManualArrowDamage(e.target.value)}
-            slotProps={{ htmlInput: { min: 0, step: 1 } }} sx={{ minWidth: 180 }} />
-        )}
 
         <FormControl size="small" sx={{ minWidth: 160 }}>
           <InputLabel>Sort By</InputLabel>

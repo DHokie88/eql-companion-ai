@@ -50,6 +50,7 @@ function ArrowHeader({ showRange }: { showRange: boolean }): JSX.Element {
       {showRange && <TableCell align="right">Combined Range</TableCell>}
       <TableCell>Bow Provenance</TableCell>
       <TableCell>Arrow Provenance</TableCell>
+      <TableCell>Elemental / bane (stated separately)</TableCell>
     </>
   )
 }
@@ -103,6 +104,7 @@ function ArrowRow({ row, isSelected, onSelect, showRange }: {
       {showRange && <TaggedValueCell value={row.combinedRange} formatter={formatRange} />}
       <TableCell><ProvenanceChip provenance={row.bowProvenance} /></TableCell>
       <TableCell><ProvenanceChip provenance={row.arrowProvenance} /></TableCell>
+      <TableCell>{row.qualifiedDamage?.length ? row.qualifiedDamage.map(d => `${d.key.replace('_DMG', '')}: ${d.text}`).join(', ') : '-'}</TableCell>
     </TableRow>
   )
 }

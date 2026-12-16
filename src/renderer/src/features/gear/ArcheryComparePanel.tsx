@@ -4,7 +4,7 @@
 // when an Archery weapon is selected.
 
 import { type JSX } from 'react'
-import { Box } from '@mui/material'
+import { Box, Typography } from '@mui/material'
 import type { GearRow } from '@shared/planner/gear'
 import type { ItemUpgradeState } from '@shared/itemUpgrade'
 import type { GearOwnershipMap } from './gearOwnership'
@@ -68,9 +68,18 @@ export function ArcheryComparePanel({
         bowProvenances={s.bowProvenances} arrowProvenances={s.arrowProvenances}
       />
 
+      {s.prefs.mode === 'bows' && <Typography variant="subtitle1">Selected bow and three alternatives - same selected arrow</Typography>}
+      {s.prefs.mode === 'bows' && <ArcheryTable
+        prefs={{ ...s.prefs, mode: 'bows' }}
+        sortedBowRows={s.comparisonBowRows} sortedArrowRows={s.sortedArrowRows}
+        selectedBowKey={s.selectedBowKey} selectedArrowKey={s.selectedArrowKey}
+        handleBowSelect={s.handleBowSelect} handleArrowSelect={s.handleArrowSelect}
+        equippedBaselineRatio={s.equippedBaselineRatio}
+      />}
+      <Typography variant="subtitle1">Arrow upgrades - selected bow</Typography>
       <ArcheryTable
-        prefs={s.prefs}
-        sortedBowRows={s.sortedBowRows} sortedArrowRows={s.sortedArrowRows}
+        prefs={{ ...s.prefs, mode: 'arrows' }}
+        sortedBowRows={s.comparisonBowRows} sortedArrowRows={s.sortedArrowRows}
         selectedBowKey={s.selectedBowKey} selectedArrowKey={s.selectedArrowKey}
         handleBowSelect={s.handleBowSelect} handleArrowSelect={s.handleArrowSelect}
         equippedBaselineRatio={s.equippedBaselineRatio}

@@ -153,6 +153,88 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
     cleanup()
   })
 
+  test('selected bow and three ranked alternatives use one arrow; elemental stays separate', async () => {
+    const bows = [0, 1, 2, 3, 4].map(i => gearRow({ key: `b${i}`, name: `Bow ${i}`, slot: 'RANGE', dmg: 20, delay: 20 + i * 5, skill: 'Archery' }))
+    const arrows = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => gearRow({ key: `a${i}`, name: `Arrow ${i}`, slot: 'AMMO', dmg: i + 1, skill: 'Archery' }))
+    arrows[10].qualifiedDamage = [{ key: 'FIRE_DMG', text: '4', amount: 4 }]
+    const knife = gearRow({ key: 'knife', name: 'Halfling Knife', slot: 'AMMO', dmg: 99, skill: 'Throwingv2' })
+    const corpus = [...bows, ...arrows, knife]
+    render(createElement(ArcheryComparePanel, makeProps({ rows: corpus })))
+    fireEvent.change(getSelectNativeInput('Select Bow'), { target: { value: 'b2' } })
+    fireEvent.change(getSelectNativeInput('Select Arrow'), { target: { value: 'a10' } })
+    await waitFor(() => {
+      const tables = document.querySelectorAll('table')
+      assert.equal(tables.length, 2)
+      const bowRows = Array.from(tables[0].querySelectorAll('tbody tr'))
+      assert.equal(bowRows.length, 4)
+      assert.match(bowRows[0].textContent ?? '', /Bow 2/)
+      assert.deepEqual(bowRows.map(row => getRowCells(row)[4]), ['~11', '~11', '~11', '~11'])
+      assert.deepEqual(bowRows.map(row => getRowCells(row)[6]), ['~1.033', '~1.550', '~1.240', '~0.886'])
+      const arrowRows = Array.from(tables[1].querySelectorAll('tbody tr'))
+      assert.equal(arrowRows.length, 10)
+      assert.ok(arrowRows.some(row => /FIRE: 4/.test(row.textContent ?? '')))
+      assert.ok(!arrowRows.some(row => /Halfling Knife|Arrow 0\b/.test(row.textContent ?? '')))
+      const best = arrowRows.find(row => getRowCells(row)[0].startsWith('Arrow 10'))!
+      assert.equal(getRowCells(best)[1], '~11')
+      assert.equal(getRowCells(best)[3], '~31')
+    })
+  })
+
+  test('equipped and owned sources render tier, zero, unknown and estimate', async () => {
+    const owned = new Map([
+      ['bow-plain', { facts: [{ place: 'inventory', tier: 0, count: 1 }] }],
+      ['arrow-steel', { facts: [{ place: 'inventory', tier: 0, count: 1 }, { place: 'equipped', tier: 4, count: 1 }] }],
+      ['arrow-broad', { facts: [{ place: 'inventory', tier: 0, count: 1 }] }],
+      ['bow-fast', { facts: [{ place: 'inventory', count: 1 }] }],
+    ])
+    render(createElement(ArcheryComparePanel, makeProps({ ownershipMap: owned, equippedBySlot: new Map([['RANGE', { key: 'bow-plain', tier: 0 }]]) })))
+    fireEvent.change(getSelectNativeInput('Select Arrow'), { target: { value: 'arrow-steel' } })
+    fireEvent.change(getSelectNativeInput('Arrow Tier Source'), { target: { value: 'equipped' } })
+    fireEvent.change(getSelectNativeInput('Bow Tier Source'), { target: { value: 'owned' } })
+    await waitFor(() => {
+      const cells = getRowCells(getTableRows().find(row => row.textContent?.includes('Longbow'))!)
+      assert.equal(cells[1], '~20')
+      assert.equal(cells[4], '~7')
+      assert.equal(cells[5], '~27')
+      assert.equal(cells[6], '~1.038')
+      assert.equal(getRowCells(getTableRows().find(row => row.textContent?.includes('Quick Bow'))!)[1], '-')
+    })
+    fireEvent.change(getSelectNativeInput('Arrow Tier Source'), { target: { value: 'owned' } })
+    await waitFor(() => assert.equal(getRowCells(getTableRows().find(row => row.textContent?.includes('Longbow'))!)[4], '~7'))
+    fireEvent.change(getSelectNativeInput('Select Arrow'), { target: { value: 'arrow-broad' } })
+    await waitFor(() => assert.equal(getRowCells(getTableRows().find(row => row.textContent?.includes('Longbow'))!)[4], '~8'))
+    fireEvent.change(getSelectNativeInput('Arrow Tier Source'), { target: { value: 'equipped' } })
+    await waitFor(() => assert.equal(getRowCells(getTableRows().find(row => row.textContent?.includes('Longbow'))!)[4], '-'))
+  })
+
+  test('manual missing arrow identity shares damage with equipped baseline', async () => {
+    render(createElement(ArcheryComparePanel, makeProps({ equippedBySlot: new Map([['RANGE', { key: 'bow-plain', tier: 0 }]]) })))
+    fireEvent.change(getSelectNativeInput('Select Bow'), { target: { value: 'bow-plain' } })
+    fireEvent.change(getSelectNativeInput('Select Arrow'), { target: { value: 'manual' } })
+    fireEvent.change(screen.getByLabelText('Manual Arrow Damage'), { target: { value: '5' } })
+    await waitFor(() => {
+      const cells = getRowCells(getTableRows().find(row => row.textContent?.includes('Longbow'))!)
+      assert.equal(cells[4], '5')
+      assert.equal(cells[5], '~25')
+      assert.equal(cells[7], '+0.000')
+      const faster = getRowCells(getTableRows().find(row => row.textContent?.includes('Quick Bow'))!)
+      assert.equal(faster[7], '+0.038')
+    })
+    fireEvent.change(getSelectNativeInput('Select Arrow'), { target: { value: 'arrow-steel' } })
+    fireEvent.change(getSelectNativeInput('Arrow Tier Source'), { target: { value: 'manual' } })
+    fireEvent.change(screen.getByLabelText('Manual Arrow Damage'), { target: { value: '5' } })
+    await waitFor(() => {
+      const cells = getRowCells(getTableRows().find(row => row.textContent?.includes('Longbow'))!)
+      assert.equal(cells[4], '5')
+      assert.equal(cells[7], '+0.000')
+    })
+    fireEvent.click(screen.getByRole('tab', { name: 'Compare Arrows' }))
+    await waitFor(() => {
+      const catalog = getRowCells(getTableRows().find(row => row.textContent?.includes('Broad Arrow'))!)
+      assert.equal(catalog[1], '~8')
+    })
+  })
+
   // ---- Test 1: Initial render and structure ----
   test('initial render: empty table, both selects present, mode tabs visible', () => {
     render(createElement(ArcheryComparePanel, makeProps()))

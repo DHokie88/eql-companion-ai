@@ -90,9 +90,9 @@ test('the download is never automatic: autoDownload stays off, and the install s
   const src = read('src/main/updater.ts')
   // The CLICK downloads (owner's direction). autoDownload would start the pull inside
   // checkForUpdates(), before anybody had been asked.
-  assert.match(src, /autoUpdater\.autoDownload = false/)
+  assert.match(src, /getAutoUpdater\(\)\.autoDownload = false/)
   // Research §1: a bare quitAndInstall() shows a full NSIS installer window. Ours never does.
-  assert.match(src, /autoUpdater\.quitAndInstall\(true, true\)/)
+  assert.match(src, /getAutoUpdater\(\)\.quitAndInstall\(true, true\)/)
 })
 
 // ---- 2. the four cards -----------------------------------------------------------------

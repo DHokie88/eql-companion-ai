@@ -175,7 +175,7 @@ test('THE INSTALLED VERIFIER still fails the way this classification assumes', (
 
 test('THE WIRING: a blocked PowerShell walks no backoff and names its cause', () => {
   const src = read('src/main/updater.ts')
-  const handler = src.slice(src.indexOf("autoUpdater.on('error'"), src.indexOf('/**\n * Initialize'))
+  const handler = src.slice(src.indexOf("getAutoUpdater().on('error'"), src.indexOf('/**\n * Initialize'))
   // The routing decision is READ BACK — `logUpdateFailure` returns the kind, so there is exactly
   // one classifier and the wiring cannot form a second opinion about the same error.
   assert.match(handler, /const kind = logUpdateFailure\(step, 'final', err, LOG_SINKS\)/)

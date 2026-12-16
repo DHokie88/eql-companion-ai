@@ -129,6 +129,7 @@ export interface BowCompareRow {
 export interface ArrowCompareRow {
   readonly arrowKey: string
   readonly arrowName: string
+  readonly qualifiedDamage?: readonly import('../gear').GearQualifiedDamage[]
   readonly arrowDamage: number | undefined
   readonly arrowRange: string | undefined
   readonly upgradedBowDamage: TaggedValue

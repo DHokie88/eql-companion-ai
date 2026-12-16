@@ -42,7 +42,7 @@ export function ArcheryCounterpartSelector({
       <FormControl size="small" sx={{ minWidth: 250 }}>
         <InputLabel>Select Arrow</InputLabel>
         <Select
-          value={selectedArrowKey ?? (isManualArrowMode ? 'manual' : '')}
+          value={isManualArrowMode ? 'manual' : (selectedArrowKey ?? '')}
           label="Select Arrow"
           onChange={(e) => {
             const val = e.target.value
@@ -103,7 +103,7 @@ export function ArcheryCounterpartSelector({
       })()}
       {isManualArrowMode && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 2 }}>
-          <Typography variant="caption">Manual: {manualArrowDamage || '0'} damage</Typography>
+          <Typography variant="caption">Manual: {manualArrowDamage || 'enter damage'}</Typography>
           <Chip label="Manual" size="small" variant="outlined" />
         </Box>
       )}

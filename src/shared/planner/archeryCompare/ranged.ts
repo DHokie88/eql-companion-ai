@@ -90,11 +90,11 @@ export interface RangedClassification {
  * Built from whatever table the caller supplies, so `buildGearIndex` can inject the committed one
  * and a test can inject a fixture. `undefined` means "no table was supplied", which is not the same
  * as "the table says nothing about this item": both answer no corroboration, and neither invents.
+ *
+ * SERIALIZABLE DATA ONLY — no methods. This crosses Electron IPC (via `GearIndexPayload.itemTypeIndex`),
+ * and `structuredClone` (which Electron uses) cannot clone functions. The lookup is a plain Map access.
  */
-export interface ItemTypeIndex {
-  /** the item types this name's ids unanimously carry; `[]` when ambiguous or unknown */
-  itemTypesFor(name: string): readonly number[]
-}
+export type ItemTypeIndex = Map<string, readonly number[]>
 
 /** The item-type numbers the committed corpus actually uses for the ranged kinds (see the header). */
 export const ITEM_TYPE_ARROW = 27
@@ -107,22 +107,27 @@ export const ITEM_TYPE_THROWN = [7, 19] as const
  * `toLowerCase()` because a `GearRow.name` is already through `itemKey` — `Cloak of Flames +4` and
  * `cloak of flames` are one item — and keying the table on the raw name would silently miss every
  * tiered row, which is how the first draft of this file lost all 47 genuine skill-less arrows.
+ *
+ * EXPORTED so tests (and any caller that needs to look up the folded key directly) can use the
+ * same fold. The index keys are already folded; a direct Map lookup must apply this first.
  */
-function itemTypeNameKey(name: string): string {
+export function itemTypeNameKey(name: string): string {
   return name.replace(/ \+\d+$/, '').trim().toLowerCase()
 }
 
 /**
- * The item-type index over a `itemModels.json`-shaped table, or null for a table that is not one.
+ * THE ITEM-TYPE INDEX over a `itemModels.json`-shaped table, or null for a table that is not one.
  *
  * Ambiguity is decided HERE, once, at build: a name whose records disagree about `itemtype` answers
  * `[]` forever after. Deciding it per lookup would re-derive the same answer per row and would let
  * two callers disagree about what "ambiguous" means.
+ *
+ * RETURNS A PLAIN MAP — serializable data only, no methods. This crosses Electron IPC via
+ * `GearIndexPayload.itemTypeIndex`.
  */
-export function itemTypeIndexFrom(
-  table: Readonly<Record<string, { name?: string; itemtype?: number }>> | undefined
-): ItemTypeIndex | null {
-  if (table === undefined || table === null || typeof table !== 'object') return null
+function buildTypeMap(
+  table: Readonly<Record<string, { name?: string; itemtype?: number }>>
+): Map<string, Set<number>> {
   const types = new Map<string, Set<number>>()
   for (const record of Object.values(table)) {
     const name = typeof record?.name === 'string' ? record.name : ''
@@ -133,15 +138,21 @@ export function itemTypeIndexFrom(
     if (set) set.add(type)
     else types.set(key, new Set([type]))
   }
-  return {
-    itemTypesFor(name: string): readonly number[] {
-      const set = types.get(itemTypeNameKey(name))
-      // Only an UNANIMOUS set corroborates. Ambiguous (two ids disagreeing) and unknown both answer
-      // `[]`, and the caller reads `[]` as "no witness" rather than as a type.
-      if (set?.size !== 1) return []
-      return [...set]
-    }
+  return types
+}
+
+export function itemTypeIndexFrom(
+  table: Readonly<Record<string, { name?: string; itemtype?: number }>> | undefined
+): ItemTypeIndex | null {
+  if (table === undefined || table === null || typeof table !== 'object') return null
+  const types = buildTypeMap(table)
+  // Convert to a serializable Map<string, readonly number[]> — only UNANIMOUS sets survive.
+  const out = new Map<string, readonly number[]>()
+  for (const [key, set] of types) {
+    if (set.size === 1) out.set(key, [...set])
+    // Ambiguous (size > 1) and unknown are simply not in the map; lookup returns undefined -> empty.
   }
+  return out
 }
 
 const THROWN_TYPES: ReadonlySet<number> = new Set<number>(ITEM_TYPE_THROWN)
@@ -246,7 +257,8 @@ function classifyByItemTypes(
   items: ItemTypeIndex | null | undefined
 ): RangedClassification {
   if (items === null || items === undefined) return { kind: 'unknown', evidence: 'none' }
-  const types = items.itemTypesFor(row.name)
+  const key = itemTypeNameKey(row.name)
+  const types = items.get(key) ?? []
   if (types.length === 0) return { kind: 'unknown', evidence: 'none' }
   if (isArrowType(types)) return { kind: 'arrow', evidence: 'itemType' }
   if (isThrownType(types)) return { kind: 'throwing', evidence: 'itemType' }

@@ -34,6 +34,10 @@ import {
   computeArcheryPair,
   selectBows,
   selectArrows,
+  selectTopArrows,
+  eligibleTopArrows,
+  withPinnedBow,
+  selectComparisonBows,
   sortBowRows,
   sortArrowRows,
   buildBowCompareRows,
@@ -59,6 +63,7 @@ export interface UseArcheryCompareStateOptions {
 
 interface BaselineOptions {
   equippedBowKey: string | undefined
+  equippedBowTier: number | undefined
   selectedArrowKey: string | null
   bows: readonly GearRow[]
   arrows: readonly GearRow[]
@@ -81,7 +86,9 @@ function computeEquippedBaseline(opts: BaselineOptions): TaggedValue | undefined
   // against itself and make the column meaningless. We resolve equipped provenance exclusively:
   // the dump's equipped fact when it states one, the name's +N otherwise, else unknown (never a
   // simulated guess — an absent equipped tier stays honestly absent).
-  const eqProv = resolveEquippedBaselineTier(equippedBow, ownershipMap, equippedBowKey)
+  const eqProv = opts.equippedBowTier !== undefined
+    ? { kind: 'equipped' as const, tier: opts.equippedBowTier }
+    : resolveEquippedBaselineTier(equippedBow, ownershipMap, equippedBowKey)
 
   // If manual arrow damage is provided, use it for the baseline (same as candidate)
   let arrowProv: TierProvenance
@@ -147,7 +154,7 @@ function useArcheryCandidates(opts: UseArcheryCandidatesOptions) {
   const effectiveArrows = useMemo(() => selectArrows(opts.arrowRows ?? opts.rows, { items: opts.itemTypeIndex ?? undefined }), [opts.arrowRows, opts.rows, opts.itemTypeIndex])
 
   const dropdownBows = useMemo(() => selectBows(dropdownCorpus, { items: opts.itemTypeIndex ?? undefined }), [dropdownCorpus, opts.itemTypeIndex])
-  const dropdownArrows = useMemo(() => selectArrows(dropdownCorpus, { items: opts.itemTypeIndex ?? undefined }), [dropdownCorpus, opts.itemTypeIndex])
+  const dropdownArrows = useMemo(() => selectTopArrows(dropdownCorpus, { items: opts.itemTypeIndex ?? undefined }), [dropdownCorpus, opts.itemTypeIndex])
 
   return { filteredBows, effectiveArrows, dropdownBows, dropdownArrows }
 }
@@ -164,12 +171,15 @@ function computeBowProvenances(opts: {
   dropdownBows: readonly GearRow[]
   ownershipMap: GearOwnershipMap | null
   equippedBowKey: string | undefined
+  equippedBowTier?: number
   bowSimulatedTier: number
   bowProvenance: ProvenanceInput
 }): Map<string, TierProvenance> {
   const map = new Map<string, TierProvenance>()
   for (const bow of opts.dropdownBows) {
-    const prov = resolveBowProvenance({
+    const prov = opts.bowProvenance.kind === 'equipped' && opts.equippedBowKey === bow.key && opts.equippedBowTier !== undefined
+      ? { kind: 'equipped' as const, tier: opts.equippedBowTier }
+      : resolveBowProvenance({
       row: bow, ownershipMap: opts.ownershipMap, equippedBowKey: opts.equippedBowKey, simulatedTier: opts.bowSimulatedTier,
       preferEquipped: opts.bowProvenance.kind === 'equipped' || opts.bowProvenance.kind === 'owned',
       userSelectedSource: opts.bowProvenance.kind,
@@ -184,6 +194,7 @@ function computeArrowProvenances(opts: {
   ownershipMap: GearOwnershipMap | null
   arrowSimulatedTier: number
   arrowProvenanceKind: ProvenanceKind
+  equippedArrow?: { key: string; tier?: number }
 }): Map<string, TierProvenance> {
   const map = new Map<string, TierProvenance>()
   // Manual damage is a property of the SELECTED counterpart only. It is resolved in the row
@@ -195,7 +206,9 @@ function computeArrowProvenances(opts: {
   // counterpart does not lose the catalog values. The manual damage only applies to the synthetic
   // arrow created in buildBowCompareRows.
   for (const arrow of opts.dropdownArrows) {
-    const prov = resolveArrowProvenance({
+    const prov = opts.arrowProvenanceKind === 'equipped' && opts.equippedArrow?.key === arrow.key && opts.equippedArrow.tier !== undefined
+      ? { kind: 'equipped' as const, tier: opts.equippedArrow.tier }
+      : resolveArrowProvenance({
       row: arrow, ownershipMap: opts.ownershipMap, simulatedTier: opts.arrowSimulatedTier,
       manualDamage: undefined, // never pass manual damage to catalog arrows
       userSelectedSource: opts.arrowProvenanceKind === 'manual' ? 'simulated' : opts.arrowProvenanceKind,
@@ -227,7 +240,7 @@ export function useArcheryCompareState({ rows, allRows, baseRows, arrowRows, own
   const [arrowSimulatedTier, setArrowSimulatedTier] = useState(0)
   const [manualArrowDamage, setManualArrowDamage] = useState<string>('')
   const [showManualArrow, setShowManualArrow] = useState(false)
-  const isManualArrowMode = showManualArrow && manualArrowDamage !== ''
+  const isManualArrowMode = showManualArrow
   const equippedBowKey = useMemo(() => (equippedBySlot.get('RANGE') ?? equippedBySlot.get('PRIMARY'))?.key, [equippedBySlot])
 
   const handleSort = useCallback((key: typeof prefs.sortKey) => {
@@ -250,20 +263,20 @@ export function useArcheryCompareState({ rows, allRows, baseRows, arrowRows, own
   }, [prefs, setPrefs])
 
   const handleBowSelect = useCallback((key: string | null) => setSelectedBowKey(key), [])
-  const handleArrowSelect = useCallback((key: string | null) => setSelectedArrowKey(key), [])
+  const handleArrowSelect = useCallback((key: string | null) => { setShowManualArrow(false); setSelectedArrowKey(key) }, [])
 
   const bowProvenances = useMemo(
     () => computeBowProvenances({
-      dropdownBows, ownershipMap, equippedBowKey, bowSimulatedTier, bowProvenance: prefs.bowProvenance
+      dropdownBows, ownershipMap, equippedBowKey, equippedBowTier: (equippedBySlot.get('RANGE') ?? equippedBySlot.get('PRIMARY'))?.tier, bowSimulatedTier, bowProvenance: prefs.bowProvenance
     }),
-    [dropdownBows, ownershipMap, equippedBowKey, bowSimulatedTier, prefs.bowProvenance]
+    [dropdownBows, ownershipMap, equippedBowKey, equippedBySlot, bowSimulatedTier, prefs.bowProvenance]
   )
 
   const arrowProvenances = useMemo(
     () => computeArrowProvenances({
-      dropdownArrows, ownershipMap, arrowSimulatedTier, arrowProvenanceKind: prefs.arrowProvenance.kind
+      dropdownArrows, ownershipMap, arrowSimulatedTier, arrowProvenanceKind: prefs.arrowProvenance.kind, equippedArrow: equippedBySlot.get('AMMO')
     }),
-    [dropdownArrows, ownershipMap, arrowSimulatedTier, prefs.arrowProvenance.kind]
+    [dropdownArrows, ownershipMap, equippedBySlot, arrowSimulatedTier, prefs.arrowProvenance.kind]
   )
 
   const manualArrowDamageNum = useMemo(() => {
@@ -274,10 +287,11 @@ export function useArcheryCompareState({ rows, allRows, baseRows, arrowRows, own
 
   const equippedBaselineRatio = useMemo(
     () => computeEquippedBaseline({
-      equippedBowKey, selectedArrowKey, bows: dropdownBows, arrows: dropdownArrows, ownershipMap, arrowProvenances,
+      equippedBowKey, equippedBowTier: (equippedBySlot.get('RANGE') ?? equippedBySlot.get('PRIMARY'))?.tier,
+      selectedArrowKey: isManualArrowMode ? null : selectedArrowKey, bows: dropdownBows, arrows: dropdownArrows, ownershipMap, arrowProvenances,
       manualArrowDamage: manualArrowDamageNum,
     }),
-    [equippedBowKey, selectedArrowKey, dropdownBows, dropdownArrows, ownershipMap, arrowProvenances, manualArrowDamageNum]
+    [equippedBowKey, equippedBySlot, selectedArrowKey, isManualArrowMode, dropdownBows, dropdownArrows, ownershipMap, arrowProvenances, manualArrowDamageNum]
   )
 
   // COMPARED rows come from the FILTERED corpus (filteredBows/filteredArrows). The pinned arrow is
@@ -285,17 +299,20 @@ export function useArcheryCompareState({ rows, allRows, baseRows, arrowRows, own
   // selection the filters hide still produces the correct counterpart math for the bows that remain.
   //
   // Arrow rows are separately filtered by Gear, retaining class/era/owned restrictions.
+  const comparedBows = useMemo(() => withPinnedBow(filteredBows, dropdownBows, selectedBowKey), [filteredBows, dropdownBows, selectedBowKey])
   const bowCompareRows = useMemo(() => buildBowCompareRows({
-    bows: filteredBows, arrows: dropdownArrows, selectedArrowKey, isManualArrowMode, manualArrowDamage,
+    bows: comparedBows, arrows: dropdownArrows, selectedArrowKey, isManualArrowMode, manualArrowDamage,
     bowProvenances, arrowProvenances, equippedBaselineRatio,
-  }), [filteredBows, dropdownArrows, selectedArrowKey, isManualArrowMode, manualArrowDamage, bowProvenances, arrowProvenances, equippedBaselineRatio])
+  }), [comparedBows, dropdownArrows, selectedArrowKey, isManualArrowMode, manualArrowDamage, bowProvenances, arrowProvenances, equippedBaselineRatio])
 
+  const topFilteredArrows = useMemo(() => eligibleTopArrows(dropdownArrows, effectiveArrows), [dropdownArrows, effectiveArrows])
   const arrowCompareRows = useMemo(() => buildArrowCompareRows({
-    bows: dropdownBows, arrows: effectiveArrows, selectedBowKey, bowProvenances, arrowProvenances,
-  }), [dropdownBows, effectiveArrows, selectedBowKey, bowProvenances, arrowProvenances])
+    bows: dropdownBows, arrows: topFilteredArrows, selectedBowKey, bowProvenances, arrowProvenances,
+  }), [dropdownBows, topFilteredArrows, selectedBowKey, bowProvenances, arrowProvenances])
 
   const sortedBowRows = useMemo(() => sortBowRows(bowCompareRows, prefs.sortKey, prefs.sortDir), [bowCompareRows, prefs.sortKey, prefs.sortDir])
   const sortedArrowRows = useMemo(() => sortArrowRows(arrowCompareRows, prefs.sortKey, prefs.sortDir), [arrowCompareRows, prefs.sortKey, prefs.sortDir])
+  const comparisonBowRows = useMemo(() => selectComparisonBows(sortedBowRows, selectedBowKey), [sortedBowRows, selectedBowKey])
 
   return {
     prefs, setPrefs,
@@ -309,7 +326,7 @@ export function useArcheryCompareState({ rows, allRows, baseRows, arrowRows, own
     dropdownBows, dropdownArrows,
     bowProvenances, arrowProvenances,
     equippedBaselineRatio,
-    sortedBowRows, sortedArrowRows,
+    sortedBowRows, sortedArrowRows, comparisonBowRows,
     handleSort, handleModeChange,
     handleBowProvenanceChange, handleArrowProvenanceChange,
     handleBowSelect, handleArrowSelect,

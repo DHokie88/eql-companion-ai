@@ -31,6 +31,7 @@ import {
   ITEM_TYPE_ARROW,
   ITEM_TYPE_BOW,
   itemTypeIndexFrom,
+  itemTypeNameKey,
   type ItemTypeIndex
 } from '../src/shared/planner/archeryCompare/ranged'
 import {
@@ -185,15 +186,16 @@ test('a table that is not a table answers no corroboration instead of throwing',
   assert.equal(itemTypeIndexFrom(null as unknown as undefined), null)
   const empty = itemTypeIndexFrom({})
   assert.ok(empty !== null)
-  assert.deepEqual(empty.itemTypesFor('anything'), [])
+  assert.deepEqual(empty.get('anything'), undefined)
 })
 
 test('the name fold takes the ` +N` tier suffix off, the way itemKey does', () => {
   // A GearRow.name is already through itemKey, so a bare toLowerCase join would miss every tiered row.
   const tiered = itemTypeIndexFrom({ x: { name: 'Shardwing Arrow +3', itemtype: ITEM_TYPE_ARROW } })
   assert.ok(tiered !== null)
-  assert.deepEqual(tiered.itemTypesFor('Shardwing Arrow'), [ITEM_TYPE_ARROW])
-  assert.deepEqual(tiered.itemTypesFor('Shardwing Arrow +3'), [ITEM_TYPE_ARROW])
+  // Keys in the index are already folded (lowercase, no +N suffix). Lookup uses the same fold.
+  assert.deepEqual(tiered.get('shardwing arrow'), [ITEM_TYPE_ARROW])
+  assert.deepEqual(tiered.get(itemTypeNameKey('Shardwing Arrow +3')), [ITEM_TYPE_ARROW])
 })
 
 test('throwing classification is exposed separately and carries no comparable score', () => {
@@ -347,7 +349,7 @@ test('committed corpus: Halfling Knife is genuinely AMBIGUOUS in the game table,
     .filter((r) => r.name === 'Halfling Knife')
   const types = new Set(records.map((r) => r.itemtype))
   assert.equal(types.size, 2, `expected Halfling Knife to carry two disagreed item types, got ${[...types]}`)
-  assert.deepEqual(corpusItems!.itemTypesFor('Halfling Knife'), [], 'an ambiguous name must corroborate nothing')
+  assert.deepEqual(corpusItems!.get('halfling knife'), undefined, 'an ambiguous name must corroborate nothing')
 
   // …and it is still classified, because the skill line is the stronger witness.
   assert.equal(isThrowingWeapon(named('Halfling Knife'), corpusItems), true)

@@ -426,7 +426,7 @@ test('THE INSTALLED LIBRARY still formats that echo the way the drop expects', (
 
 test('THE WIRING: the raw error is routed BEFORE the sanitizer, on every path', () => {
   const src = read('src/main/updater.ts')
-  const handler = src.slice(src.indexOf("autoUpdater.on('error'"), src.indexOf('/**\n * Initialize'))
+  const handler = src.slice(src.indexOf("getAutoUpdater().on('error'"), src.indexOf('/**\n * Initialize'))
   assert.ok(handler.length > 0, 'found the error handler')
   // The swallowed attempt is logged and says so.
   assert.ok(handler.indexOf("logUpdateFailure(step, 'retrying', err, LOG_SINKS)") > 0)
@@ -484,7 +484,7 @@ test('THE WIRING: an interruption counts no failure, stamps no check, and re-anc
   assert.match(body, /checkInFlight = false/)
 
   // BOTH call sites ask it FIRST, before the JOS-211 retry swallow and before the final verdict.
-  const handler = src.slice(src.indexOf("autoUpdater.on('error'"))
+  const handler = src.slice(src.indexOf("getAutoUpdater().on('error'"))
   assert.ok(
     handler.indexOf('isInterruptedFailure(err)') > 0 &&
       handler.indexOf('isInterruptedFailure(err)') < handler.indexOf('shouldRetryCheck(err, checkAttempts)')
@@ -500,7 +500,7 @@ test('THE WIRING: an interruption counts no failure, stamps no check, and re-anc
 
 test("THE WIRING: the library's logger is ours, at the levels errorLog.ts allows", () => {
   const src = read('src/main/updater.ts')
-  assert.match(src, /autoUpdater\.logger = LIBRARY_LOGGER/)
+  assert.match(src, /getAutoUpdater\(\)\.logger = LIBRARY_LOGGER/)
   const logger = src.slice(src.indexOf('const LIBRARY_LOGGER'), src.indexOf('let timer'))
   // info/warn are CONSOLE ONLY. errors.log exists so a blank window is never silent; burying it
   // under "Checking for update" every four hours would defeat it (errorLog.ts's law).

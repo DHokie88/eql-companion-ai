@@ -151,7 +151,6 @@
 
 import { app, ipcMain, powerMonitor, type BrowserWindow } from 'electron'
 import packageInfo from '../../package.json'
-import electronUpdater from 'electron-updater'
 import { IPC } from '../shared/ipc'
 import type { UpdateChannel, UpdateStatus } from '../shared/types'
 import {
@@ -183,7 +182,32 @@ import { getUpdateChannel, getUpdateLastCheckedAt, setUpdateLastCheckedAt } from
 import { classifyFailure, recordEvent } from './telemetry'
 import type { ToastUpdateAction } from '../shared/toast'
 
-const { autoUpdater } = electronUpdater
+/**
+ * Lazy accessor for electron-updater's autoUpdater. The module-level destructuring used to
+ * live here, but that caused the AppUpdater constructor to run at import time, which validates
+ * the app version immediately. In dev/unpackaged mode `app.getVersion()` returns "0.0", which
+ * fails semver validation. Since auto-update is permanently disabled for this fork (no release
+ * feed), the accessor is never actually used, but it exists for structural completeness and
+ * potential future use. Accessing it in a context where auto-update would be enabled is the
+ * caller's responsibility.
+ */
+function getAutoUpdater(): {
+  logger: { info: (message?: unknown) => void; warn: (message?: unknown) => void; error: (message?: unknown) => void }
+  autoDownload: boolean
+  autoInstallOnAppQuit: boolean
+  disableWebInstaller: boolean
+  allowPrerelease: boolean
+  allowDowngrade: boolean
+  on: (event: 'checking-for-update' | 'update-available' | 'update-not-available' | 'download-progress' | 'update-downloaded' | 'error', listener: (info?: { version?: string; percent?: number }) => void) => void
+  downloadUpdate: () => Promise<void>
+  quitAndInstall: (isSilent: boolean, isForceRunAfter: boolean) => void
+  checkForUpdates: () => Promise<void>
+} {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment -- dynamic require returns untyped CJS module
+  const { autoUpdater } = require('electron-updater')
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-return -- dynamic require returns untyped CJS module
+  return autoUpdater
+}
 
 /**
  * THE TWO SINKS `updateLog.ts` ROUTES THROUGH (JOS-295). They are handed over rather than
@@ -287,13 +311,13 @@ let retryPending = false
  * real prerelease channels ever return, re-read the provider source FIRST (Trap 6a).
  */
 function applyChannel(_channel: UpdateChannel): void {
-  autoUpdater.allowPrerelease = false
+  getAutoUpdater().allowPrerelease = false
   // MUST come AFTER any channel assignment: `set channel()` silently forces
   // allowDowngrade = true (electron-updater/out/AppUpdater.js:44). We no longer set a
   // channel at all, but the guard stays — a future edit that reintroduces one must not
   // quietly re-enable downgrades (a rolled-back release would walk installs BACKWARDS,
   // invisibly, via apply-on-quit).
-  autoUpdater.allowDowngrade = false
+  getAutoUpdater().allowDowngrade = false
 }
 
 /**
@@ -426,7 +450,7 @@ function applyStagedUpdate(flushStore: () => void): void {
     logError('main:updateSettle', err)
   }
   try {
-    autoUpdater.quitAndInstall(true, true)
+    getAutoUpdater().quitAndInstall(true, true)
     // RECORDED AFTER THE CALL AND BEFORE THE PROCESS DIES, which works because the ring is written
     // synchronously (telemetry/ring.ts) and `quitAndInstall` only *initiates* the quit. The event
     // therefore survives on disk and is sent by the NEW build's first flush — which is the only
@@ -496,7 +520,7 @@ function startDownload(): void {
   sendToToastOverlay(updateDownloadingToast(version, 0))
   // Rejections also surface as an 'error' event, which does the accounting — swallow here so
   // nothing becomes an unhandled rejection.
-  void autoUpdater.downloadUpdate().catch(() => undefined)
+  void getAutoUpdater().downloadUpdate().catch(() => undefined)
 }
 
 /**
@@ -524,9 +548,9 @@ function registerUpdaterEvents(
   currentVersion: string,
   { push, checkDone, retryOnResume }: StatusSinks
 ): void {
-  autoUpdater.on('checking-for-update', () => push({ state: 'checking' }))
+  getAutoUpdater().on('checking-for-update', () => push({ state: 'checking' }))
 
-  autoUpdater.on('update-available', (info) => {
+  getAutoUpdater().on('update-available', (info) => {
     const version: string | undefined = info?.version
     consecutiveFailures = 0 // the CHECK succeeded, whatever happens to the download
     noteUpdate('check')
@@ -539,14 +563,14 @@ function registerUpdaterEvents(
     offerUpdate(version, push)
   })
 
-  autoUpdater.on('update-not-available', () => {
+  getAutoUpdater().on('update-not-available', () => {
     consecutiveFailures = 0
     downloading = null
     noteUpdate('check')
     checkDone({ state: 'idle' })
   })
 
-  autoUpdater.on('download-progress', (p) => {
+  getAutoUpdater().on('download-progress', (p) => {
     // Carry the known version forward so the progress row can name the build.
     const percent = Math.round(p?.percent ?? 0)
     const version = downloading ?? lastStatus.version
@@ -554,7 +578,7 @@ function registerUpdaterEvents(
     refreshDownloadCard(version, percent)
   })
 
-  autoUpdater.on('update-downloaded', (info) => {
+  getAutoUpdater().on('update-downloaded', (info) => {
     const version: string | undefined = info?.version
     // COUNTED ONLY WHEN THIS PROCESS ACTUALLY DOWNLOADED IT. Research §6b: this event is
     // RE-EMITTED on every check that re-resolves an already-staged file, so counting the event
@@ -586,7 +610,7 @@ function registerUpdaterEvents(
     sendToToastOverlay(updateDownloadedToast(version))
   })
 
-  autoUpdater.on('error', (err) => {
+  getAutoUpdater().on('error', (err) => {
     // Every failure mode lands here: no network (ENOTFOUND/ETIMEDOUT), GitHub
     // 403 rate-limit or 5xx, a truncated/corrupt download, a checksum mismatch.
     // NONE of them are shown loudly — the chip keeps rendering "checked …" and
@@ -768,8 +792,8 @@ export function initUpdater(
   // event — to its default logger, which is `console`, which in a packaged app is a stdout nobody
   // reads. Assigned HERE rather than above the dev guard because that guard is what keeps the
   // machinery off in dev: nothing runs to narrate.
-  autoUpdater.logger = LIBRARY_LOGGER
-  autoUpdater.autoDownload = false
+  getAutoUpdater().logger = LIBRARY_LOGGER
+  getAutoUpdater().autoDownload = false
   // THE load-bearing flag for "transparent": a staged update is applied when the
   // app quits, with no window, no prompt and no UAC (it spawns `--updated /S`).
   // Ignoring the chip forever still gets you updated.
@@ -782,11 +806,11 @@ export function initUpdater(
   // is armed. That is why we never persist a 'ready' state across restarts: the
   // startup check must be allowed to run and re-arm it. Also why a non-zero exit
   // code skips the install — a crash never installs anything.
-  autoUpdater.autoInstallOnAppQuit = true
+  getAutoUpdater().autoInstallOnAppQuit = true
   // We ship an NSIS target, never the web installer. Left at its default (false)
   // electron-updater logs a deprecation nag on EVERY download
   // (NsisUpdater.js:44-46).
-  autoUpdater.disableWebInstaller = true
+  getAutoUpdater().disableWebInstaller = true
   applyChannel(getUpdateChannel())
 
   // THE SINKS, BUILT ONCE. Both the event handlers and `runCheck`'s rejection path route through
@@ -862,7 +886,7 @@ export function initUpdater(
       retryPending = false
       checkInFlight = true
       try {
-        await autoUpdater.checkForUpdates()
+        await getAutoUpdater().checkForUpdates()
       } catch (err) {
         // checkForUpdates rejects AND emits 'error'. `checkDone` clears the flag,
         // so a still-set flag here means the event handler did NOT run and this

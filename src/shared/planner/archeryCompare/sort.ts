@@ -17,6 +17,8 @@ function sortableNumber(tv: TaggedValue): number {
 /** Compare two numbers in the given direction, with name tiebreak. */
 function compareNumbers(av: number, bv: number, dir: SortDir, names: readonly [string, string]): number {
   if (av === bv) return names[0].localeCompare(names[1])
+  if (av === -Infinity) return 1
+  if (bv === -Infinity) return -1
   return dir === 'asc' ? av - bv : bv - av
 }
 
