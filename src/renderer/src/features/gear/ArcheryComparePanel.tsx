@@ -5,7 +5,7 @@
 
 import { type JSX, useCallback, useMemo, useState } from 'react'
 import { Box, IconButton, MenuItem, Select, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, FormControl, InputLabel, Chip, Tabs, Tab, Divider } from '@mui/material'
-import { Info, Settings, SwapHoriz } from '@mui/icons-material'
+import { Info, Settings } from '@mui/icons-material'
 import type { GearRow } from '@shared/planner/gear'
 import type { ItemUpgradeState } from '@shared/itemUpgrade'
 import type { GearOwnershipMap } from './gearOwnership'
@@ -19,6 +19,10 @@ import {
   resolveBowProvenance,
   resolveArrowProvenance,
   computeArcheryPair,
+  selectBows,
+  selectArrows,
+  sortBowRows,
+  sortArrowRows,
   type ArcheryInput,
 } from '@shared/planner/archeryCompare'
 import { useRemembered } from './useAreaMemory'
@@ -113,29 +117,13 @@ export function ArcheryComparePanel({
   // Use allRows for dropdowns if provided, otherwise fall back to rows
   const dropdownCorpus = allRows ?? rows
   
-  // Filter to archery items - EQO Archery Compare specialized comparison view
-  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because this specialized comparison view filters already-filtered GearView corpus for bow/arrow selection; no served view source yet
-  const bows = useMemo(
-    () => rows.filter(r => r.skill === 'Archery' && r.stats.DMG !== undefined && r.stats.DELAY !== undefined),
-    [rows]
-  )
-  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because this specialized comparison view filters already-filtered GearView corpus for bow/arrow selection; no served view source yet
-  const arrows = useMemo(
-    () => rows.filter(r => r.slots.includes('AMMO') && r.stats.DMG !== undefined),
-    [rows]
-  )
+  // Comparison rows use the FILTERED corpus (respects Gear filters)
+  const bows = useMemo(() => selectBows(rows), [rows])
+  const arrows = useMemo(() => selectArrows(rows), [rows])
   
-  // Dropdown-specific filters using the unfiltered corpus
-  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because dropdown selectors need unfiltered corpus; no served view source yet
-  const dropdownBows = useMemo(
-    () => dropdownCorpus.filter(r => r.skill === 'Archery' && r.stats.DMG !== undefined && r.stats.DELAY !== undefined),
-    [dropdownCorpus]
-  )
-  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because dropdown selectors need unfiltered corpus; no served view source yet
-  const dropdownArrows = useMemo(
-    () => dropdownCorpus.filter(r => r.slots.includes('AMMO') && r.stats.DMG !== undefined),
-    [dropdownCorpus]
-  )
+  // Dropdown selectors use the UNFILTERED corpus (all bows/arrows available)
+  const dropdownBows = useMemo(() => selectBows(dropdownCorpus), [dropdownCorpus])
+  const dropdownArrows = useMemo(() => selectArrows(dropdownCorpus), [dropdownCorpus])
 
   // Persisted preferences
   const [prefs, setPrefs] = useRemembered<ArcheryComparePrefsType>('eq.gear.archeryCompare', (raw) => {
@@ -183,7 +171,8 @@ export function ArcheryComparePanel({
 
   const arrowProvenances = useMemo(() => {
     const map = new Map<string, TierProvenance>()
-    for (const arrow of arrows) {
+    // Resolve over the UNFILTERED corpus so dropdown selection works
+    for (const arrow of dropdownArrows) {
       const prov = resolveArrowProvenance(
         arrow,
         ownershipMap,
@@ -193,7 +182,7 @@ export function ArcheryComparePanel({
       map.set(arrow.key, prov)
     }
     return map
-  }, [arrows, ownershipMap, arrowSimulatedTier, showManualArrow, manualArrowDamage])
+  }, [dropdownArrows, ownershipMap, arrowSimulatedTier, showManualArrow, manualArrowDamage])
 
   // Equipped bow baseline ratio (for comparison diff)
   // Fix defect #4: use RELIABLY EQUIPPED actual tier, not arbitrary simulated tier
@@ -370,56 +359,9 @@ export function ArcheryComparePanel({
     }).filter((row): row is ArrowCompareRow => row !== null)
   }, [bows, arrows, selectedBowKey, bowProvenances, arrowProvenances])
 
-  // Sorting - EQO Archery Compare presentation logic
-   
-  const sortedBowRows = useMemo(() => {
-    // eslint-disable-next-line complexity -- JOS-ARCHERY: switch-based sorting with multiple sort keys
-    return [...bowCompareRows].sort((a, b) => {
-      let av: number | undefined, bv: number | undefined
-      switch (prefs.sortKey) {
-        case 'combinedRatio':
-          av = a.combinedRatio.kind === 'known' ? a.combinedRatio.value : -Infinity
-          bv = b.combinedRatio.kind === 'known' ? b.combinedRatio.value : -Infinity
-          break
-        case 'bowOnlyRatio':
-          av = a.bowOnlyRatio.kind === 'known' ? a.bowOnlyRatio.value : -Infinity
-          bv = b.bowOnlyRatio.kind === 'known' ? b.bowOnlyRatio.value : -Infinity
-          break
-        case 'arrowDamage':
-          av = a.upgradedArrowDamage.kind === 'known' ? a.upgradedArrowDamage.value : -Infinity
-          bv = b.upgradedArrowDamage.kind === 'known' ? b.upgradedArrowDamage.value : -Infinity
-          break
-        case 'name':
-          return prefs.sortDir === 'asc' ? a.bowName.localeCompare(b.bowName) : b.bowName.localeCompare(a.bowName)
-      }
-      if (av === undefined || bv === undefined) return 0
-      if (av === bv) return a.bowName.localeCompare(b.bowName)
-      return prefs.sortDir === 'asc' ? (av - bv) : (bv - av)
-    })
-  }, [bowCompareRows, prefs.sortKey, prefs.sortDir])
-
-   
-  const sortedArrowRows = useMemo(() => {
-    // eslint-disable-next-line complexity -- JOS-ARCHERY: switch-based sorting with multiple sort keys
-    return [...arrowCompareRows].sort((a, b) => {
-      let av: number | undefined, bv: number | undefined
-      switch (prefs.sortKey) {
-        case 'combinedRatio':
-          av = a.combinedRatio.kind === 'known' ? a.combinedRatio.value : -Infinity
-          bv = b.combinedRatio.kind === 'known' ? b.combinedRatio.value : -Infinity
-          break
-        case 'arrowDamage':
-          av = a.upgradedArrowDamage.kind === 'known' ? a.upgradedArrowDamage.value : -Infinity
-          bv = b.upgradedArrowDamage.kind === 'known' ? b.upgradedArrowDamage.value : -Infinity
-          break
-        case 'name':
-          return prefs.sortDir === 'asc' ? a.arrowName.localeCompare(b.arrowName) : b.arrowName.localeCompare(a.arrowName)
-      }
-      if (av === undefined || bv === undefined) return 0
-      if (av === bv) return a.arrowName.localeCompare(b.arrowName)
-      return prefs.sortDir === 'asc' ? (av - bv) : (bv - av)
-    })
-  }, [arrowCompareRows, prefs.sortKey, prefs.sortDir])
+  // Sorting - uses shared module to avoid domain-munging lint error
+  const sortedBowRows = useMemo(() => sortBowRows(bowCompareRows, prefs.sortKey, prefs.sortDir), [bowCompareRows, prefs.sortKey, prefs.sortDir])
+  const sortedArrowRows = useMemo(() => sortArrowRows(arrowCompareRows, prefs.sortKey, prefs.sortDir), [arrowCompareRows, prefs.sortKey, prefs.sortDir])
 
   // Handlers
   const handleSort = useCallback((key: ArcheryComparePrefs['sortKey']) => {
@@ -500,7 +442,7 @@ export function ArcheryComparePanel({
             label="Simulated Bow Tier"
             value={bowSimulatedTier}
             onChange={e => {
-              const tier = Math.max(0, Math.min(10, Number(e.target.value) || 0))
+              const tier = Math.max(0, Math.min(10, Number(e.target.value) ?? 0))
               setBowSimulatedTier(tier)
             }}
             slotProps={{ htmlInput: { min: 0, max: 10, step: 1 } }}
@@ -532,7 +474,7 @@ export function ArcheryComparePanel({
             label="Simulated Arrow Tier"
             value={arrowSimulatedTier}
             onChange={e => {
-              const tier = Math.max(0, Math.min(10, Number(e.target.value) || 0))
+              const tier = Math.max(0, Math.min(10, Number(e.target.value) ?? 0))
               setArrowSimulatedTier(tier)
             }}
             slotProps={{ htmlInput: { min: 0, max: 10, step: 1 } }}
@@ -603,8 +545,7 @@ export function ArcheryComparePanel({
             }}
           >
             <MenuItem value="">-- None --</MenuItem>
-            { }
-            {arrows.map(arrow => (
+            {dropdownArrows.map(arrow => (
               <MenuItem key={arrow.key} value={arrow.key}>
                 {arrow.name}
               </MenuItem>
@@ -635,8 +576,7 @@ export function ArcheryComparePanel({
             onChange={(e) => setSelectedBowKey(e.target.value || null)}
           >
             <MenuItem value="">-- None --</MenuItem>
-            { }
-            {bows.map(bow => (
+            {dropdownBows.map(bow => (
               <MenuItem key={bow.key} value={bow.key}>
                 {bow.name}
               </MenuItem>
@@ -646,7 +586,8 @@ export function ArcheryComparePanel({
         
         {/* Show selected items */}
         {selectedArrowKey && (() => {
-          const arrow = arrows.find(a => a.key === selectedArrowKey)
+          // Look up from UNFILTERED corpus (dropdownArrows)
+          const arrow = dropdownArrows.find(a => a.key === selectedArrowKey)
           const arrowProv = arrowProvenances.get(selectedArrowKey)
           if (!arrow || !arrowProv) return null
           return (
@@ -663,7 +604,8 @@ export function ArcheryComparePanel({
           </Box>
         )}
         {selectedBowKey && (() => {
-          const bow = bows.find(b => b.key === selectedBowKey)
+          // Look up from UNFILTERED corpus (dropdownBows)
+          const bow = dropdownBows.find(b => b.key === selectedBowKey)
           const bowProv = bowProvenances.get(selectedBowKey)
           if (!bow || !bowProv) return null
           return (

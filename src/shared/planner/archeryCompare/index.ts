@@ -2,3 +2,5 @@
 
 export * from './types'
 export * from './provenance'
+export * from './select'
+export * from './sort'
