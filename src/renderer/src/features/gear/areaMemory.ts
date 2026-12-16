@@ -105,6 +105,8 @@ export const AREA_FORM_TIER = {
   'eq.gear.search': 'session',
   'eq.gear.ownedStats': 'session',
   'eq.gear.weaponSort': 'session',
+  /** Archery Compare panel preferences */
+  'eq.gear.archeryCompare': 'restart',
   // ---- the Exaltations tab ----
   /** socket tab, donor slot, "usable by these classes" — the three fields of `DonorFilters` */
   'eq.planner.filters': 'restart',
@@ -322,6 +324,35 @@ export function sanitizeUpgrade(raw: unknown): ItemUpgradeState {
   if (o === null || typeof o.full !== 'number' || typeof o.fraction !== 'number') return ITEM_UPGRADE_BASE
   if (!Number.isFinite(o.full) || !Number.isFinite(o.fraction)) return ITEM_UPGRADE_BASE
   return normalizeUpgradeState({ full: o.full, fraction: o.fraction })
+}
+
+/** Archery Compare panel preferences (persisted under eq.gear.archeryCompare). */
+export interface ArcheryComparePrefs {
+  mode: 'bows' | 'arrows'
+  bowProvenance: { kind: 'explicit' | 'owned' | 'equipped' | 'simulated' | 'manual' | 'unknown'; tier?: number; place?: string; damage?: number }
+  arrowProvenance: { kind: 'explicit' | 'owned' | 'equipped' | 'simulated' | 'manual' | 'unknown'; tier?: number; place?: string; damage?: number }
+  sortKey: 'combinedRatio' | 'bowOnlyRatio' | 'arrowDamage' | 'name'
+  sortDir: 'asc' | 'desc'
+  showCombinedRange: boolean
+}
+
+export const DEFAULT_ARCHERY_COMPARE_PREFS: ArcheryComparePrefs = {
+  mode: 'bows',
+  bowProvenance: { kind: 'simulated', tier: 0 },
+  arrowProvenance: { kind: 'simulated', tier: 0 },
+  sortKey: 'combinedRatio',
+  sortDir: 'desc',
+  showCombinedRange: false,
+}
+
+export function sanitizeArcheryCompare(raw: unknown): ArcheryComparePrefs {
+  try {
+    const str = typeof raw === 'string' ? raw : '{}'
+    const parsed = JSON.parse(str)
+    return { ...DEFAULT_ARCHERY_COMPARE_PREFS, ...parsed }
+  } catch {
+    return DEFAULT_ARCHERY_COMPARE_PREFS
+  }
 }
 
 // ---- the Exaltations tab -----------------------------------------------------------------------

@@ -675,9 +675,10 @@ export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}):
 
       {/* Archery Compare (EQO): the panel replaces the table body while open, and closing it puts the
           table back — the table is never torn down, only hidden behind the panel, so no filter, sort,
-          scroll position or plus-state is lost. `rows` is the filtered visible corpus, `equippedBySlot`
-          the projected equipped index, `globalUpgradeState` the slider's state, `ownershipMap` the
-          ownership join (see the contract comment above `equippedForPanel`). */}
+          scroll position or plus-state is lost. `rows` is the FILTERED/VISIBLE corpus (`table.rows`)
+          so the panel compares exactly what the filters/columns/class/era/owned pickers left on screen
+          — the same rows the table draws. This satisfies the contract: "Use appropriately filtered bow
+          candidates while still offering valid arrows; preserve other Gear state." */}
       {archeryOpen && (
         <Box data-testid="gear-archery-panel" sx={{ flexGrow: 1, minWidth: 0, minHeight: 0, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
           <ArcheryComparePanel

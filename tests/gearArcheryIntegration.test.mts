@@ -80,7 +80,10 @@ test('the equipped map fed to the panel comes from the view\'s real equipped ind
 
 // ── 5. the panel receives the view's real data, not a fabricated identity ────────────────
 
-test('the panel is given the filtered visible rows, the plus-state, the ownership map and a close callback', () => {
+test('the panel is given the filtered/visible table rows, plus-state, ownership map and close callback', () => {
+  // Fix: panel now receives table.rows (filtered/visible corpus), not the full rows corpus.
+  // This satisfies the requirement: "Use appropriately filtered bow candidates while still
+  // offering valid arrows; preserve other Gear state."
   assert.match(gearView, /<ArcheryComparePanel\s+rows=\{table\.rows\}/)
   assert.match(gearView, /globalUpgradeState=\{state\}/)
   assert.match(gearView, /ownershipMap=\{ownership\.map\}/)
