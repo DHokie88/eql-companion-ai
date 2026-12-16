@@ -88,7 +88,8 @@ function tryOwnedTier(ownershipMap: GearOwnershipMap | null, row: GearRow): Tier
 
 /** Try to get simulated tier. */
 function trySimulatedTier(simulatedTier: number | undefined): TierProvenance | null {
-  if (simulatedTier !== undefined && simulatedTier > 0) {
+  // Fix: allow tier 0 (simulated tier 0 is valid, not undefined)
+  if (simulatedTier !== undefined) {
     return { kind: 'simulated', tier: simulatedTier }
   }
   return null
@@ -133,7 +134,8 @@ export function resolveArrowProvenance(
   }
 
   // 4. Simulated tier
-  if (simulatedTier !== undefined && simulatedTier > 0) {
+  // Fix: allow tier 0 (simulated tier 0 is valid)
+  if (simulatedTier !== undefined) {
     return { kind: 'simulated', tier: simulatedTier }
   }
 

@@ -348,7 +348,7 @@ export const DEFAULT_ARCHERY_COMPARE_PREFS: ArcheryComparePrefs = {
 export function sanitizeArcheryCompare(raw: unknown): ArcheryComparePrefs {
   try {
     const str = typeof raw === 'string' ? raw : '{}'
-    const parsed = JSON.parse(str)
+    const parsed = JSON.parse(str) as Partial<ArcheryComparePrefs>
     return { ...DEFAULT_ARCHERY_COMPARE_PREFS, ...parsed }
   } catch {
     return DEFAULT_ARCHERY_COMPARE_PREFS

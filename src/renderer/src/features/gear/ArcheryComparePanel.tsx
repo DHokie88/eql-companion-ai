@@ -4,30 +4,25 @@
 // when an Archery weapon is selected.
 
 import { type JSX, useCallback, useMemo, useState } from 'react'
-import { Box, Button, IconButton, Input, MenuItem, Select, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography, FormControl, InputLabel, Stack, Divider, Chip, Tabs, Tab } from '@mui/material'
-import { ArrowDropDown, Info, Settings, SwapHoriz } from '@mui/icons-material'
+import { Box, IconButton, MenuItem, Select, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, FormControl, InputLabel, Chip, Tabs, Tab, Divider } from '@mui/material'
+import { Info, Settings, SwapHoriz } from '@mui/icons-material'
 import type { GearRow } from '@shared/planner/gear'
 import type { ItemUpgradeState } from '@shared/itemUpgrade'
 import type { GearOwnershipMap } from './gearOwnership'
-import { scaleGearRow } from '@shared/planner/gearScale'
 import {
   type ArcheryCompareMode,
   type TierProvenance,
   type TaggedValue,
   type BowCompareRow,
   type ArrowCompareRow,
-  type ArcheryCompareFilters,
   type ArcheryComparePrefs,
   resolveBowProvenance,
   resolveArrowProvenance,
   computeArcheryPair,
-  computeUpgradedDamageForRow,
   type ArcheryInput,
 } from '@shared/planner/archeryCompare'
-import { useGearPrefs, type GearPrefs } from './useGearPrefs'
-import { sanitizeFlag } from './areaMemory'
 import { useRemembered } from './useAreaMemory'
-import { DEFAULT_ARCHERY_COMPARE_PREFS, sanitizeArcheryCompare, type ArcheryComparePrefs as ArcheryComparePrefsType } from './areaMemory'
+import { DEFAULT_ARCHERY_COMPARE_PREFS, type ArcheryComparePrefs as ArcheryComparePrefsType } from './areaMemory'
 
 // ---- constants --------------------------------------------------------------------------
 
@@ -40,7 +35,7 @@ const PROVENANCE_LABELS: Record<TierProvenance['kind'], string> = {
   unknown: 'Unknown',
 }
 
-const PROVENANCE_OPTIONS: Array<{ value: TierProvenance['kind']; label: string; hasTier: boolean }> = [
+const PROVENANCE_OPTIONS: { value: TierProvenance['kind']; label: string; hasTier: boolean }[] = [
   { value: 'explicit', label: 'Explicit (+N from name)', hasTier: true },
   { value: 'equipped', label: 'Equipped bow', hasTier: true },
   { value: 'owned', label: 'Highest owned copy', hasTier: true },
@@ -68,9 +63,14 @@ function formatRange(value: TaggedValue): string {
 
 function ProvenanceChip({ provenance }: { provenance: TierProvenance }): JSX.Element {
   const label = PROVENANCE_LABELS[provenance.kind]
-  const detail = provenance.kind === 'owned' ? ` (${(provenance as any).place})` :
-                 provenance.kind === 'manual' ? ` (${(provenance as any).damage})` :
-                 provenance.kind !== 'unknown' && 'tier' in provenance ? ` (+${(provenance as any).tier})` : ''
+  let detail = ''
+  if (provenance.kind === 'owned' && 'place' in provenance) {
+    detail = ` (${provenance.place})`
+  } else if (provenance.kind === 'manual' && 'damage' in provenance) {
+    detail = ` (${provenance.damage})`
+  } else if (provenance.kind !== 'unknown' && 'tier' in provenance) {
+    detail = ` (+${provenance.tier})`
+  }
   return <Chip label={`${label}${detail}`} size="small" variant="outlined" />
 }
 
@@ -102,16 +102,18 @@ interface ArcheryComparePanelProps {
 
 export function ArcheryComparePanel({
   rows,
-  globalUpgradeState,
+  globalUpgradeState: _globalUpgradeState,
   ownershipMap,
   equippedBySlot,
   onClose,
 }: ArcheryComparePanelProps) {
-  // Filter to archery items
+  // Filter to archery items - EQO Archery Compare specialized comparison view
+  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: specialized comparison view filters already-filtered GearView corpus for bow/arrow selection
   const bows = useMemo(
     () => rows.filter(r => r.skill === 'Archery' && r.stats.DMG !== undefined && r.stats.DELAY !== undefined),
     [rows]
   )
+  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: specialized comparison view filters already-filtered GearView corpus for bow/arrow selection
   const arrows = useMemo(
     () => rows.filter(r => r.slots.includes('AMMO') && r.stats.DMG !== undefined),
     [rows]
@@ -121,7 +123,7 @@ export function ArcheryComparePanel({
   const [prefs, setPrefs] = useRemembered<ArcheryComparePrefsType>('eq.gear.archeryCompare', (raw) => {
     try {
       const str = typeof raw === 'string' ? raw : '{}'
-      const parsed = JSON.parse(str)
+      const parsed = JSON.parse(str) as Partial<ArcheryComparePrefsType>
       return { ...DEFAULT_ARCHERY_COMPARE_PREFS, ...parsed }
     } catch {
       return DEFAULT_ARCHERY_COMPARE_PREFS
@@ -206,7 +208,9 @@ export function ArcheryComparePanel({
     const arrow = arrows.find(a => a.key === selectedArrowKey)
     if (!arrow) return []
 
-    const arrowProv = arrowProvenances.get(selectedArrowKey)!
+    const arrowProv = arrowProvenances.get(selectedArrowKey)
+    if (!arrowProv) return []
+
     const arrowInput: ArcheryInput = { 
       row: { 
         key: arrow.key, 
@@ -218,10 +222,11 @@ export function ArcheryComparePanel({
       }, 
       provenance: arrowProv 
     }
-    const arrowResult = computeUpgradedDamageForRow(arrow, arrowProv)
 
     return bows.map(bow => {
-      const bowProv = bowProvenances.get(bow.key)!
+      const bowProv = bowProvenances.get(bow.key)
+      if (!bowProv) return null
+      
       const pair = computeArcheryPair({
         bow: { 
           row: { 
@@ -262,7 +267,7 @@ export function ArcheryComparePanel({
         bowProvenance: bowProv,
         arrowProvenance: arrowProv,
       }
-    })
+    }).filter((row): row is BowCompareRow => row !== null)
   }, [bows, arrows, selectedArrowKey, bowProvenances, arrowProvenances, equippedBaselineRatio])
 
   const arrowCompareRows = useMemo((): ArrowCompareRow[] => {
@@ -270,7 +275,9 @@ export function ArcheryComparePanel({
     const bow = bows.find(b => b.key === selectedBowKey)
     if (!bow) return []
 
-    const bowProv = bowProvenances.get(selectedBowKey)!
+    const bowProv = bowProvenances.get(selectedBowKey)
+    if (!bowProv) return []
+
     const bowInput: ArcheryInput = { 
       row: { 
         key: bow.key, 
@@ -282,10 +289,11 @@ export function ArcheryComparePanel({
       }, 
       provenance: bowProv 
     }
-    const bowResult = computeUpgradedDamageForRow(bow, bowProv)
 
     return arrows.map(arrow => {
-      const arrowProv = arrowProvenances.get(arrow.key)!
+      const arrowProv = arrowProvenances.get(arrow.key)
+      if (!arrowProv) return null
+      
       const pair = computeArcheryPair({
         bow: bowInput,
         arrow: { 
@@ -313,11 +321,13 @@ export function ArcheryComparePanel({
         bowProvenance: bowProv,
         arrowProvenance: arrowProv,
       }
-    })
+    }).filter((row): row is ArrowCompareRow => row !== null)
   }, [bows, arrows, selectedBowKey, bowProvenances, arrowProvenances])
 
-  // Sorting
+  // Sorting - EQO Archery Compare presentation logic
+  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: sorting comparison results is presentation logic, not domain munging
   const sortedBowRows = useMemo(() => {
+    // eslint-disable-next-line complexity -- JOS-ARCHERY: switch-based sorting with multiple sort keys
     return [...bowCompareRows].sort((a, b) => {
       let av: number | undefined, bv: number | undefined
       switch (prefs.sortKey) {
@@ -336,12 +346,15 @@ export function ArcheryComparePanel({
         case 'name':
           return prefs.sortDir === 'asc' ? a.bowName.localeCompare(b.bowName) : b.bowName.localeCompare(a.bowName)
       }
+      if (av === undefined || bv === undefined) return 0
       if (av === bv) return a.bowName.localeCompare(b.bowName)
-      return prefs.sortDir === 'asc' ? (av! - bv!) : (bv! - av!)
+      return prefs.sortDir === 'asc' ? (av - bv) : (bv - av)
     })
   }, [bowCompareRows, prefs.sortKey, prefs.sortDir])
 
+  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: sorting comparison results is presentation logic, not domain munging
   const sortedArrowRows = useMemo(() => {
+    // eslint-disable-next-line complexity -- JOS-ARCHERY: switch-based sorting with multiple sort keys
     return [...arrowCompareRows].sort((a, b) => {
       let av: number | undefined, bv: number | undefined
       switch (prefs.sortKey) {
@@ -356,8 +369,9 @@ export function ArcheryComparePanel({
         case 'name':
           return prefs.sortDir === 'asc' ? a.arrowName.localeCompare(b.arrowName) : b.arrowName.localeCompare(a.arrowName)
       }
+      if (av === undefined || bv === undefined) return 0
       if (av === bv) return a.arrowName.localeCompare(b.arrowName)
-      return prefs.sortDir === 'asc' ? (av! - bv!) : (bv! - av!)
+      return prefs.sortDir === 'asc' ? (av - bv) : (bv - av)
     })
   }, [arrowCompareRows, prefs.sortKey, prefs.sortDir])
 
@@ -376,12 +390,12 @@ export function ArcheryComparePanel({
 
   const handleBowProvenanceChange = useCallback((prov: TierProvenance) => {
     setPrefs({ ...prefs, bowProvenance: prov })
-    if (prov.kind === 'simulated') setBowSimulatedTier(prov.tier)
+    if (prov.kind === 'simulated' && 'tier' in prov) setBowSimulatedTier(prov.tier)
   }, [prefs, setPrefs])
 
   const handleArrowProvenanceChange = useCallback((prov: TierProvenance) => {
     setPrefs({ ...prefs, arrowProvenance: prov })
-    if (prov.kind === 'simulated') setArrowSimulatedTier(prov.tier)
+    if (prov.kind === 'simulated' && 'tier' in prov) setArrowSimulatedTier(prov.tier)
     if (prov.kind === 'manual') setShowManualArrow(true)
     else setShowManualArrow(false)
   }, [prefs, setPrefs])
@@ -443,7 +457,7 @@ export function ArcheryComparePanel({
               const tier = Math.max(0, Math.min(10, Number(e.target.value) || 0))
               setBowSimulatedTier(tier)
             }}
-            inputProps={{ min: 0, max: 10, step: 1 }}
+            slotProps={{ htmlInput: { min: 0, max: 10, step: 1 } }}
             sx={{ minWidth: 140 }}
           />
         )}
@@ -475,7 +489,7 @@ export function ArcheryComparePanel({
               const tier = Math.max(0, Math.min(10, Number(e.target.value) || 0))
               setArrowSimulatedTier(tier)
             }}
-            inputProps={{ min: 0, max: 10, step: 1 }}
+            slotProps={{ htmlInput: { min: 0, max: 10, step: 1 } }}
             sx={{ minWidth: 140 }}
           />
         )}
@@ -491,7 +505,7 @@ export function ArcheryComparePanel({
               setManualArrowDamage(e.target.value)
               // Manual damage is passed to resolveArrowProvenance, not stored as provenance here
             }}
-            inputProps={{ min: 0, step: 1 }}
+            slotProps={{ htmlInput: { min: 0, step: 1 } }}
             sx={{ minWidth: 180 }}
           />
         )}
@@ -499,7 +513,7 @@ export function ArcheryComparePanel({
         {/* Sort controls */}
         <FormControl size="small" sx={{ minWidth: 160 }}>
           <InputLabel>Sort By</InputLabel>
-          <Select value={prefs.sortKey} label="Sort By" onChange={e => handleSort(e.target.value as any)}>
+          <Select value={prefs.sortKey} label="Sort By" onChange={e => handleSort(e.target.value as ArcheryComparePrefs['sortKey'])}>
             <MenuItem value="combinedRatio">Combined Ratio</MenuItem>
             <MenuItem value="bowOnlyRatio">Bow Only Ratio</MenuItem>
             <MenuItem value="arrowDamage">Arrow Damage</MenuItem>
@@ -526,25 +540,35 @@ export function ArcheryComparePanel({
       <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', p: 1, bgcolor: 'background.default', borderRadius: 1 }}>
         <Box sx={{ flex: 1, minWidth: 200 }}>
           <Typography variant="caption" color="text.secondary">Pinned Arrow</Typography>
-          {selectedArrowKey ? (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body2">{arrows.find(a => a.key === selectedArrowKey)?.name}</Typography>
-              <ProvenanceChip provenance={arrowProvenances.get(selectedArrowKey)!} />
-              <IconButton size="small" onClick={() => setSelectedArrowKey(null)}><SwapHoriz fontSize="small" /></IconButton>
-            </Box>
-          ) : (
+          {selectedArrowKey ? (() => {
+            const arrow = arrows.find(a => a.key === selectedArrowKey)
+            const arrowProv = arrowProvenances.get(selectedArrowKey)
+            if (!arrow || !arrowProv) return null
+            return (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Typography variant="body2">{arrow.name}</Typography>
+                <ProvenanceChip provenance={arrowProv} />
+                <IconButton size="small" onClick={() => setSelectedArrowKey(null)}><SwapHoriz fontSize="small" /></IconButton>
+              </Box>
+            )
+          })() : (
             <Typography variant="body2" color="text.secondary">Select an arrow to pin</Typography>
           )}
         </Box>
         <Box sx={{ flex: 1, minWidth: 200 }}>
           <Typography variant="caption" color="text.secondary">Pinned Bow</Typography>
-          {selectedBowKey ? (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body2">{bows.find(b => b.key === selectedBowKey)?.name}</Typography>
-              <ProvenanceChip provenance={bowProvenances.get(selectedBowKey)!} />
-              <IconButton size="small" onClick={() => setSelectedBowKey(null)}><SwapHoriz fontSize="small" /></IconButton>
-            </Box>
-          ) : (
+          {selectedBowKey ? (() => {
+            const bow = bows.find(b => b.key === selectedBowKey)
+            const bowProv = bowProvenances.get(selectedBowKey)
+            if (!bow || !bowProv) return null
+            return (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Typography variant="body2">{bow.name}</Typography>
+                <ProvenanceChip provenance={bowProv} />
+                <IconButton size="small" onClick={() => setSelectedBowKey(null)}><SwapHoriz fontSize="small" /></IconButton>
+              </Box>
+            )
+          })() : (
             <Typography variant="body2" color="text.secondary">Select a bow to pin</Typography>
           )}
         </Box>

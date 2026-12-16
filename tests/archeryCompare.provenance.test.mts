@@ -18,7 +18,7 @@ import {
   type ArcheryInput,
 } from '../src/shared/planner/archeryCompare/index.ts'
 import type { GearRow } from '../src/shared/planner/gear.ts'
-import type { GearOwnershipMap, GearOwnership } from '../src/shared/planner/archeryCompare/types.ts'
+import type { GearOwnership } from '../src/shared/planner/archeryCompare/types.ts'
 
 // ---- fixtures ---------------------------------------------------------------------------
 
@@ -43,7 +43,7 @@ const MOCK_BOW_ROW = {
   accuracySource: undefined,
   wikiSources: undefined,
   searchKey: 'test bow',
-} as any
+} as unknown as GearRow
 
 const MOCK_ARROW_ROW = {
   key: 'test-arrow',
@@ -66,7 +66,7 @@ const MOCK_ARROW_ROW = {
   accuracySource: undefined,
   wikiSources: undefined,
   searchKey: 'test arrow',
-} as any
+} as unknown as GearRow
 
 const MOCK_OWNERSHIP_MAP = new Map<string, GearOwnership>([
   ['test-bow', {
