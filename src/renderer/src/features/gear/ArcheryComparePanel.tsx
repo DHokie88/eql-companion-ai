@@ -442,7 +442,7 @@ export function ArcheryComparePanel({
             label="Simulated Bow Tier"
             value={bowSimulatedTier}
             onChange={e => {
-              const tier = Math.max(0, Math.min(10, Number(e.target.value) ?? 0))
+              const tier = Math.max(0, Math.min(10, Number(e.target.value) || 0))
               setBowSimulatedTier(tier)
             }}
             slotProps={{ htmlInput: { min: 0, max: 10, step: 1 } }}
@@ -474,7 +474,7 @@ export function ArcheryComparePanel({
             label="Simulated Arrow Tier"
             value={arrowSimulatedTier}
             onChange={e => {
-              const tier = Math.max(0, Math.min(10, Number(e.target.value) ?? 0))
+              const tier = Math.max(0, Math.min(10, Number(e.target.value) || 0))
               setArrowSimulatedTier(tier)
             }}
             slotProps={{ htmlInput: { min: 0, max: 10, step: 1 } }}
@@ -530,7 +530,7 @@ export function ArcheryComparePanel({
         <FormControl size="small" sx={{ minWidth: 250 }}>
           <InputLabel>Select Arrow</InputLabel>
           <Select
-            value={selectedArrowKey || (isManualArrowMode ? 'manual' : '')}
+            value={selectedArrowKey ?? (isManualArrowMode ? 'manual' : '')}
             label="Select Arrow"
             onChange={(e) => {
               const val = e.target.value
@@ -571,9 +571,9 @@ export function ArcheryComparePanel({
         <FormControl size="small" sx={{ minWidth: 250 }}>
           <InputLabel>Select Bow</InputLabel>
           <Select
-            value={selectedBowKey || ''}
+            value={selectedBowKey ?? ''}
             label="Select Bow"
-            onChange={(e) => setSelectedBowKey(e.target.value || null)}
+            onChange={(e) => setSelectedBowKey(e.target.value ?? null)}
           >
             <MenuItem value="">-- None --</MenuItem>
             {dropdownBows.map(bow => (

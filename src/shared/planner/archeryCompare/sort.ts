@@ -3,55 +3,42 @@
 // Pure functions to sort comparison rows. Lives in shared/ so the renderer
 // never sorts domain data (ruling 4).
 
-import type { BowCompareRow, ArrowCompareRow } from './types'
+import type { BowCompareRow, ArrowCompareRow, TaggedValue } from './types'
 
 export type SortKey = 'combinedRatio' | 'bowOnlyRatio' | 'arrowDamage' | 'name'
 export type SortDir = 'asc' | 'desc'
 
+/** Extract a sortable number from a TaggedValue, using -Infinity for unknown. */
+function sortableNumber(tv: TaggedValue): number {
+  return tv.kind === 'known' ? tv.value : -Infinity
+}
+
+/** Compare two numbers in the given direction, with name tiebreak. */
+function compareNumbers(av: number, bv: number, dir: SortDir, names: readonly [string, string]): number {
+  if (av === bv) return names[0].localeCompare(names[1])
+  return dir === 'asc' ? av - bv : bv - av
+}
+
 /** Sort bow comparison rows by the given key and direction. */
 export function sortBowRows(rows: readonly BowCompareRow[], key: SortKey, dir: SortDir): BowCompareRow[] {
   return [...rows].sort((a, b) => {
-    let av: number | undefined, bv: number | undefined
-    switch (key) {
-      case 'combinedRatio':
-        av = a.combinedRatio.kind === 'known' ? a.combinedRatio.value : -Infinity
-        bv = b.combinedRatio.kind === 'known' ? b.combinedRatio.value : -Infinity
-        break
-      case 'bowOnlyRatio':
-        av = a.bowOnlyRatio.kind === 'known' ? a.bowOnlyRatio.value : -Infinity
-        bv = b.bowOnlyRatio.kind === 'known' ? b.bowOnlyRatio.value : -Infinity
-        break
-      case 'arrowDamage':
-        av = a.upgradedArrowDamage.kind === 'known' ? a.upgradedArrowDamage.value : -Infinity
-        bv = b.upgradedArrowDamage.kind === 'known' ? b.upgradedArrowDamage.value : -Infinity
-        break
-      case 'name':
-        return dir === 'asc' ? a.bowName.localeCompare(b.bowName) : b.bowName.localeCompare(a.bowName)
-    }
-    if (av === undefined || bv === undefined) return 0
-    if (av === bv) return a.bowName.localeCompare(b.bowName)
-    return dir === 'asc' ? (av - bv) : (bv - av)
+    if (key === 'name') return dir === 'asc' ? a.bowName.localeCompare(b.bowName) : b.bowName.localeCompare(a.bowName)
+    const av = key === 'combinedRatio' ? sortableNumber(a.combinedRatio)
+      : key === 'bowOnlyRatio' ? sortableNumber(a.bowOnlyRatio)
+      : sortableNumber(a.upgradedArrowDamage)
+    const bv = key === 'combinedRatio' ? sortableNumber(b.combinedRatio)
+      : key === 'bowOnlyRatio' ? sortableNumber(b.bowOnlyRatio)
+      : sortableNumber(b.upgradedArrowDamage)
+    return compareNumbers(av, bv, dir, [a.bowName, b.bowName])
   })
 }
 
 /** Sort arrow comparison rows by the given key and direction. */
 export function sortArrowRows(rows: readonly ArrowCompareRow[], key: SortKey, dir: SortDir): ArrowCompareRow[] {
   return [...rows].sort((a, b) => {
-    let av: number | undefined, bv: number | undefined
-    switch (key) {
-      case 'combinedRatio':
-        av = a.combinedRatio.kind === 'known' ? a.combinedRatio.value : -Infinity
-        bv = b.combinedRatio.kind === 'known' ? b.combinedRatio.value : -Infinity
-        break
-      case 'arrowDamage':
-        av = a.upgradedArrowDamage.kind === 'known' ? a.upgradedArrowDamage.value : -Infinity
-        bv = b.upgradedArrowDamage.kind === 'known' ? b.upgradedArrowDamage.value : -Infinity
-        break
-      case 'name':
-        return dir === 'asc' ? a.arrowName.localeCompare(b.arrowName) : b.arrowName.localeCompare(a.arrowName)
-    }
-    if (av === undefined || bv === undefined) return 0
-    if (av === bv) return a.arrowName.localeCompare(b.arrowName)
-    return dir === 'asc' ? (av - bv) : (bv - av)
+    if (key === 'name') return dir === 'asc' ? a.arrowName.localeCompare(b.arrowName) : b.arrowName.localeCompare(a.arrowName)
+    const av = key === 'combinedRatio' ? sortableNumber(a.combinedRatio) : sortableNumber(a.upgradedArrowDamage)
+    const bv = key === 'combinedRatio' ? sortableNumber(b.combinedRatio) : sortableNumber(b.upgradedArrowDamage)
+    return compareNumbers(av, bv, dir, [a.arrowName, b.arrowName])
   })
 }
