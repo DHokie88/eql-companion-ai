@@ -61,8 +61,11 @@ export function useArcheryCompareState({ rows, allRows, ownershipMap, equippedBy
 
   const [prefs, setPrefs] = useRemembered<ArcheryComparePrefsType>('eq.gear.archeryCompare', (raw) => {
     try {
-      const str = typeof raw === 'string' ? raw : '{}'
-      const parsed = JSON.parse(str) as Partial<ArcheryComparePrefsType>
+      // useRemembered's readJson returns parsed JSON (object), not a string.
+      // Handle both: string (legacy) and parsed object (current).
+      const parsed = (typeof raw === 'object' && raw !== null)
+        ? raw as Partial<ArcheryComparePrefsType>
+        : (typeof raw === 'string' ? JSON.parse(raw) : {}) as Partial<ArcheryComparePrefsType>
       return { ...DEFAULT_ARCHERY_COMPARE_PREFS, ...parsed }
     } catch {
       return DEFAULT_ARCHERY_COMPARE_PREFS
