@@ -108,12 +108,12 @@ export function ArcheryComparePanel({
   onClose,
 }: ArcheryComparePanelProps) {
   // Filter to archery items - EQO Archery Compare specialized comparison view
-  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: specialized comparison view filters already-filtered GearView corpus for bow/arrow selection
+  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because this specialized comparison view filters already-filtered GearView corpus for bow/arrow selection; no served view source yet
   const bows = useMemo(
     () => rows.filter(r => r.skill === 'Archery' && r.stats.DMG !== undefined && r.stats.DELAY !== undefined),
     [rows]
   )
-  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: specialized comparison view filters already-filtered GearView corpus for bow/arrow selection
+  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because this specialized comparison view filters already-filtered GearView corpus for bow/arrow selection; no served view source yet
   const arrows = useMemo(
     () => rows.filter(r => r.slots.includes('AMMO') && r.stats.DMG !== undefined),
     [rows]
@@ -137,6 +137,9 @@ export function ArcheryComparePanel({
   const [arrowSimulatedTier, setArrowSimulatedTier] = useState(0)
   const [manualArrowDamage, setManualArrowDamage] = useState<string>('')
   const [showManualArrow, setShowManualArrow] = useState(false)
+  
+  // Determine if manual arrow mode is active (no selected catalog arrow required)
+  const isManualArrowMode = showManualArrow && manualArrowDamage !== ''
 
   // Determine equipped bow
   const equippedBowKey = useMemo(() => {
@@ -203,24 +206,49 @@ export function ArcheryComparePanel({
   }, [equippedBowKey, selectedArrowKey, bows, arrows, ownershipMap, arrowProvenances])
 
   // Build comparison rows
+  // For bows mode: use selected arrow OR manual arrow damage
   const bowCompareRows = useMemo((): BowCompareRow[] => {
-    if (!selectedArrowKey) return []
-    const arrow = arrows.find(a => a.key === selectedArrowKey)
-    if (!arrow) return []
+    // If manual arrow mode is active, we can show bows without requiring a selected arrow
+    if (!selectedArrowKey && !isManualArrowMode) return []
+    
+    let arrowProv: TierProvenance
+    let arrowInput: ArcheryInput
+    
+    if (isManualArrowMode) {
+      // Manual arrow mode - use manual provenance with entered damage
+      const manualDamage = Number(manualArrowDamage) || 0
+      arrowProv = { kind: 'manual', damage: manualDamage }
+      arrowInput = {
+        row: {
+          key: 'manual-arrow',
+          name: 'Manual Arrow',
+          dmg: manualDamage, // Manual damage IS the damage
+          atkDelay: undefined,
+          range: undefined,
+          slot: 'AMMO'
+        },
+        provenance: arrowProv
+      }
+    } else {
+      // Selected arrow mode
+      const arrow = arrows.find(a => a.key === selectedArrowKey)
+      if (!arrow || !selectedArrowKey) return []
 
-    const arrowProv = arrowProvenances.get(selectedArrowKey)
-    if (!arrowProv) return []
+      const prov = arrowProvenances.get(selectedArrowKey)
+      if (!prov) return []
+      arrowProv = prov
 
-    const arrowInput: ArcheryInput = { 
-      row: { 
-        key: arrow.key, 
-        name: arrow.name, 
-        dmg: arrow.stats.DMG, 
-        atkDelay: undefined, 
-        range: arrow.stats.RANGE?.toString(), 
-        slot: 'AMMO' 
-      }, 
-      provenance: arrowProv 
+      arrowInput = { 
+        row: { 
+          key: arrow.key, 
+          name: arrow.name, 
+          dmg: arrow.stats.DMG, 
+          atkDelay: undefined, 
+          range: arrow.stats.RANGE?.toString(), 
+          slot: 'AMMO' 
+        }, 
+        provenance: arrowProv 
+      }
     }
 
     return bows.map(bow => {
@@ -268,7 +296,7 @@ export function ArcheryComparePanel({
         arrowProvenance: arrowProv,
       }
     }).filter((row): row is BowCompareRow => row !== null)
-  }, [bows, arrows, selectedArrowKey, bowProvenances, arrowProvenances, equippedBaselineRatio])
+  }, [bows, arrows, selectedArrowKey, isManualArrowMode, manualArrowDamage, bowProvenances, arrowProvenances, equippedBaselineRatio])
 
   const arrowCompareRows = useMemo((): ArrowCompareRow[] => {
     if (!selectedBowKey) return []
@@ -325,7 +353,7 @@ export function ArcheryComparePanel({
   }, [bows, arrows, selectedBowKey, bowProvenances, arrowProvenances])
 
   // Sorting - EQO Archery Compare presentation logic
-  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: sorting comparison results is presentation logic, not domain munging
+  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because sorting comparison results is presentation logic, not domain munging; no served view source yet
   const sortedBowRows = useMemo(() => {
     // eslint-disable-next-line complexity -- JOS-ARCHERY: switch-based sorting with multiple sort keys
     return [...bowCompareRows].sort((a, b) => {
@@ -352,7 +380,7 @@ export function ArcheryComparePanel({
     })
   }, [bowCompareRows, prefs.sortKey, prefs.sortDir])
 
-  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: sorting comparison results is presentation logic, not domain munging
+  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because sorting comparison results is presentation logic, not domain munging; no served view source yet
   const sortedArrowRows = useMemo(() => {
     // eslint-disable-next-line complexity -- JOS-ARCHERY: switch-based sorting with multiple sort keys
     return [...arrowCompareRows].sort((a, b) => {
@@ -536,42 +564,97 @@ export function ArcheryComparePanel({
 
       <Divider />
 
-      {/* Selected counterpart display */}
-      <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', p: 1, bgcolor: 'background.default', borderRadius: 1 }}>
-        <Box sx={{ flex: 1, minWidth: 200 }}>
-          <Typography variant="caption" color="text.secondary">Pinned Arrow</Typography>
-          {selectedArrowKey ? (() => {
-            const arrow = arrows.find(a => a.key === selectedArrowKey)
-            const arrowProv = arrowProvenances.get(selectedArrowKey)
-            if (!arrow || !arrowProv) return null
-            return (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Typography variant="body2">{arrow.name}</Typography>
-                <ProvenanceChip provenance={arrowProv} />
-                <IconButton size="small" onClick={() => setSelectedArrowKey(null)}><SwapHoriz fontSize="small" /></IconButton>
-              </Box>
-            )
-          })() : (
-            <Typography variant="body2" color="text.secondary">Select an arrow to pin</Typography>
-          )}
-        </Box>
-        <Box sx={{ flex: 1, minWidth: 200 }}>
-          <Typography variant="caption" color="text.secondary">Pinned Bow</Typography>
-          {selectedBowKey ? (() => {
-            const bow = bows.find(b => b.key === selectedBowKey)
-            const bowProv = bowProvenances.get(selectedBowKey)
-            if (!bow || !bowProv) return null
-            return (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Typography variant="body2">{bow.name}</Typography>
-                <ProvenanceChip provenance={bowProv} />
-                <IconButton size="small" onClick={() => setSelectedBowKey(null)}><SwapHoriz fontSize="small" /></IconButton>
-              </Box>
-            )
-          })() : (
-            <Typography variant="body2" color="text.secondary">Select a bow to pin</Typography>
-          )}
-        </Box>
+      {/* Selected counterpart display with dropdowns */}
+      <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', p: 2, bgcolor: 'background.default', borderRadius: 1 }}>
+        {/* Arrow selection dropdown */}
+        <FormControl size="small" sx={{ minWidth: 250 }}>
+          <InputLabel>Select Arrow</InputLabel>
+          <Select
+            value={selectedArrowKey || (isManualArrowMode ? 'manual' : '')}
+            label="Select Arrow"
+            onChange={(e) => {
+              const val = e.target.value
+              if (val === 'manual') {
+                setShowManualArrow(true)
+                setSelectedArrowKey(null)
+              } else {
+                setShowManualArrow(false)
+                setManualArrowDamage('')
+                setSelectedArrowKey(val || null)
+              }
+            }}
+          >
+            <MenuItem value="">-- None --</MenuItem>
+            {/* eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because dropdown options from filtered candidates is presentation logic; no served view source yet */}
+            {arrows.map(arrow => (
+              <MenuItem key={arrow.key} value={arrow.key}>
+                {arrow.name}
+              </MenuItem>
+            ))}
+            <MenuItem value="manual">Manual Arrow Damage</MenuItem>
+          </Select>
+        </FormControl>
+        
+        {/* Manual arrow damage input */}
+        {isManualArrowMode && (
+          <TextField
+            size="small"
+            type="number"
+            label="Manual Arrow Damage"
+            value={manualArrowDamage}
+            onChange={e => setManualArrowDamage(e.target.value)}
+            slotProps={{ htmlInput: { min: 0, step: 1 } }}
+            sx={{ minWidth: 180 }}
+          />
+        )}
+        
+        {/* Bow selection dropdown */}
+        <FormControl size="small" sx={{ minWidth: 250 }}>
+          <InputLabel>Select Bow</InputLabel>
+          <Select
+            value={selectedBowKey || ''}
+            label="Select Bow"
+            onChange={(e) => setSelectedBowKey(e.target.value || null)}
+          >
+            <MenuItem value="">-- None --</MenuItem>
+            {/* eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because dropdown options from filtered candidates is presentation logic; no served view source yet */}
+            {bows.map(bow => (
+              <MenuItem key={bow.key} value={bow.key}>
+                {bow.name}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+        
+        {/* Show selected items */}
+        {selectedArrowKey && (() => {
+          const arrow = arrows.find(a => a.key === selectedArrowKey)
+          const arrowProv = arrowProvenances.get(selectedArrowKey)
+          if (!arrow || !arrowProv) return null
+          return (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 2 }}>
+              <Typography variant="caption">Pinned: {arrow.name}</Typography>
+              <ProvenanceChip provenance={arrowProv} />
+            </Box>
+          )
+        })()}
+        {isManualArrowMode && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 2 }}>
+            <Typography variant="caption">Manual: {manualArrowDamage || '0'} damage</Typography>
+            <Chip label="Manual" size="small" variant="outlined" />
+          </Box>
+        )}
+        {selectedBowKey && (() => {
+          const bow = bows.find(b => b.key === selectedBowKey)
+          const bowProv = bowProvenances.get(selectedBowKey)
+          if (!bow || !bowProv) return null
+          return (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 2 }}>
+              <Typography variant="caption">Pinned: {bow.name}</Typography>
+              <ProvenanceChip provenance={bowProv} />
+            </Box>
+          )
+        })()}
       </Box>
 
       {/* Table */}
