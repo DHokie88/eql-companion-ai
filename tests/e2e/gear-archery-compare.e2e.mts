@@ -125,11 +125,11 @@ async function checkModeTabs(page: Page): Promise<boolean> {
  * Step 5: The Select Arrow dropdown exists and can be interacted with.
  */
 async function checkArrowSelection(page: Page): Promise<boolean> {
-  // MUI Select renders as a div with role="button" inside a FormControl
-  const arrowSelectButton = page.locator(`${ARCHERY_PANEL} >> [role="button"]:near(:text("Select Arrow"))`).first()
+  // MUI Select exposes its interactive element as a combobox inside the labelled form control.
+  const arrowSelectButton = page.locator(ARCHERY_PANEL).locator('.MuiFormControl-root').filter({ has: page.locator('label', { hasText: 'Select Arrow' }) }).getByRole('combobox')
   
   const hasButton = (await arrowSelectButton.count()) > 0
-  check('the "Select Arrow" control has a clickable button element', hasButton)
+  check('the "Select Arrow" control has a clickable combobox', hasButton)
   
   if (!hasButton) return false
   
@@ -153,7 +153,7 @@ async function checkArrowSelection(page: Page): Promise<boolean> {
  */
 async function checkManualArrowOption(page: Page): Promise<boolean> {
   // Open the Select Arrow dropdown
-  const arrowSelectButton = page.locator(`${ARCHERY_PANEL} >> [role="button"]:near(:text("Select Arrow"))`).first()
+  const arrowSelectButton = page.locator(ARCHERY_PANEL).locator('.MuiFormControl-root').filter({ has: page.locator('label', { hasText: 'Select Arrow' }) }).getByRole('combobox')
   await arrowSelectButton.click()
   await page.waitForTimeout(500)
   
@@ -167,7 +167,7 @@ async function checkManualArrowOption(page: Page): Promise<boolean> {
     await page.waitForTimeout(500)
     
     // Check that a manual damage input field appeared
-    const manualInput = await page.locator(`${ARCHERY_PANEL} >> input[type="number"]:near(:text("Manual Arrow Damage"))`).count()
+    const manualInput = await page.locator(`${ARCHERY_PANEL} .MuiFormControl-root:has(label:text-is("Manual Arrow Damage")) input[type="number"]`).count()
     check('selecting "Manual Arrow Damage" shows a damage input field', manualInput > 0, `found ${manualInput} inputs`)
   } else {
     await page.keyboard.press('Escape')
