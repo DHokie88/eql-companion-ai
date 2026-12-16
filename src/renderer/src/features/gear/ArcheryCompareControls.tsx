@@ -8,9 +8,18 @@ import { Settings } from '@mui/icons-material'
 import type { ArcheryCompareMode, TierProvenance, ArcheryComparePrefs } from '@shared/planner/archeryCompare'
 import type { ArcheryComparePrefs as ArcheryComparePrefsType } from './areaMemory'
 
-const PROVENANCE_OPTIONS: { value: TierProvenance['kind']; label: string; hasTier: boolean }[] = [
+const BOW_PROVENANCE_OPTIONS: { value: TierProvenance['kind']; label: string; hasTier: boolean }[] = [
   { value: 'explicit', label: 'Explicit (+N from name)', hasTier: true },
   { value: 'equipped', label: 'Equipped bow', hasTier: true },
+  { value: 'owned', label: 'Highest owned copy', hasTier: true },
+  { value: 'simulated', label: 'Simulated tier', hasTier: true },
+  { value: 'manual', label: 'Manual damage entry', hasTier: false },
+  { value: 'unknown', label: 'Unknown (no data)', hasTier: false },
+]
+
+const ARROW_PROVENANCE_OPTIONS: { value: TierProvenance['kind']; label: string; hasTier: boolean }[] = [
+  { value: 'explicit', label: 'Explicit (+N from name)', hasTier: true },
+  { value: 'equipped', label: 'Equipped arrow', hasTier: true },
   { value: 'owned', label: 'Highest owned copy', hasTier: true },
   { value: 'simulated', label: 'Simulated tier', hasTier: true },
   { value: 'manual', label: 'Manual damage entry', hasTier: false },
@@ -50,10 +59,6 @@ export function ArcheryControls({
   handleArrowProvenanceChange,
   onClose,
 }: ArcheryControlsProps): JSX.Element {
-  const provOptions = PROVENANCE_OPTIONS.map(opt => (
-    <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
-  ))
-
   return (
     <>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -70,7 +75,9 @@ export function ArcheryControls({
         <FormControl size="small" sx={{ minWidth: 200 }}>
           <InputLabel>Bow Tier Source</InputLabel>
           <Select value={prefs.bowProvenance.kind} label="Bow Tier Source" onChange={(e) => handleBowProvenanceChange({ kind: e.target.value } as TierProvenance)}>
-            {provOptions}
+            {BOW_PROVENANCE_OPTIONS.map(opt => (
+              <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
+            ))}
           </Select>
         </FormControl>
 
@@ -83,7 +90,9 @@ export function ArcheryControls({
         <FormControl size="small" sx={{ minWidth: 200 }}>
           <InputLabel>Arrow Tier Source</InputLabel>
           <Select value={prefs.arrowProvenance.kind} label="Arrow Tier Source" onChange={(e) => handleArrowProvenanceChange({ kind: e.target.value } as TierProvenance)}>
-            {provOptions}
+            {ARROW_PROVENANCE_OPTIONS.map(opt => (
+              <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
+            ))}
           </Select>
         </FormControl>
 
