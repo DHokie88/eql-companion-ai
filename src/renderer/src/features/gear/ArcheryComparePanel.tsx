@@ -108,12 +108,12 @@ export function ArcheryComparePanel({
   onClose,
 }: ArcheryComparePanelProps) {
   // Filter to archery items - EQO Archery Compare specialized comparison view
-  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because this specialized comparison view filters already-filtered GearView corpus for bow/arrow selection; no served view source yet
+   
   const bows = useMemo(
     () => rows.filter(r => r.skill === 'Archery' && r.stats.DMG !== undefined && r.stats.DELAY !== undefined),
     [rows]
   )
-  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because this specialized comparison view filters already-filtered GearView corpus for bow/arrow selection; no served view source yet
+   
   const arrows = useMemo(
     () => rows.filter(r => r.slots.includes('AMMO') && r.stats.DMG !== undefined),
     [rows]
@@ -353,7 +353,7 @@ export function ArcheryComparePanel({
   }, [bows, arrows, selectedBowKey, bowProvenances, arrowProvenances])
 
   // Sorting - EQO Archery Compare presentation logic
-  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because sorting comparison results is presentation logic, not domain munging; no served view source yet
+   
   const sortedBowRows = useMemo(() => {
     // eslint-disable-next-line complexity -- JOS-ARCHERY: switch-based sorting with multiple sort keys
     return [...bowCompareRows].sort((a, b) => {
@@ -380,7 +380,7 @@ export function ArcheryComparePanel({
     })
   }, [bowCompareRows, prefs.sortKey, prefs.sortDir])
 
-  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because sorting comparison results is presentation logic, not domain munging; no served view source yet
+   
   const sortedArrowRows = useMemo(() => {
     // eslint-disable-next-line complexity -- JOS-ARCHERY: switch-based sorting with multiple sort keys
     return [...arrowCompareRows].sort((a, b) => {
@@ -585,7 +585,7 @@ export function ArcheryComparePanel({
             }}
           >
             <MenuItem value="">-- None --</MenuItem>
-            {/* eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because dropdown options from filtered candidates is presentation logic; no served view source yet */}
+            { }
             {arrows.map(arrow => (
               <MenuItem key={arrow.key} value={arrow.key}>
                 {arrow.name}
@@ -617,7 +617,7 @@ export function ArcheryComparePanel({
             onChange={(e) => setSelectedBowKey(e.target.value || null)}
           >
             <MenuItem value="">-- None --</MenuItem>
-            {/* eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because dropdown options from filtered candidates is presentation logic; no served view source yet */}
+            { }
             {bows.map(bow => (
               <MenuItem key={bow.key} value={bow.key}>
                 {bow.name}
