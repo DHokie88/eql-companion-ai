@@ -28,17 +28,23 @@ function extractTierFromName(name: string): number | undefined {
 /** Get highest owned tier and its place from ownership facts. */
 function getHighestOwnedTier(owned: { facts: readonly OwnedFact[] } | undefined): { tier: number; place: string } | undefined {
   if (!owned?.facts.length) return undefined
-  let highestTier = 0
-  let highestPlace = 'owned'
+  let highestTier: number | undefined
+  let highestPlace: string | undefined
   for (const fact of owned.facts) {
-    const tier = fact.tier ?? 0
-    if (tier > highestTier) {
-      highestTier = tier
-      highestPlace = fact.place
+    // Only consider facts that have an explicit tier (tier can be 0, which is valid)
+    // Missing tier (undefined) means the dump didn't state a tier — don't invent one.
+    if (fact.tier !== undefined) {
+      if (highestTier === undefined || fact.tier > highestTier) {
+        highestTier = fact.tier
+        highestPlace = fact.place
+      }
     }
   }
-  // Return tier 0 as a valid owned tier (known owned +0 = base damage)
-  return { tier: highestTier, place: highestPlace }
+  // Return only if we found at least one fact with an explicit tier
+  if (highestTier !== undefined && highestPlace !== undefined) {
+    return { tier: highestTier, place: highestPlace }
+  }
+  return undefined
 }
 
 /** Options for resolving bow provenance. */
@@ -145,18 +151,17 @@ interface ArrowProvenanceOptions {
   userSelectedSource?: TierProvenance['kind']
 }
 
-/** Try to get equipped tier for an arrow from ownership map or name. */
+/** Try to get equipped tier for an arrow from ownership map. */
 function tryEquippedArrowTier(ownershipMap: GearOwnershipMap | null, row: GearRow): TierProvenance | null {
   const owned = ownershipMap?.get(row.key)
   const equippedFact = owned?.facts.find(f => f.place === 'equipped')
   if (equippedFact?.tier !== undefined) {
     return { kind: 'equipped', tier: equippedFact.tier }
   }
-  // The name's +N is the only other evidence a worn item carries
-  const nameTier = extractTierFromName(row.name)
-  if (nameTier !== undefined) {
-    return { kind: 'equipped', tier: nameTier }
-  }
+  // No equipped fact with tier — do NOT fall back to name +N.
+  // The name's +N is not evidence that this specific arrow is equipped.
+  // Unlike bows (where we know which bow is equipped by slot), we don't track
+  // which arrow is in the AMMO slot, so we cannot assume the name's tier applies.
   return null
 }
 
