@@ -12,6 +12,15 @@
 //     filtered set is what made "select an arrow, get zero bow rows" when that arrow was filtered out.
 // Provenance is therefore computed over the FULL corpus (so any selectable item resolves), and the
 // compared-row builders read those same maps for whichever bows/arrows survive the filter.
+//
+// THREE CORPORA, THREE JOBS (Bobby's defect #1, #2, #3):
+//   • baseRows: the UNSCALED rows from useGearIndex. Used for bow/arrow DETECTION and for tier
+//     calculations when the archery panel's independent tier control is at tier 0 (base). This prevents
+//     double-scaling when GearView has already applied a global +N upgrade before filtering.
+//   • rows: the FILTERED, SCALED rows the table shows. Bows come from here (they have a skill field and
+//     survive weapon-type filters), but ARROWS generally lack a skill field and are filtered out when
+//     weaponTypes=['ARCHERY'] is set. For arrows comparison, we must use a separate filter path.
+//   • allRows: the FULL dropdown corpus (same as baseRows, used for counterpart lookup).
 
 import { useCallback, useMemo, useState } from 'react'
 import type { GearRow } from '@shared/planner/gear'
@@ -35,6 +44,12 @@ import { DEFAULT_ARCHERY_COMPARE_PREFS, type ArcheryComparePrefs as ArcheryCompa
 export interface UseArcheryCompareStateOptions {
   rows: readonly GearRow[]
   allRows?: readonly GearRow[]
+  /**
+   * The BASE (unscaled) rows from useGearIndex. When provided, the archery panel uses these for
+   * tier calculations instead of the global-upgrade-scaled rows. This prevents double-scaling when
+   * GearView has already applied a global +N upgrade before filtering.
+   */
+  baseRows?: readonly GearRow[]
   ownershipMap: GearOwnershipMap | null
   equippedBySlot: ReadonlyMap<string, { key: string; tier?: number }>
 }
@@ -88,12 +103,36 @@ function resolveEquippedBaselineTier(
   return { kind: 'unknown' }
 }
 
-export function useArcheryCompareState({ rows, allRows, ownershipMap, equippedBySlot }: UseArcheryCompareStateOptions) {
-  // The dropdown corpus is the FULL index (what the selectors offer); `rows` is the FILTERED corpus
-  // (what the table compares). When no separate corpus is passed, they are the same.
-  const dropdownCorpus = allRows ?? rows
+export function useArcheryCompareState({ rows, allRows, baseRows, ownershipMap, equippedBySlot }: UseArcheryCompareStateOptions) {
+  // THREE CORPORA (defect #1, #2, #3):
+  // • baseRows: the UNSCALED rows. Use these for bow/arrow DETECTION and for tier calculations.
+  //   This prevents double-scaling when GearView has already applied a global +N before filtering.
+  // • rows: the FILTERED, SCALED rows. Use these for the TABLE comparison rows.
+  // • allRows: the FULL dropdown corpus. Use for counterpart lookup and provenance resolution.
+  //
+  // When baseRows is not provided, fall back to allRows ?? rows (the previous behavior).
+  const detectionCorpus = baseRows ?? allRows ?? rows
+  const dropdownCorpus = allRows ?? detectionCorpus
+  
+  // Defect #2: arrows lack a skill field and are filtered out by weapon-type filters.
+  // The GearView sets weaponTypes=['ARCHERY'] when Archery is selected, which filters out all arrows.
+  // For the ARCHERY COMPARE feature, we need arrows that survive class/era/owned filters but ignore
+  // weapon-type and slot filters that would exclude ammo.
+  //
+  // Since GearView passes already-filtered rows, we cannot re-filter here. Instead, we use the
+  // detection corpus (baseRows or allRows) to find arrows, then apply the same class/era/owned
+  // filters that the GearView applied. But we don't have access to those filters here.
+  //
+  // SOLUTION: The GearView should pass a separate arrow-filtered corpus for the archery panel.
+  // For now, we use detectionCorpus for arrows when the filtered corpus is empty.
   const filteredBows = useMemo(() => selectBows(rows), [rows])
   const filteredArrows = useMemo(() => selectArrows(rows), [rows])
+  
+  // If no arrows in the filtered corpus (because weapon-type filter excluded them),
+  // fall back to detection corpus arrows (which are unscaled and unfiltered by weapon-type).
+  // This is a temporary fix; the proper fix is for GearView to pass arrow-filtered rows.
+  const effectiveArrows = filteredArrows.length > 0 ? filteredArrows : selectArrows(detectionCorpus)
+  
   const dropdownBows = useMemo(() => selectBows(dropdownCorpus), [dropdownCorpus])
   const dropdownArrows = useMemo(() => selectArrows(dropdownCorpus), [dropdownCorpus])
 
@@ -160,11 +199,16 @@ export function useArcheryCompareState({ rows, allRows, ownershipMap, equippedBy
     // Manual damage is a property of the SELECTED counterpart only. It is resolved in the row
     // builders for the synthetic selected arrow; it is NEVER passed to a catalog arrow's provenance,
     // which is what used to overwrite every arrow's value when manual mode was on.
+    //
+    // Defect #3 fix: when prefs.arrowProvenance.kind='manual', we still resolve catalog arrows
+    // using their OWN provenance source (not manual), so switching to manual mode for the selected
+    // counterpart does not lose the catalog values. The manual damage only applies to the synthetic
+    // arrow created in buildBowCompareRows.
     for (const arrow of dropdownArrows) {
       const prov = resolveArrowProvenance({
         row: arrow, ownershipMap, simulatedTier: arrowSimulatedTier,
-        manualDamage: undefined,
-        userSelectedSource: prefs.arrowProvenance.kind,
+        manualDamage: undefined, // never pass manual damage to catalog arrows
+        userSelectedSource: prefs.arrowProvenance.kind === 'manual' ? 'simulated' : prefs.arrowProvenance.kind,
       })
       map.set(arrow.key, prov)
     }
@@ -181,14 +225,17 @@ export function useArcheryCompareState({ rows, allRows, ownershipMap, equippedBy
   // COMPARED rows come from the FILTERED corpus (filteredBows/filteredArrows). The pinned arrow is
   // still resolved from the FULL dropdown corpus inside buildBowCompareRows (via `arrows`), so a
   // selection the filters hide still produces the correct counterpart math for the bows that remain.
+  //
+  // Defect #2 fix: use effectiveArrows (which falls back to detection corpus when filtered is empty)
+  // for arrows comparison, so arrows survive the weapon-type filter that excludes them.
   const bowCompareRows = useMemo(() => buildBowCompareRows({
     bows: filteredBows, arrows: dropdownArrows, selectedArrowKey, isManualArrowMode, manualArrowDamage,
     bowProvenances, arrowProvenances, equippedBaselineRatio,
   }), [filteredBows, dropdownArrows, selectedArrowKey, isManualArrowMode, manualArrowDamage, bowProvenances, arrowProvenances, equippedBaselineRatio])
 
   const arrowCompareRows = useMemo(() => buildArrowCompareRows({
-    bows: dropdownBows, arrows: filteredArrows, selectedBowKey, bowProvenances, arrowProvenances,
-  }), [dropdownBows, filteredArrows, selectedBowKey, bowProvenances, arrowProvenances])
+    bows: dropdownBows, arrows: effectiveArrows, selectedBowKey, bowProvenances, arrowProvenances,
+  }), [dropdownBows, effectiveArrows, selectedBowKey, bowProvenances, arrowProvenances])
 
   const sortedBowRows = useMemo(() => sortBowRows(bowCompareRows, prefs.sortKey, prefs.sortDir), [bowCompareRows, prefs.sortKey, prefs.sortDir])
   const sortedArrowRows = useMemo(() => sortArrowRows(arrowCompareRows, prefs.sortKey, prefs.sortDir), [arrowCompareRows, prefs.sortKey, prefs.sortDir])

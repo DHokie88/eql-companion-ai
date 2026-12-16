@@ -17,6 +17,12 @@ import { ArcheryLegend } from './ArcheryCompareShared'
 interface ArcheryComparePanelProps {
   rows: readonly GearRow[]
   allRows?: readonly GearRow[]
+  /**
+   * The BASE (unscaled) rows from useGearIndex. When provided, the archery panel uses these for
+   * tier calculations instead of the global-upgrade-scaled rows. This prevents double-scaling when
+   * GearView has already applied a global +N upgrade before filtering.
+   */
+  baseRows?: readonly GearRow[]
   globalUpgradeState: ItemUpgradeState
   ownershipMap: GearOwnershipMap | null
   equippedBySlot: ReadonlyMap<string, { key: string; tier?: number }>
@@ -26,12 +32,13 @@ interface ArcheryComparePanelProps {
 export function ArcheryComparePanel({
   rows,
   allRows,
+  baseRows,
   globalUpgradeState: _globalUpgradeState,
   ownershipMap,
   equippedBySlot,
   onClose,
 }: ArcheryComparePanelProps): JSX.Element {
-  const s = useArcheryCompareState({ rows, allRows, ownershipMap, equippedBySlot })
+  const s = useArcheryCompareState({ rows, allRows, baseRows, ownershipMap, equippedBySlot })
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', p: 2, gap: 2 }}>

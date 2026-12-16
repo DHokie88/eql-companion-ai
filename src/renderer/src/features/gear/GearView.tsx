@@ -690,6 +690,7 @@ export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}):
           <ArcheryComparePanel
             rows={table.rows}
             allRows={rows}
+            baseRows={rows}
             globalUpgradeState={state}
             ownershipMap={ownership.map}
             equippedBySlot={equippedBySlot}
