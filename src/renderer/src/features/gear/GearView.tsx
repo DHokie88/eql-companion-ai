@@ -612,6 +612,12 @@ export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}):
   const deps = useMemo(() => ({ ...era, ...owned, ownedText: (row: GearRow) => ownership.map === null ? '' : ownedCellText(ownershipFor(ownership.map, row)) }), [era, owned, ownership.map])
   const { stateForRow, compare } = useOwnedStats(rows, state, visible.has('upgrade') && showOwnedStats, ownership.map)
   const table = useTableRows(rows, state, filters, { sort, weaponMode, deps, chosen: prefs.columns, priorities: prefs.priorities, extras: prefs.priorityExtras, hasOwned: ownership.map !== null, stateForRow })
+  // Ammo has no Archery weapon skill. Keep the user's other filters while ignoring only
+  // weapon type and slot for the arrow comparison; use raw index values, not scaled table rows.
+  const archeryArrowRows = useMemo(
+    () => filterGearRows(rows, { ...filters, weaponTypes: [], slots: [] }, deps),
+    [rows, filters, deps]
+  )
   const win = useWindowedRows({ count: table.rows.length, rowHeight: ROW_HEIGHT, scrollRef })
   const hint = useMemo(
     () => ownedHint(ownership.map, uncountedNote(ownership.payload.uncounted)),
@@ -691,6 +697,7 @@ export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}):
             rows={table.rows}
             allRows={rows}
             baseRows={rows}
+            arrowRows={archeryArrowRows}
             globalUpgradeState={state}
             ownershipMap={ownership.map}
             equippedBySlot={equippedBySlot}

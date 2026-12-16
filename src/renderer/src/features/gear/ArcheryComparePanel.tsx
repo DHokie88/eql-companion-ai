@@ -23,6 +23,7 @@ interface ArcheryComparePanelProps {
    * GearView has already applied a global +N upgrade before filtering.
    */
   baseRows?: readonly GearRow[]
+  arrowRows?: readonly GearRow[]
   globalUpgradeState: ItemUpgradeState
   ownershipMap: GearOwnershipMap | null
   equippedBySlot: ReadonlyMap<string, { key: string; tier?: number }>
@@ -33,12 +34,13 @@ export function ArcheryComparePanel({
   rows,
   allRows,
   baseRows,
+  arrowRows,
   globalUpgradeState: _globalUpgradeState,
   ownershipMap,
   equippedBySlot,
   onClose,
 }: ArcheryComparePanelProps): JSX.Element {
-  const s = useArcheryCompareState({ rows, allRows, baseRows, ownershipMap, equippedBySlot })
+  const s = useArcheryCompareState({ rows, allRows, baseRows, arrowRows, ownershipMap, equippedBySlot })
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', p: 2, gap: 2 }}>
