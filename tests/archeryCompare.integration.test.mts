@@ -5,7 +5,8 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { selectBows, selectArrows, sortBowRows, sortArrowRows } from '../src/shared/planner/archeryCompare/index.ts'
+import { selectBows, selectArrows } from '../src/shared/planner/archeryCompare/select.ts'
+import { sortBowRows, sortArrowRows } from '../src/shared/planner/archeryCompare/sort.ts'
 import type { GearRow } from '../src/shared/planner/gear.ts'
 import type { BowCompareRow, ArrowCompareRow } from '../src/shared/planner/archeryCompare/types.ts'
 
