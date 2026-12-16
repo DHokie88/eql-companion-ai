@@ -22,7 +22,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ClassAbbr } from '@shared/classCombo'
 import { resolvedClasses } from '@shared/classCombo'
 import type { ItemUpgradeState } from '@shared/itemUpgrade'
-import { GEAR_INDEX_VERSION, type GearBuildStats, type GearRow } from '@shared/planner/gear'
+import { GEAR_INDEX_VERSION, type GearBuildStats, type GearRow, type ItemTypeIndex } from '@shared/planner/gear'
 import { NO_OWNERSHIP, type OwnershipPayload } from '@shared/planner/ownership'
 import { isKept } from '@shared/lootDisposition'
 import { useLootHistory } from '../loot/useLootHistory'
@@ -66,10 +66,12 @@ export interface GearIndexState {
   stats: GearBuildStats | null
   /** the payload stated a version this build does not know — nothing is drawn */
   refused: boolean
+  /** The item-type corroboration index, keyed by name (built from itemModels.json). */
+  itemTypeIndex: ItemTypeIndex | null
 }
 
 const EMPTY: GearIndexState = {
-  rows: [], ready: false, scrapedAt: null, wikiDatasetGeneratedAt: null, stats: null, refused: false
+  rows: [], ready: false, scrapedAt: null, wikiDatasetGeneratedAt: null, stats: null, refused: false, itemTypeIndex: null
 }
 
 let CACHE: GearIndexState | null = null
@@ -85,7 +87,8 @@ async function fetchIndex(): Promise<GearIndexState> {
           scrapedAt: payload.scrapedAt,
           wikiDatasetGeneratedAt: payload.wikiDatasetGeneratedAt ?? null,
           stats: payload.stats,
-          refused: false
+          refused: false,
+          itemTypeIndex: payload.itemTypeIndex ?? null
         }
       : { ...EMPTY, ready: true, refused: true }
   return CACHE

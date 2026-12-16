@@ -52,6 +52,7 @@ const MOCK_ARROW_1 = {
   flags: [],
   quest: false,
   playerCrafted: false,
+  skill: 'Archery',
   stats: { DMG: 5, RANGE: 100 },
   effects: [],
 } as unknown as GearRow
@@ -66,6 +67,7 @@ const MOCK_ARROW_2 = {
   flags: [],
   quest: false,
   playerCrafted: false,
+  skill: 'Archery',
   stats: { DMG: 8, RANGE: 120 },
   effects: [],
 } as unknown as GearRow

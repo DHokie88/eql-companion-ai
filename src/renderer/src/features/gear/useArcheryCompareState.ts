@@ -25,6 +25,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { GearRow } from '@shared/planner/gear'
 import type { GearOwnershipMap } from './gearOwnership'
+import type { ItemTypeIndex } from '@shared/planner/archeryCompare'
 import {
   type TierProvenance,
   type TaggedValue,
@@ -53,6 +54,7 @@ export interface UseArcheryCompareStateOptions {
   arrowRows?: readonly GearRow[]
   ownershipMap: GearOwnershipMap | null
   equippedBySlot: ReadonlyMap<string, { key: string; tier?: number }>
+  itemTypeIndex?: ItemTypeIndex | null
 }
 
 interface BaselineOptions {
@@ -123,24 +125,29 @@ function resolveEquippedBaselineTier(
   return { kind: 'unknown' }
 }
 
-function useArcheryCandidates(
-  rows: readonly GearRow[], allRows?: readonly GearRow[],
-  baseRows?: readonly GearRow[], arrowRows?: readonly GearRow[]
-) {
+interface UseArcheryCandidatesOptions {
+  rows: readonly GearRow[]
+  allRows?: readonly GearRow[]
+  baseRows?: readonly GearRow[]
+  arrowRows?: readonly GearRow[]
+  itemTypeIndex?: ItemTypeIndex | null
+}
+
+function useArcheryCandidates(opts: UseArcheryCandidatesOptions) {
   // Table rows have already been scaled by Gear's global tier. Use them only to decide
   // which keys passed the filters; read damage from the unscaled index for this panel.
-  const detectionCorpus = baseRows ?? allRows ?? rows
-  const dropdownCorpus = allRows ?? detectionCorpus
+  const detectionCorpus = opts.baseRows ?? opts.allRows ?? opts.rows
+  const dropdownCorpus = opts.allRows ?? detectionCorpus
   const baseByKey = useMemo(() => new Map(detectionCorpus.map(row => [row.key, row])), [detectionCorpus])
   const filteredBows = useMemo(
-    () => selectBows(rows).map(row => baseByKey.get(row.key) ?? row),
-    [rows, baseByKey]
+    () => selectBows(opts.rows, { items: opts.itemTypeIndex ?? undefined }).map(row => baseByKey.get(row.key) ?? row),
+    [opts.rows, baseByKey, opts.itemTypeIndex]
   )
   // Gear supplies an explicitly filtered, unscaled ammo corpus. An empty list stays empty.
-  const effectiveArrows = useMemo(() => selectArrows(arrowRows ?? rows), [arrowRows, rows])
+  const effectiveArrows = useMemo(() => selectArrows(opts.arrowRows ?? opts.rows, { items: opts.itemTypeIndex ?? undefined }), [opts.arrowRows, opts.rows, opts.itemTypeIndex])
 
-  const dropdownBows = useMemo(() => selectBows(dropdownCorpus), [dropdownCorpus])
-  const dropdownArrows = useMemo(() => selectArrows(dropdownCorpus), [dropdownCorpus])
+  const dropdownBows = useMemo(() => selectBows(dropdownCorpus, { items: opts.itemTypeIndex ?? undefined }), [dropdownCorpus, opts.itemTypeIndex])
+  const dropdownArrows = useMemo(() => selectArrows(dropdownCorpus, { items: opts.itemTypeIndex ?? undefined }), [dropdownCorpus, opts.itemTypeIndex])
 
   return { filteredBows, effectiveArrows, dropdownBows, dropdownArrows }
 }
@@ -198,10 +205,10 @@ function computeArrowProvenances(opts: {
   return map
 }
 
-export function useArcheryCompareState({ rows, allRows, baseRows, arrowRows, ownershipMap, equippedBySlot }: UseArcheryCompareStateOptions) {
-  const { filteredBows, effectiveArrows, dropdownBows, dropdownArrows } = useArcheryCandidates(
-    rows, allRows, baseRows, arrowRows
-  )
+export function useArcheryCompareState({ rows, allRows, baseRows, arrowRows, ownershipMap, equippedBySlot, itemTypeIndex }: UseArcheryCompareStateOptions) {
+  const { filteredBows, effectiveArrows, dropdownBows, dropdownArrows } = useArcheryCandidates({
+    rows, allRows, baseRows, arrowRows, itemTypeIndex
+  })
 
   const [prefs, setPrefs] = useRemembered<ArcheryComparePrefsType>('eq.gear.archeryCompare', (raw) => {
     try {

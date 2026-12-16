@@ -65,8 +65,8 @@ function gearRow(partial: {
 const BOW_PLAIN = gearRow({ key: 'bow-plain', name: 'Longbow', slot: 'RANGE', dmg: 20, delay: 26, range: '50', skill: 'Archery' })
 const BOW_PLUS3 = gearRow({ key: 'bow-plus3', name: 'Composite Bow +3', slot: 'RANGE', dmg: 20, delay: 26, range: '50', skill: 'Archery' })
 const BOW_FAST = gearRow({ key: 'bow-fast', name: 'Quick Bow', slot: 'RANGE', dmg: 10, delay: 15, range: '40', skill: 'Archery' })
-const ARROW_STEEL = gearRow({ key: 'arrow-steel', name: 'Steel Arrow', slot: 'AMMO', dmg: 5, range: '25' })
-const ARROW_BROAD = gearRow({ key: 'arrow-broad', name: 'Broad Arrow', slot: 'AMMO', dmg: 8, range: '30' })
+const ARROW_STEEL = gearRow({ key: 'arrow-steel', name: 'Steel Arrow', slot: 'AMMO', dmg: 5, range: '25', skill: 'Archery' })
+const ARROW_BROAD = gearRow({ key: 'arrow-broad', name: 'Broad Arrow', slot: 'AMMO', dmg: 8, range: '30', skill: 'Archery' })
 
 const ROWS = [BOW_PLAIN, BOW_PLUS3, BOW_FAST, ARROW_STEEL, ARROW_BROAD] as unknown as GearRow[]
 
@@ -133,7 +133,7 @@ describe('Gear integration: independent tiers and ammo filters', () => {
     await waitFor(() => {
       const bow = getTableRows().find(row => row.textContent?.includes('Longbow'))
       assert.ok(bow)
-      assert.equal(getRowCells(bow)[1], '20', 'archery +0 uses unscaled damage despite global +5')
+      assert.equal(getRowCells(bow)[1], '~20', 'archery +0 uses unscaled damage despite global +5 (shown as estimate)')
     })
     fireEvent.change(getSelectNativeInput('Select Bow'), { target: { value: 'bow-plain' } })
     fireEvent.click(screen.getByRole('tab', { name: 'Compare Arrows' }))

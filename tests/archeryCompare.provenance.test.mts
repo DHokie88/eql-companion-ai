@@ -156,14 +156,15 @@ test('computeUpgradedDamage: known tier applies scaleDamage', () => {
   const result = computeUpgradedDamage(20, { kind: 'simulated', tier: 2 })
   assert.equal(result.baseDamage, 20)
   assert.equal(result.appliedTier, 2)
-  assert.equal(result.upgradedDamage.kind, 'known')
+  assert.equal(result.upgradedDamage.kind, 'estimate')
   // At tier 2 (full=2, fraction=0): effectiveLevel = 2, damage = 20 + floor(20 * 2 / 10) = 24
   assert.equal(result.upgradedDamage.value, 24)
+  assert.ok(result.upgradedDamage.reason?.includes('Modeled from simulated tier'))
 })
 
 test('computeUpgradedDamage: manual returns entered damage', () => {
   const result = computeUpgradedDamage(20, { kind: 'manual', damage: 99 })
-  assert.equal(result.upgradedDamage.kind, 'manual')
+  assert.equal(result.upgradedDamage.kind, 'known')
   assert.equal(result.upgradedDamage.value, 99)
   assert.equal(result.appliedTier, undefined)
 })
@@ -183,10 +184,11 @@ test('computeUpgradedDamage: no base damage returns unknown', () => {
 })
 
 test('computeBowOnlyRatio: known values compute ratio', () => {
-  const bowDamage: TaggedValue = { kind: 'known', value: 24, provenance: { kind: 'simulated', tier: 2 } }
+  const bowDamage: TaggedValue = { kind: 'estimate', value: 24, provenance: { kind: 'simulated', tier: 2 }, reason: 'Modeled from simulated tier +2; EQL arrow scaling undocumented' }
   const ratio = computeBowOnlyRatio(bowDamage, 26)
-  assert.equal(ratio.kind, 'known')
+  assert.equal(ratio.kind, 'estimate')
   assert.equal(ratio.value, 24 / 26)
+  assert.ok(ratio.reason?.includes('Bow damage is a modeled estimate'))
 })
 
 test('computeBowOnlyRatio: unknown bow damage propagates unknown', () => {
@@ -197,22 +199,23 @@ test('computeBowOnlyRatio: unknown bow damage propagates unknown', () => {
 })
 
 test('computeBowOnlyRatio: missing delay returns unknown', () => {
-  const bowDamage: TaggedValue = { kind: 'known', value: 24, provenance: { kind: 'simulated', tier: 2 } }
+  const bowDamage: TaggedValue = { kind: 'estimate', value: 24, provenance: { kind: 'simulated', tier: 2 }, reason: 'Modeled from simulated tier +2; EQL arrow scaling undocumented' }
   const ratio = computeBowOnlyRatio(bowDamage, undefined)
   assert.equal(ratio.kind, 'unknown')
   assert.equal(ratio.reason, 'Bow delay not available')
 })
 
 test('computeCombinedRatio: known values compute combined ratio', () => {
-  const bowDamage: TaggedValue = { kind: 'known', value: 24, provenance: { kind: 'simulated', tier: 2 } }
-  const arrowDamage: TaggedValue = { kind: 'known', value: 6, provenance: { kind: 'owned', tier: 3, place: 'inventory' } }
+  const bowDamage: TaggedValue = { kind: 'estimate', value: 24, provenance: { kind: 'simulated', tier: 2 }, reason: 'Modeled from simulated tier +2; EQL arrow scaling undocumented' }
+  const arrowDamage: TaggedValue = { kind: 'estimate', value: 6, provenance: { kind: 'owned', tier: 3, place: 'inventory' }, reason: 'Modeled from owned tier +3; EQL arrow scaling undocumented' }
   const ratio = computeCombinedRatio(bowDamage, arrowDamage, 26)
-  assert.equal(ratio.kind, 'known')
+  assert.equal(ratio.kind, 'estimate')
   assert.equal(ratio.value, 30 / 26)
+  assert.ok(ratio.reason?.includes('Arrow damage is a modeled estimate'))
 })
 
 test('computeCombinedRatio: unknown arrow damage propagates unknown', () => {
-  const bowDamage: TaggedValue = { kind: 'known', value: 24, provenance: { kind: 'simulated', tier: 2 } }
+  const bowDamage: TaggedValue = { kind: 'estimate', value: 24, provenance: { kind: 'simulated', tier: 2 }, reason: 'Modeled from simulated tier +2; EQL arrow scaling undocumented' }
   const arrowDamage: TaggedValue = { kind: 'unknown', value: 0, provenance: { kind: 'unknown' }, reason: 'arrow unknown' }
   const ratio = computeCombinedRatio(bowDamage, arrowDamage, 26)
   assert.equal(ratio.kind, 'unknown')
@@ -265,8 +268,8 @@ test('computeArcheryPair: returns full result with explicit inputs', () => {
   assert.ok(result.combinedRatio)
   assert.ok(result.combinedRange)
   assert.ok(result.inputs)
-  assert.equal(result.inputs.bowDamage.kind, 'known')
-  assert.equal(result.inputs.arrowDamage.kind, 'known')
+  assert.equal(result.inputs.bowDamage.kind, 'estimate')
+  assert.equal(result.inputs.arrowDamage.kind, 'estimate')
   assert.equal(result.inputs.bowDelay, 26)
   assert.equal(result.inputs.bowRange, '150')
   assert.equal(result.inputs.arrowRange, '100')
@@ -276,8 +279,9 @@ test('computeUpgradedDamageForRow: works with GearRow-like object', () => {
   const row = { stats: { DMG: 20 } }
   const result = computeUpgradedDamageForRow(row, { kind: 'simulated', tier: 2 })
   assert.equal(result.baseDamage, 20)
-  assert.equal(result.upgradedDamage.kind, 'known')
+  assert.equal(result.upgradedDamage.kind, 'estimate')
   assert.equal(result.upgradedDamage.value, 24)
+  assert.ok(result.upgradedDamage.reason?.includes('Modeled from simulated tier'))
 })
 
 test('computeUpgradedDamageForRow: no DMG returns unknown', () => {

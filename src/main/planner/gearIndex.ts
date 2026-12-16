@@ -41,6 +41,8 @@ import {
 import { COMMITTED_SPELL_FACTS, slotsOf, type SpellFactsIndex } from './effectIndex'
 import { buildEraDerivations } from './eraDerive'
 import { COMMITTED_SPELL_PAGES, effectValueOf } from './gearEffectValue'
+import { itemTypeIndexFrom } from '../../shared/planner/archeryCompare/ranged'
+import { bundledJson } from '../data/bundledJson'
 import {
   isHasteEffect,
   normalizeClasses,
@@ -54,13 +56,16 @@ import { normalizeStatKey, synthesizesVoidSave } from '../../shared/itemUpgrade'
 import type { EraDerivation } from '../../shared/planner/era'
 import {
   GEAR_INDEX_VERSION,
+  QUALIFIED_DAMAGE_STAT_KEYS,
   isGearStatKey,
   type GearBuildStats,
   type GearEffect,
   type GearIndexPayload,
+  type GearQualifiedDamage,
   type GearRow,
   type GearStatKey,
-  type GearStats
+  type GearStats,
+  type QualifiedDamageKey
 } from '../../shared/planner/gear'
 import type { ItemEffect, ItemStat, ItemStatBlock } from '../../shared/itemStats'
 import type { ItemUpgradeState } from '../../shared/itemUpgrade'
@@ -128,6 +133,8 @@ export interface GearStatReading {
   stats: GearStats
   /** `Range:` verbatim when it was not a single number */
   rangeText?: string
+  /** the block's qualified (`Fire DMG: 4`, `Bane DMG: Undead +25`) lines, as source facts */
+  qualifiedDamage?: GearQualifiedDamage[]
   /** values read by `statInteger` */
   integers: number
   /** values read as a whole-value percent */
@@ -144,10 +151,37 @@ const bump = (m: Record<string, number>, key: string): void => {
   m[key] = (m[key] ?? 0) + 1
 }
 
+const QUALIFIED_DAMAGE_KEYS: ReadonlySet<string> = new Set<string>(QUALIFIED_DAMAGE_STAT_KEYS)
+
+/**
+ * ONE qualified damage line → the source fact the row carries.
+ *
+ * `amount` is read with the SAME `gearStatNumber` the vector uses, so "a plain integer" means the
+ * same thing here as everywhere else in this builder. A value that is not one (`Undead +25`,
+ * `Gnoll 5`) leaves `amount` ABSENT and keeps the verbatim `text` — reading the first number out of
+ * those would be a guess about a target qualifier, and law 1 forbids it.
+ */
+function readQualifiedDamage(key: string, value: string): GearQualifiedDamage {
+  const amount = gearStatNumber(value)
+  return {
+    key: key as QualifiedDamageKey,
+    text: value,
+    ...(amount === null ? {} : { amount })
+  }
+}
+
 /** The `KEY: value` rows (attributes and saves alike) folded into the vector. */
 function foldStatRows(rows: readonly ItemStat[], out: GearStatReading): void {
   for (const row of rows) {
     const key = normalizeStatKey(row.key)
+    if (QUALIFIED_DAMAGE_KEYS.has(key)) {
+      // Carried as a source fact and NOT indexed: the vector is the comparison vocabulary and a
+      // qualified line is resistible/conditional, so it must not become a sortable column or a
+      // `DMG` substitute (see `GearRow.qualifiedDamage`).
+      const read = readQualifiedDamage(key, row.value)
+      ;(out.qualifiedDamage ??= []).push(read)
+      continue
+    }
     if (!isGearStatKey(key)) {
       bump(out.unindexed, key)
       continue
@@ -233,7 +267,9 @@ function newAcc(derived: ReadonlyMap<string, EraDerivation>): Acc {
       eraDerivedRows: 0,
       statValues: 0,
       percentValues: 0,
-      rangeTexts: 0
+      rangeTexts: 0,
+      qualifiedDamageRows: 0,
+      qualifiedDamageLines: {}
     }
   }
 }
@@ -243,6 +279,10 @@ function foldReading(acc: Acc, read: GearStatReading): void {
   acc.stats.statValues += read.integers
   acc.stats.percentValues += read.percents
   if (read.rangeText !== undefined) acc.stats.rangeTexts++
+  for (const line of read.qualifiedDamage ?? []) {
+    const m = acc.stats.qualifiedDamageLines
+    m[line.key] = (m[line.key] ?? 0) + 1
+  }
   for (const [key, n] of Object.entries(read.unindexed)) {
     acc.unindexed.set(key, (acc.unindexed.get(key) ?? 0) + n)
   }
@@ -286,6 +326,22 @@ function normalizeRaces(races: readonly string[] | undefined): string[] {
 }
 
 /**
+ * The fields a row states only when the STAT READING stated them.
+ *
+ * Split out of `optionalFields` because the two come from different witnesses — this one from the
+ * block the parser just read, that one from the curated knowledge layer — and folding them into one
+ * object literal pushed the function past the factoring ceiling. Splitting is the fix; a ratchet
+ * entry would have been the debt.
+ */
+function readFields(read: GearStatReading | null): Partial<GearRow> {
+  return {
+    ...(read?.rangeText === undefined ? {} : { rangeText: read.rangeText }),
+    ...(read?.qualifiedDamage === undefined ? {} : { qualifiedDamage: read.qualifiedDamage }),
+    ...(read?.accuracySource === undefined ? {} : { accuracySource: read.accuracySource })
+  }
+}
+
+/**
  * The fields a row states only when the corpus stated them.
  *
  * Kept apart from the row literal because "absent means absent" costs a conditional per field,
@@ -302,9 +358,8 @@ function optionalFields(
     ...(k.eraTag === undefined ? {} : { eraTag: k.eraTag }),
     ...(derived === undefined ? {} : { eraDerived: derived }),
     ...(k.stats?.skill === undefined ? {} : { skill: k.stats.skill }),
-    ...(read?.rangeText === undefined ? {} : { rangeText: read.rangeText }),
+    ...readFields(read),
     ...(voidSynth ? { voidSynth: true as const } : {}),
-    ...(read?.accuracySource === undefined ? {} : { accuracySource: read.accuracySource }),
     // Copied per row (donors do the same) so a consumer never needs a second index to answer
     // "where does this drop".
     ...(k.dropsFrom === undefined ? {} : { wikiSources: k.dropsFrom.map((s) => ({ ...s })) })
@@ -325,6 +380,7 @@ function optionalFields(
 function countRow(acc: Acc, row: GearRow): void {
   if (row.stats.DMG !== undefined || row.stats.DELAY !== undefined) acc.stats.weaponRows++
   if (row.effects.length > 0) acc.stats.effectRows++
+  if (row.qualifiedDamage !== undefined) acc.stats.qualifiedDamageRows++
   if (row.voidSynth === true) acc.stats.voidSynthRows++
   if (row.eraDerived !== undefined) acc.stats.eraDerivedRows++
 }
@@ -422,6 +478,9 @@ export function buildGearIndex(
   for (const entry of Object.values(renamedItems(file.items ?? {}))) addPage(acc, entry, research, spells)
   // The census is taken from the KEPT rows, after dedupe (see `countRow`).
   for (const row of acc.rows.values()) countRow(acc, row)
+  // Build the item-type corroboration index from itemModels.json.
+  const itemModels = bundledJson('itemModels') as { byId: Record<string, { name?: string; itemtype?: number }> }
+  const itemTypeIndex = itemTypeIndexFrom(itemModels.byId)
   return {
     version: GEAR_INDEX_VERSION,
     scrapedAt: file.scrapedAt,
@@ -431,6 +490,7 @@ export function buildGearIndex(
       unindexedStatKeys: Object.fromEntries([...acc.unindexed].sort((a, b) => b[1] - a[1])),
       unreadableStatKeys: Object.fromEntries([...acc.unreadable].sort((a, b) => b[1] - a[1])),
       unknownSlotTokens: [...acc.unknownSlots]
-    }
+    },
+    itemTypeIndex
   }
 }

@@ -39,6 +39,8 @@ import type { ItemEffectKind } from '../itemStats'
 import type { EffectFacts } from './effectText'
 import type { EraDerivation } from './era'
 import type { EquipSlot, ExtractTier, SocketType } from './types'
+import type { ItemTypeIndex } from './archeryCompare/ranged'
+export type { ItemTypeIndex } from './archeryCompare/ranged'
 
 // ---- the numeric vector ------------------------------------------------------------------
 
@@ -109,6 +111,33 @@ export type GearStats = Partial<Record<GearStatKey, number>>
 
 /** The percent-valued keys — a display concern, and the reason `gearStatNumber` reads a `%`. */
 export const GEAR_PERCENT_STAT_KEYS: readonly GearStatKey[] = ['HASTE']
+
+// ---- qualified damage (elemental/bane) — separate from the comparison vector --------------
+
+/** The qualified damage keys the corpus can state (from `shared/itemStats.ts QUALIFIED_DAMAGE_KEYS`). */
+export const QUALIFIED_DAMAGE_STAT_KEYS = [
+  'FIRE_DMG',
+  'COLD_DMG',
+  'POISON_DMG',
+  'MAGIC_DMG',
+  'BANE_DMG'
+] as const
+
+export type QualifiedDamageKey = (typeof QUALIFIED_DAMAGE_STAT_KEYS)[number]
+
+/**
+ * ONE qualified damage line → the source fact the row carries.
+ *
+ * `amount` is read with the SAME `gearStatNumber` the vector uses, so "a plain integer" means the
+ * same thing here as everywhere else in this builder. A value that is not one (`Undead +25`,
+ * `Gnoll 5`) leaves `amount` ABSENT and keeps the verbatim `text` — reading the first number out of
+ * those would be a guess about a target qualifier, and law 1 forbids it.
+ */
+export interface GearQualifiedDamage {
+  key: QualifiedDamageKey          // 'FIRE_DMG' | 'COLD_DMG' | 'POISON_DMG' | 'MAGIC_DMG' | 'BANE_DMG'
+  text: string                     // the line verbatim: "4", "Undead +25", "Gnoll 5"
+  amount?: number                  // ABSENT when the page's value was not a plain integer
+}
 
 // ---- what an effect looks like on a gear row ----------------------------------------------
 
@@ -223,6 +252,8 @@ export interface GearRow {
   skill?: string
   /** `Range:` verbatim when it is NOT a single number ("50 / 75 / 100", 30 arrow pages) */
   rangeText?: string
+  /** Elemental/bane damage lines from the page, carried as source facts — never summed into DMG, never indexed, never scaled. */
+  qualifiedDamage?: GearQualifiedDamage[]
   /** THE BASE numeric vector — the whole point of the row (see `gearScale.ts`) */
   stats: GearStats
   /** Base fields that still match the Ruby cross-check. Scaling preserves these keys. */
@@ -293,6 +324,10 @@ export interface GearBuildStats {
   rangeTexts: number
   /** rows carrying a LAYER 3 acquisition-edge verdict (JOS-333, `eraDerive.ts`) */
   eraDerivedRows: number
+  /** rows carrying at least one qualified damage line (elemental/bane) */
+  qualifiedDamageRows: number
+  /** qualified damage lines carried, by key — the census so a rescrape that stops stating them turns red */
+  qualifiedDamageLines: Record<string, number>
   /** stat keys the vector does not index, by normalized key — the law-1 census (see the header) */
   unindexedStatKeys: Record<string, number>
   /** stat values no parse could read, by normalized key */
@@ -311,4 +346,6 @@ export interface GearIndexPayload {
   wikiDatasetGeneratedAt?: string
   rows: GearRow[]
   stats: GearBuildStats
+  /** The item-type corroboration index, keyed by name (built from itemModels.json). */
+  itemTypeIndex: ItemTypeIndex | null
 }

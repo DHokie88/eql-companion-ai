@@ -262,10 +262,10 @@ export function computeUpgradedDamage(
 
   switch (provenance.kind) {
     case 'manual': {
-      // Manual arrow damage - use the entered value directly
+      // Manual arrow damage - use the entered value directly (user knows the actual value)
       return {
         baseDamage,
-        upgradedDamage: { kind: 'manual', value: provenance.damage, provenance },
+        upgradedDamage: { kind: 'known', value: provenance.damage, provenance },
         appliedTier: undefined,
       }
     }
@@ -277,9 +277,16 @@ export function computeUpgradedDamage(
       const tier = provenance.tier
       const state = upgradeStateForTier(tier)
       const upgraded = scaleDamage(baseDamage, state)
+      // Inventory/tier source proves the TIER, not the in-game scaled damage.
+      // EQL arrow scaling mechanics are undocumented — modeled damage is an ESTIMATE.
       return {
         baseDamage,
-        upgradedDamage: { kind: 'known', value: upgraded, provenance },
+        upgradedDamage: {
+          kind: 'estimate',
+          value: upgraded,
+          provenance,
+          reason: `Modeled from ${provenance.kind} tier +${tier}; EQL arrow scaling undocumented`,
+        },
         appliedTier: tier,
       }
     }
@@ -311,10 +318,12 @@ export function computeBowOnlyRatio(
   if (bowDamage.kind === 'unknown') {
     return { kind: 'unknown', value: 0, provenance: bowDamage.provenance, reason: bowDamage.reason }
   }
+  const isEstimate = bowDamage.kind === 'estimate'
   return {
-    kind: bowDamage.kind,
+    kind: isEstimate ? 'estimate' : bowDamage.kind,
     value: bowDamage.value / bowDelay,
     provenance: bowDamage.provenance,
+    reason: isEstimate ? 'Bow damage is a modeled estimate' : undefined,
   }
 }
 
@@ -331,16 +340,18 @@ export function computeCombinedRatio(
     const unknown = bowDamage.kind === 'unknown' ? bowDamage : arrowDamage
     return { kind: 'unknown', value: 0, provenance: unknown.provenance, reason: unknown.reason }
   }
+  const isEstimate = bowDamage.kind === 'estimate' || arrowDamage.kind === 'estimate'
   return {
-    kind: 'known',
+    kind: isEstimate ? 'estimate' : 'known',
     value: (bowDamage.value + arrowDamage.value) / bowDelay,
     provenance: bowDamage.provenance, // bow provenance is primary for combined ratio
+    reason: isEstimate ? 'Arrow damage is a modeled estimate' : undefined,
   }
 }
 
 /**
  * Total damage: upgraded bow DMG + upgraded arrow DMG — the numerator of the combined ratio.
- * Unknown if either side is unknown (never collapses a missing half to zero).
+ * Unknown if either side is unknown. Estimate if either side is estimate (never collapses to known).
  */
 export function computeTotalDamage(bowDamage: TaggedValue, arrowDamage: TaggedValue): TaggedValue {
   if (bowDamage.kind === 'unknown') {
@@ -349,10 +360,12 @@ export function computeTotalDamage(bowDamage: TaggedValue, arrowDamage: TaggedVa
   if (arrowDamage.kind === 'unknown') {
     return { kind: 'unknown', value: 0, provenance: arrowDamage.provenance, reason: arrowDamage.reason }
   }
+  const isEstimate = bowDamage.kind === 'estimate' || arrowDamage.kind === 'estimate'
   return {
-    kind: 'known',
+    kind: isEstimate ? 'estimate' : 'known',
     value: bowDamage.value + arrowDamage.value,
     provenance: bowDamage.provenance,
+    reason: isEstimate ? 'One or both components are modeled estimates' : undefined,
   }
 }
 

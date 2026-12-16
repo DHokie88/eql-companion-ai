@@ -175,6 +175,7 @@ import {
 // revision, so this file cannot type-check or compile until the two branches are integrated. See
 // `PROPOSED CONTRACT FOR TYLER` below and the card comment; nothing here copies the panel.
 import { ArcheryComparePanel } from './ArcheryComparePanel'
+import { isArcheryBow, isArcheryArrow, selectArrows } from '@shared/planner/archeryCompare'
 
 /** The plus-state as one primitive, so `useDeferredValue` has something it can actually compare. */
 function stateKey(state: ItemUpgradeState): string {
@@ -228,30 +229,6 @@ function parseStateKey(key: string): ItemUpgradeState {
 // (`{ key, name, stats: GearStats, slots: EquipSlot[], skill? }`), so the panel must adapt a row to
 // its own input — that adaptation is Tyler's to make inside the panel or a shared mapper, not here;
 // (3) `equippedBySlot` is keyed by cell, and a bow could be in RANGE or PRIMARY — the panel picks.
-
-/** A bow: states the Archery skill and a damage/delay pair (the panel's own bow test). */
-function isArcheryBow(row: GearRow): boolean {
-  return row.skill === 'Archery' && row.stats.DMG !== undefined && row.stats.DELAY !== undefined
-}
-
-/** An arrow: occupies the AMMO slot and states a damage. */
-function isArcheryArrow(row: GearRow): boolean {
-  return row.slots.includes('AMMO') && row.stats.DMG !== undefined
-}
-
-/**
- * The equipped-by-slot map the panel wants, projected from the view's real `EquippedIndex`
- * (`ReadonlyMap<PlanSlotId, PlannerInventoryHost>`). Each host becomes `{ key, tier }`; the tier is
- * the dump's own ` +N` and is ABSENT (not 0) when the name stated none. An empty index (no dump)
- * yields an empty map — "nothing equipped", never "tier 0 equipped".
- */
-function equippedForPanel(
-  equipped: ReadonlyMap<string, { key: string; name: string; tier?: number }>
-): ReadonlyMap<string, { key: string; tier?: number }> {
-  const out = new Map<string, { key: string; tier?: number }>()
-  for (const [slot, host] of equipped) out.set(slot, { key: host.key, tier: host.tier })
-  return out
-}
 
 /** Flip the direction when the same column is clicked again; a new column opens on its natural end. */
 function nextSort(sort: GearSort, key: GearSortKey): GearSort {
@@ -571,7 +548,7 @@ function useGearViewSort() {
 
 // eslint-disable-next-line max-lines-per-function -- GearView is the Gear tab's root component; its length is the JSX tree for the filter bar, count line, Archery Compare toggle/panel, and the windowed table. Extracting sub-components would scatter the pipeline's three memos and two deferrals across files, making the order-is-the-feature invariant (see file header) unreadable. The function is 131 lines of declarative JSX and hook calls, not logic.
 export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}): JSX.Element {
-  const { rows, ready, refused, scrapedAt, wikiDatasetGeneratedAt } = useGearIndex()
+  const { rows, ready, refused, scrapedAt, wikiDatasetGeneratedAt, itemTypeIndex } = useGearIndex()
   const classes = useGearClasses()
   const upgrade = useUpgradeState()
   const [showOwnedStats, setShowOwnedStats] = useRemembered('eq.gear.ownedStats', (raw) => sanitizeFlag(raw, false))
@@ -615,8 +592,8 @@ export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}):
   // Ammo has no Archery weapon skill. Keep the user's other filters while ignoring only
   // weapon type and slot for the arrow comparison; use raw index values, not scaled table rows.
   const archeryArrowRows = useMemo(
-    () => filterGearRows(rows, { ...filters, weaponTypes: [], slots: [] }, deps),
-    [rows, filters, deps]
+    () => selectArrows(filterGearRows(rows, { ...filters, weaponTypes: [], slots: [] }, deps), { items: itemTypeIndex ?? undefined }),
+    [rows, filters, deps, itemTypeIndex]
   )
   const win = useWindowedRows({ count: table.rows.length, rowHeight: ROW_HEIGHT, scrollRef })
   const hint = useMemo(
@@ -631,12 +608,22 @@ export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}):
   // skill 'Archery' + DMG/DELAY, an arrow is a row in the AMMO slot with DMG — and the AMMO slot is in
   // `EQUIP_SLOTS`, so the slot picker and the empty-weapon-type default both leave arrows visible.
   const archeryAvailable = useMemo(
-    () => table.rows.some((row) => isArcheryBow(row) || isArcheryArrow(row)),
-    [table.rows]
+    () => table.rows.some((row) => isArcheryBow(row, itemTypeIndex ?? undefined) || isArcheryArrow(row, itemTypeIndex ?? undefined)),
+    [table.rows, itemTypeIndex]
   )
   // The panel's `equippedBySlot`, projected from the view's real equipped index (see the contract
   // comment above `equippedForPanel`). Empty when there is no dump — "nothing equipped", never a guess.
   const equippedBySlot = useMemo(() => equippedForPanel(compare.equipped), [compare.equipped])
+
+  /** Project the equipped index into the shape the panel wants. */
+  function equippedForPanel(
+    equipped: ReadonlyMap<string, { key: string; name: string; tier?: number }>
+  ): ReadonlyMap<string, { key: string; tier?: number }> {
+    const out = new Map<string, { key: string; tier?: number }>()
+    for (const [slot, host] of equipped) out.set(slot, { key: host.key, tier: host.tier })
+    return out
+  }
+
   const closeArchery = useCallback(() => setArcheryOpen(false), [])
 
   return (
@@ -701,6 +688,7 @@ export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}):
             globalUpgradeState={state}
             ownershipMap={ownership.map}
             equippedBySlot={equippedBySlot}
+            itemTypeIndex={itemTypeIndex}
             onClose={closeArchery}
           />
         </Box>

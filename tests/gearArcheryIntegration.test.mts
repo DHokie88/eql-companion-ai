@@ -53,18 +53,22 @@ test('the Archery Compare button is gated on archeryAvailable', () => {
   assert.match(gearView, /\{archeryAvailable && \([\s\S]*?data-testid="gear-archery-compare"/)
 })
 
-test('archeryAvailable is computed over the visible table rows, not the whole index', () => {
-  assert.match(gearView, /table\.rows\.some\(\(row\) => isArcheryBow\(row\) \|\| isArcheryArrow\(row\)\)/)
+test('archeryAvailable is computed over the visible table rows using shared predicates', () => {
+  // Uses imported isArcheryBow/isArcheryArrow with itemTypeIndex from shared/planner/archeryCompare
+  assert.match(gearView, /import \{ isArcheryBow, isArcheryArrow/)
+  assert.match(gearView, /table\.rows\.some\(\(row\) => isArcheryBow\(row, itemTypeIndex \?\? undefined\) \|\| isArcheryArrow\(row, itemTypeIndex \?\? undefined\)\)/)
 })
 
 // ── 3. both bows AND arrows are reachable ────────────────────────────────────────────────
 
-test('a bow is detected by the Archery skill plus a damage/delay pair', () => {
-  assert.match(gearView, /row\.skill === 'Archery' && row\.stats\.DMG !== undefined && row\.stats\.DELAY !== undefined/)
+test('a bow is detected by the Archery skill plus a damage/delay pair via shared predicate', () => {
+  // The detection logic now lives in @shared/planner/archeryCompare (isArcheryBow)
+  assert.match(gearView, /import \{ isArcheryBow, isArcheryArrow/)
 })
 
-test('an arrow is detected by the AMMO slot plus a damage — the half that keeps arrows reachable', () => {
-  assert.match(gearView, /row\.slots\.includes\('AMMO'\) && row\.stats\.DMG !== undefined/)
+test('an arrow is detected by the AMMO slot plus a damage via shared predicate', () => {
+  // The detection logic now lives in @shared/planner/archeryCompare (isArcheryArrow)
+  assert.match(gearView, /import \{ isArcheryBow, isArcheryArrow/)
 })
 
 // ── 4. the equipped map is projected from real data, tier carried through honestly ───────

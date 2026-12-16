@@ -193,8 +193,10 @@ test('computeArcheryPair: computes bowOnlyRatio correctly', () => {
   // bowOnlyRatio = upgradedBowDamage / bowDelay
   // At tier 2: damage 20 + floor(20 * 2 / 10) = 20 + 4 = 24
   // Ratio = 24 / 26 ≈ 0.923
-  assert.equal(result.bowOnlyRatio.kind, 'known', 'bowOnlyRatio is known when both values are known')
+  // Since bow damage is modeled (estimate), bowOnlyRatio is also estimate
+  assert.equal(result.bowOnlyRatio.kind, 'estimate', 'bowOnlyRatio is estimate when bow damage is modeled')
   assert.ok(Math.abs(result.bowOnlyRatio.value - (24 / 26)) < 0.001, 'bowOnlyRatio computes correctly')
+  assert.ok(result.bowOnlyRatio.reason?.includes('Bow damage is a modeled estimate'), 'carries estimate reason')
 })
 
 test('computeArcheryPair: computes combinedRatio correctly', () => {
@@ -209,8 +211,10 @@ test('computeArcheryPair: computes combinedRatio correctly', () => {
   // combinedRatio = (upgradedBowDamage + upgradedArrowDamage) / bowDelay
   // At tier 2: bow damage = 24, arrow damage = 5 + floor(5 * 2 / 10) = 5 + 1 = 6
   // Ratio = (24 + 6) / 26 = 30 / 26 ≈ 1.154
-  assert.equal(result.combinedRatio.kind, 'known', 'combinedRatio is known when both damages are known')
+  // Since both damages are modeled (estimate), combinedRatio is also estimate
+  assert.equal(result.combinedRatio.kind, 'estimate', 'combinedRatio is estimate when arrow damage is modeled')
   assert.ok(Math.abs(result.combinedRatio.value - (30 / 26)) < 0.001, 'combinedRatio computes correctly')
+  assert.ok(result.combinedRatio.reason?.includes('Arrow damage is a modeled estimate'), 'carries estimate reason')
 })
 
 test('computeArcheryPair: unknown arrow damage propagates to combinedRatio', () => {
@@ -248,12 +252,12 @@ test('Independent selection: bow and arrow selections do not cross-clear', () =>
     arrow: { row: inputRow({ key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' }), provenance: arrowProv }
   })
   
-  // Both should have valid results
-  assert.equal(result.bowResult.upgradedDamage.kind, 'known', 'bow damage is computed')
-  assert.equal(result.arrowResult.upgradedDamage.kind, 'known', 'arrow damage is computed')
+  // Both should have valid results (modeled = estimate)
+  assert.equal(result.bowResult.upgradedDamage.kind, 'estimate', 'bow damage is computed as estimate')
+  assert.equal(result.arrowResult.upgradedDamage.kind, 'estimate', 'arrow damage is computed as estimate')
   
-  // The combined ratio should use both
-  assert.equal(result.combinedRatio.kind, 'known', 'combined ratio uses both selections')
+  // The combined ratio should use both (also estimate since arrow damage is modeled)
+  assert.equal(result.combinedRatio.kind, 'estimate', 'combined ratio uses both selections as estimate')
 })
 
 // ---- Tests: Preference structure --------------------------------------------------------------
@@ -317,8 +321,10 @@ test('computeTotalDamage: sums upgraded bow + arrow damage when both known', () 
     arrow: { row: inputRow({ key: 'a', name: 'A', dmg: 5, range: '100' }), provenance: bow },
   })
   // bow 20@2 = 24, arrow 5@2 = 6, total = 30
-  assert.equal(result.totalDamage.kind, 'known')
+  // Both are modeled so total is estimate
+  assert.equal(result.totalDamage.kind, 'estimate')
   assert.equal(result.totalDamage.value, 30, 'totalDamage is upgraded bow + upgraded arrow')
+  assert.ok(result.totalDamage.reason?.includes('modeled estimates'), 'carries estimate reason')
 })
 
 test('computeTotalDamage: unknown when either side is unknown (never collapses to zero)', () => {

@@ -297,19 +297,25 @@ test('the unindexed stat keys are exactly the per-item facts and the qualified d
   // THE FIVE `*_DMG` KEYS (2026-11-23) are elemental and bane damage lines (`Fire DMG: 4`,
   // `Bane DMG: Undead +25`), which used to be read AS the base DMG and overwrite it
   // (shared/itemStats.ts `QUALIFIED_DAMAGE_KEYS`). They are not base damage — bane is conditional
-  // on the target, elemental is resistible — so they stay out of the vector and the ratio, and are
-  // counted here instead of being silently folded into a weapon's numbers.
+  // on the target, elemental is resistible — so they stay out of the vector and the ratio.
+  //
+  // THEY LEFT THIS CENSUS BECAUSE THEY ARE NOW CARRIED, NOT DROPPED (t_1318e98a). They were the
+  // only unindexed keys with a witness worth keeping: the wiki states them, the Archery Compare
+  // panel needs them (`Blessed Champion Arrows` is `DMG: 11 Fire DMG: 4`), and `foldStatRows` now
+  // reads each one onto `GearRow.qualifiedDamage` as a `{ key, text, amount? }` source fact instead
+  // of counting it and moving on. They are STILL not in `GEAR_STAT_KEYS` — no tier math, no resist
+  // math, never summed into `DMG` — so `GearQualifiedDamage` is a separate field and
+  // `tests/archeryElementalIndex.test.mts` pins that they never appear in the vector.
+  //
+  // The count of what was carried is its own census, `stats.qualifiedDamageLines`, so a rescrape
+  // that stops stating these turns a test red rather than quietly emptying the column. What remains
+  // in THIS list is the per-item-fact residue and nothing else.
   //
   // Oracle indexes Accuracy as a gear stat, including explicit weapon accuracy.
   assert.deepEqual(Object.keys(index.stats.unindexedStatKeys).sort(), [
-    'BANE_DMG',
     'CAST_TIME',
     'CHARGES',
-    'COLD_DMG',
     'COOLDOWN',
-    'FIRE_DMG',
-    'MAGIC_DMG',
-    'POISON_DMG',
     'REC_LEVEL',
     'REQUIRED_LEVEL'
   ])

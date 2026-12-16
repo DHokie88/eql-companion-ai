@@ -141,28 +141,32 @@ test('manual arrow mode: catalog arrows unaffected (provenance stays owned/expli
 // 4. ESTIMATE LABELS — damage/total/ratio identify estimate for owned/explicit
 // ========================================================================================
 
-test('computeUpgradedDamage: owned tier → known (inventory proves tier)', () => {
+test('computeUpgradedDamage: owned tier → estimate (inventory proves tier, not scaled damage)', () => {
   const r = computeUpgradedDamage(20, { kind: 'owned', tier: 2, place: 'inventory' })
-  assert.equal(r.upgradedDamage.kind, 'known')
+  assert.equal(r.upgradedDamage.kind, 'estimate')
   assert.equal(r.appliedTier, 2)
+  assert.ok(r.upgradedDamage.reason?.includes('Modeled from owned tier'))
 })
 
-test('computeUpgradedDamage: explicit tier → known (name proves tier)', () => {
+test('computeUpgradedDamage: explicit tier → estimate (name proves tier, not scaled damage)', () => {
   const r = computeUpgradedDamage(20, { kind: 'explicit', tier: 3 })
-  assert.equal(r.upgradedDamage.kind, 'known')
+  assert.equal(r.upgradedDamage.kind, 'estimate')
   assert.equal(r.appliedTier, 3)
+  assert.ok(r.upgradedDamage.reason?.includes('Modeled from explicit tier'))
 })
 
-test('computeUpgradedDamage: equipped tier → known (equipped fact proves tier)', () => {
+test('computeUpgradedDamage: equipped tier → estimate (equipped fact proves tier, not scaled damage)', () => {
   const r = computeUpgradedDamage(20, { kind: 'equipped', tier: 4 })
-  assert.equal(r.upgradedDamage.kind, 'known')
+  assert.equal(r.upgradedDamage.kind, 'estimate')
   assert.equal(r.appliedTier, 4)
+  assert.ok(r.upgradedDamage.reason?.includes('Modeled from equipped tier'))
 })
 
-test('computeUpgradedDamage: simulated tier → known but labeled simulation', () => {
+test('computeUpgradedDamage: simulated tier → estimate (simulation is a model, not verified)', () => {
   const r = computeUpgradedDamage(20, { kind: 'simulated', tier: 5 })
-  assert.equal(r.upgradedDamage.kind, 'known')
+  assert.equal(r.upgradedDamage.kind, 'estimate')
   assert.equal(r.appliedTier, 5)
+  assert.ok(r.upgradedDamage.reason?.includes('Modeled from simulated tier'))
 })
 
 test('computeUpgradedDamage: unknown tier → unknown with reason', () => {
@@ -171,10 +175,24 @@ test('computeUpgradedDamage: unknown tier → unknown with reason', () => {
   assert.ok(r.upgradedDamage.reason?.includes('arrow scaling'))
 })
 
-test('computeTotalDamage: both known → known', () => {
-  const total = computeTotalDamage({ kind: 'known', value: 24, provenance: { kind: 'owned', tier: 2, place: 'inventory' } }, { kind: 'known', value: 6, provenance: { kind: 'owned', tier: 3, place: 'inventory' } })
-  assert.equal(total.kind, 'known')
+test('computeUpgradedDamage: manual damage → known (user knows actual value)', () => {
+  const r = computeUpgradedDamage(20, { kind: 'manual', damage: 7 })
+  assert.equal(r.upgradedDamage.kind, 'known')
+  assert.equal(r.upgradedDamage.value, 7)
+})
+
+test('computeTotalDamage: both estimate → estimate', () => {
+  const total = computeTotalDamage({ kind: 'estimate', value: 24, provenance: { kind: 'owned', tier: 2, place: 'inventory' }, reason: 'Modeled from owned tier +2; EQL arrow scaling undocumented' }, { kind: 'estimate', value: 6, provenance: { kind: 'owned', tier: 3, place: 'inventory' }, reason: 'Modeled from owned tier +3; EQL arrow scaling undocumented' })
+  assert.equal(total.kind, 'estimate')
   assert.equal(total.value, 30)
+  assert.ok(total.reason?.includes('modeled estimates'))
+})
+
+test('computeTotalDamage: one known, one estimate → estimate', () => {
+  const total = computeTotalDamage({ kind: 'known', value: 24, provenance: { kind: 'manual', damage: 24 } }, { kind: 'estimate', value: 6, provenance: { kind: 'owned', tier: 3, place: 'inventory' }, reason: 'Modeled from owned tier +3; EQL arrow scaling undocumented' })
+  assert.equal(total.kind, 'estimate')
+  assert.equal(total.value, 30)
+  assert.ok(total.reason?.includes('modeled estimates'))
 })
 
 test('computeTotalDamage: one unknown → unknown (never collapses to zero)', () => {
@@ -183,10 +201,18 @@ test('computeTotalDamage: one unknown → unknown (never collapses to zero)', ()
   assert.equal(total.reason, 'no tier')
 })
 
-test('computeCombinedRatio: both known → known', () => {
-  const ratio = computeCombinedRatio({ kind: 'known', value: 24, provenance: { kind: 'owned', tier: 2, place: 'inventory' } }, { kind: 'known', value: 6, provenance: { kind: 'owned', tier: 3, place: 'inventory' } }, 26)
-  assert.equal(ratio.kind, 'known')
+test('computeCombinedRatio: both estimate → estimate', () => {
+  const ratio = computeCombinedRatio({ kind: 'estimate', value: 24, provenance: { kind: 'owned', tier: 2, place: 'inventory' }, reason: 'Modeled from owned tier +2; EQL arrow scaling undocumented' }, { kind: 'estimate', value: 6, provenance: { kind: 'owned', tier: 3, place: 'inventory' }, reason: 'Modeled from owned tier +3; EQL arrow scaling undocumented' }, 26)
+  assert.equal(ratio.kind, 'estimate')
   assert.equal(ratio.value, 30 / 26)
+  assert.ok(ratio.reason?.includes('Arrow damage is a modeled estimate'))
+})
+
+test('computeCombinedRatio: bow known, arrow estimate → estimate', () => {
+  const ratio = computeCombinedRatio({ kind: 'known', value: 24, provenance: { kind: 'manual', damage: 24 } }, { kind: 'estimate', value: 6, provenance: { kind: 'owned', tier: 3, place: 'inventory' }, reason: 'Modeled from owned tier +3; EQL arrow scaling undocumented' }, 26)
+  assert.equal(ratio.kind, 'estimate')
+  assert.equal(ratio.value, 30 / 26)
+  assert.ok(ratio.reason?.includes('Arrow damage is a modeled estimate'))
 })
 
 test('computeCombinedRatio: arrow unknown → unknown with arrow reason', () => {
@@ -249,12 +275,12 @@ test('faster bow: arrow upgrade benefit more pronounced on faster bow', () => {
 
 test('bow mode: selected arrow from full corpus works', () => {
   const r = computeArcheryPair({ bow: { row: MOCK_BOW_ROW, provenance: { kind: 'simulated', tier: 2 } }, arrow: { row: MOCK_ARROW_ROW, provenance: { kind: 'owned', tier: 3, place: 'inventory' } } })
-  assert.ok(r.combinedRatio.kind === 'known')
+  assert.ok(r.combinedRatio.kind === 'estimate')
 })
 
 test('arrow mode: selected bow from full corpus works', () => {
   const r = computeArcheryPair({ bow: { row: MOCK_BOW_ROW, provenance: { kind: 'owned', tier: 2, place: 'inventory' } }, arrow: { row: MOCK_ARROW_ROW, provenance: { kind: 'simulated', tier: 2 } } })
-  assert.ok(r.combinedRatio.kind === 'known')
+  assert.ok(r.combinedRatio.kind === 'estimate')
 })
 
 // ========================================================================================

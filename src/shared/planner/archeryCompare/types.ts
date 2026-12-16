@@ -45,10 +45,10 @@ export type TierProvenance =
 
 /** A tagged tier/value result — never collapses unknown to zero. */
 export interface TaggedValue {
-  readonly kind: 'known' | 'derived' | 'manual' | 'unknown'
+  readonly kind: 'known' | 'estimate' | 'derived' | 'manual' | 'unknown'
   readonly value: number
   readonly provenance: TierProvenance
-  readonly reason?: string  // present when kind === 'unknown'
+  readonly reason?: string  // present when kind === 'unknown' or 'estimate'
 }
 
 /** Input for one side of the comparison (bow or arrow). */

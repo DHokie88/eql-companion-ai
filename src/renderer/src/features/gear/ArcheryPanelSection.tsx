@@ -8,6 +8,7 @@ import { Box } from '@mui/material'
 import type { GearRow } from '@shared/planner/gear'
 import type { ItemUpgradeState } from '@shared/itemUpgrade'
 import type { GearOwnershipMap } from './gearOwnership'
+import type { ItemTypeIndex } from '@shared/planner/gear'
 import { ArcheryComparePanel } from './ArcheryComparePanel'
 
 export interface ArcheryPanelSectionProps {
@@ -17,6 +18,7 @@ export interface ArcheryPanelSectionProps {
   upgradeState: ItemUpgradeState
   ownershipMap: GearOwnershipMap | null
   equippedBySlot: ReadonlyMap<string, { key: string; tier?: number }>
+  itemTypeIndex: ItemTypeIndex | null
   onClose: () => void
 }
 
@@ -27,6 +29,7 @@ export function ArcheryPanelSection({
   upgradeState,
   ownershipMap,
   equippedBySlot,
+  itemTypeIndex,
   onClose,
 }: ArcheryPanelSectionProps): JSX.Element | null {
   if (!open) return null
@@ -38,6 +41,7 @@ export function ArcheryPanelSection({
         globalUpgradeState={upgradeState}
         ownershipMap={ownershipMap}
         equippedBySlot={equippedBySlot}
+        itemTypeIndex={itemTypeIndex}
         onClose={onClose}
       />
     </Box>

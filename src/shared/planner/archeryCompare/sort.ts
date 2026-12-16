@@ -8,9 +8,10 @@ import type { BowCompareRow, ArrowCompareRow, TaggedValue } from './types'
 export type SortKey = 'combinedRatio' | 'bowOnlyRatio' | 'arrowDamage' | 'name'
 export type SortDir = 'asc' | 'desc'
 
-/** Extract a sortable number from a TaggedValue, using -Infinity for unknown. */
+/** Extract a sortable number from a TaggedValue. Unknown sorts last (-Infinity). Estimates sort by their numeric value. */
 function sortableNumber(tv: TaggedValue): number {
-  return tv.kind === 'known' ? tv.value : -Infinity
+  if (tv.kind === 'unknown') return -Infinity
+  return tv.value
 }
 
 /** Compare two numbers in the given direction, with name tiebreak. */

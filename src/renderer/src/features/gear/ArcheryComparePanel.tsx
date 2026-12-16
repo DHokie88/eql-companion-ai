@@ -8,6 +8,7 @@ import { Box } from '@mui/material'
 import type { GearRow } from '@shared/planner/gear'
 import type { ItemUpgradeState } from '@shared/itemUpgrade'
 import type { GearOwnershipMap } from './gearOwnership'
+import type { ItemTypeIndex } from '@shared/planner/archeryCompare'
 import { useArcheryCompareState } from './useArcheryCompareState'
 import { ArcheryControls } from './ArcheryCompareControls'
 import { ArcheryCounterpartSelector } from './ArcheryCompareCounterpart'
@@ -27,6 +28,7 @@ interface ArcheryComparePanelProps {
   globalUpgradeState: ItemUpgradeState
   ownershipMap: GearOwnershipMap | null
   equippedBySlot: ReadonlyMap<string, { key: string; tier?: number }>
+  itemTypeIndex: ItemTypeIndex | null
   onClose: () => void
 }
 
@@ -38,9 +40,10 @@ export function ArcheryComparePanel({
   globalUpgradeState: _globalUpgradeState,
   ownershipMap,
   equippedBySlot,
+  itemTypeIndex,
   onClose,
 }: ArcheryComparePanelProps): JSX.Element {
-  const s = useArcheryCompareState({ rows, allRows, baseRows, arrowRows, ownershipMap, equippedBySlot })
+  const s = useArcheryCompareState({ rows, allRows, baseRows, arrowRows, ownershipMap, equippedBySlot, itemTypeIndex })
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', p: 2, gap: 2 }}>

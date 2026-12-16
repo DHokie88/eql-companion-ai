@@ -93,9 +93,9 @@ export function buildBowCompareRows(opts: {
     })
 
     let baselineDiff: TaggedValue | undefined
-    if (equippedBaselineRatio && pair.combinedRatio.kind === 'known' && equippedBaselineRatio.kind === 'known') {
+    if (equippedBaselineRatio && pair.combinedRatio.kind !== 'unknown' && equippedBaselineRatio.kind !== 'unknown') {
       baselineDiff = {
-        kind: 'known',
+        kind: pair.combinedRatio.kind === 'estimate' || equippedBaselineRatio.kind === 'estimate' ? 'estimate' : 'known',
         value: pair.combinedRatio.value - equippedBaselineRatio.value,
         provenance: bowProv,
       }
