@@ -138,20 +138,20 @@ export function useArcheryCompareState({ rows, allRows, ownershipMap, equippedBy
 
   const equippedBaselineRatio = useMemo(
     () => computeEquippedBaseline({
-      equippedBowKey, selectedArrowKey, bows, arrows, ownershipMap, arrowProvenances,
+      equippedBowKey, selectedArrowKey, bows: dropdownBows, arrows: dropdownArrows, ownershipMap, arrowProvenances,
       bowProvenanceSource: prefs.bowProvenance.kind,
     }),
-    [equippedBowKey, selectedArrowKey, bows, arrows, ownershipMap, arrowProvenances, prefs.bowProvenance.kind]
+    [equippedBowKey, selectedArrowKey, dropdownBows, dropdownArrows, ownershipMap, arrowProvenances, prefs.bowProvenance.kind]
   )
 
   const bowCompareRows = useMemo(() => buildBowCompareRows({
-    bows, arrows, selectedArrowKey, isManualArrowMode, manualArrowDamage,
+    bows: dropdownBows, arrows: dropdownArrows, selectedArrowKey, isManualArrowMode, manualArrowDamage,
     bowProvenances, arrowProvenances, equippedBaselineRatio,
-  }), [bows, arrows, selectedArrowKey, isManualArrowMode, manualArrowDamage, bowProvenances, arrowProvenances, equippedBaselineRatio])
+  }), [dropdownBows, dropdownArrows, selectedArrowKey, isManualArrowMode, manualArrowDamage, bowProvenances, arrowProvenances, equippedBaselineRatio])
 
   const arrowCompareRows = useMemo(() => buildArrowCompareRows({
-    bows, arrows, selectedBowKey, bowProvenances, arrowProvenances,
-  }), [bows, arrows, selectedBowKey, bowProvenances, arrowProvenances])
+    bows: dropdownBows, arrows: dropdownArrows, selectedBowKey, bowProvenances, arrowProvenances,
+  }), [dropdownBows, dropdownArrows, selectedBowKey, bowProvenances, arrowProvenances])
 
   const sortedBowRows = useMemo(() => sortBowRows(bowCompareRows, prefs.sortKey, prefs.sortDir), [bowCompareRows, prefs.sortKey, prefs.sortDir])
   const sortedArrowRows = useMemo(() => sortArrowRows(arrowCompareRows, prefs.sortKey, prefs.sortDir), [arrowCompareRows, prefs.sortKey, prefs.sortDir])
