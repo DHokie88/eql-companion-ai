@@ -567,7 +567,7 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
   })
 
   // ---- Test 13: Manual damage edge cases (invalid/empty vs genuine) ----
-  test('manual damage: zero is valid, negative is accepted, genuine positive computes correctly', async () => {
+  test('manual damage: zero is valid, negative/nonfinite is rejected as unknown, genuine positive computes correctly', async () => {
     render(createElement(ArcheryComparePanel, makeProps()))
 
     // Select manual arrow mode
@@ -583,7 +583,7 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
     const formControl = manualLabel.closest('.MuiFormControl-root')
     const manualInput = formControl?.querySelector('input[type="number"]') as HTMLInputElement
 
-    // Test zero damage
+    // Test zero damage — valid, should compute
     fireEvent.change(manualInput, { target: { value: '0' } })
     await waitFor(() => {
       const rows = getTableRows()
@@ -598,12 +598,31 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
         `combined ratio with zero manual should be ~0.769, got ${combinedRatio}`)
     })
 
-    // Test genuine positive damage
+    // Test negative damage — INVALID, should be rejected (table empty or unknown)
+    fireEvent.change(manualInput, { target: { value: '-5' } })
+    await waitFor(() => {
+      const rows = getTableRows()
+      // Negative damage is invalid: table should be empty or show unknown/empty state
+      const emptyMessage = screen.queryByText('No bows found. Select an arrow first.')
+      assert.ok(emptyMessage || rows.length === 0,
+        'negative manual damage should be rejected: table empty or unknown state')
+    })
+
+    // Test NaN/empty — INVALID, should be rejected
+    fireEvent.change(manualInput, { target: { value: 'abc' } })
+    await waitFor(() => {
+      const rows = getTableRows()
+      const emptyMessage = screen.queryByText('No bows found. Select an arrow first.')
+      assert.ok(emptyMessage || rows.length === 0,
+        'nonfinite manual damage should be rejected: table empty or unknown state')
+    })
+
+    // Test genuine positive damage — valid
     fireEvent.change(manualInput, { target: { value: '7' } })
     await waitFor(() => {
       const rows = getTableRows()
       const longbowRow = rows.find(r => r.textContent?.includes('Longbow'))
-      assert.ok(longbowRow, 'Longbow row should exist')
+      assert.ok(longbowRow, 'Longbow row should exist after valid positive damage')
       const cells = getRowCells(longbowRow!)
       // Arrow DMG should be 7, combined = (20 + 7) / 26 = 1.038
       assert.equal(cells[4], '7', `arrow DMG (manual 7) should be 7, got "${cells[4]}"`)
