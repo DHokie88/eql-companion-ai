@@ -38,13 +38,20 @@ interface BaselineOptions {
   arrowProvenances: ReadonlyMap<string, TierProvenance>
 }
 
-function computeEquippedBaseline(opts: BaselineOptions): TaggedValue | undefined {
-  const { equippedBowKey, selectedArrowKey, bows, arrows, ownershipMap, arrowProvenances } = opts
+function computeEquippedBaseline(opts: BaselineOptions & { bowProvenanceSource?: TierProvenance['kind'] }): TaggedValue | undefined {
+  const { equippedBowKey, selectedArrowKey, bows, arrows, ownershipMap, arrowProvenances, bowProvenanceSource } = opts
   if (!equippedBowKey || !selectedArrowKey) return undefined
   const equippedBow = bows.find(b => b.key === equippedBowKey)
   const arrow = arrows.find(a => a.key === selectedArrowKey)
   if (!equippedBow || !arrow) return undefined
-  const eqProv = resolveBowProvenance({ row: equippedBow, ownershipMap, equippedBowKey, simulatedTier: undefined, preferEquipped: true })
+  const eqProv = resolveBowProvenance({ 
+    row: equippedBow, 
+    ownershipMap, 
+    equippedBowKey, 
+    simulatedTier: undefined, 
+    preferEquipped: true,
+    userSelectedSource: bowProvenanceSource,
+  })
   const arrowProv = arrowProvenances.get(selectedArrowKey)
   if (!arrowProv) return undefined
   return computeArcheryPair({
@@ -62,8 +69,6 @@ export function useArcheryCompareState({ rows, allRows, ownershipMap, equippedBy
 
   const [prefs, setPrefs] = useRemembered<ArcheryComparePrefsType>('eq.gear.archeryCompare', (raw) => {
     try {
-      // useRemembered's readJson returns parsed JSON (object), not a string.
-      // Handle both: string (legacy) and parsed object (current).
       const parsed = (typeof raw === 'object' && raw !== null)
         ? raw as Partial<ArcheryComparePrefsType>
         : (typeof raw === 'string' ? JSON.parse(raw) : {}) as Partial<ArcheryComparePrefsType>
@@ -79,55 +84,8 @@ export function useArcheryCompareState({ rows, allRows, ownershipMap, equippedBy
   const [arrowSimulatedTier, setArrowSimulatedTier] = useState(0)
   const [manualArrowDamage, setManualArrowDamage] = useState<string>('')
   const [showManualArrow, setShowManualArrow] = useState(false)
-
   const isManualArrowMode = showManualArrow && manualArrowDamage !== ''
-
-  const equippedBowKey = useMemo(() => {
-    const rangeSlot = equippedBySlot.get('RANGE') ?? equippedBySlot.get('PRIMARY')
-    return rangeSlot?.key
-  }, [equippedBySlot])
-
-  const bowProvenances = useMemo(() => {
-    const map = new Map<string, TierProvenance>()
-    for (const bow of bows) {
-      const prov = resolveBowProvenance({
-        row: bow,
-        ownershipMap,
-        equippedBowKey,
-        simulatedTier: bowSimulatedTier,
-        preferEquipped: prefs.bowProvenance.kind === 'equipped' || prefs.bowProvenance.kind === 'owned',
-      })
-      map.set(bow.key, prov)
-    }
-    return map
-  }, [bows, ownershipMap, equippedBowKey, bowSimulatedTier, prefs.bowProvenance])
-
-  const arrowProvenances = useMemo(() => {
-    const map = new Map<string, TierProvenance>()
-    for (const arrow of dropdownArrows) {
-      const manualDamage = showManualArrow ? parseManualArrowDamage(manualArrowDamage) : undefined
-      const prov = resolveArrowProvenance(arrow, ownershipMap, arrowSimulatedTier, manualDamage)
-      map.set(arrow.key, prov)
-    }
-    return map
-  }, [dropdownArrows, ownershipMap, arrowSimulatedTier, showManualArrow, manualArrowDamage])
-
-  const equippedBaselineRatio = useMemo(
-    () => computeEquippedBaseline({ equippedBowKey, selectedArrowKey, bows, arrows, ownershipMap, arrowProvenances }),
-    [equippedBowKey, selectedArrowKey, bows, arrows, ownershipMap, arrowProvenances]
-  )
-
-  const bowCompareRows = useMemo(() => buildBowCompareRows({
-    bows, arrows, selectedArrowKey, isManualArrowMode, manualArrowDamage,
-    bowProvenances, arrowProvenances, equippedBaselineRatio,
-  }), [bows, arrows, selectedArrowKey, isManualArrowMode, manualArrowDamage, bowProvenances, arrowProvenances, equippedBaselineRatio])
-
-  const arrowCompareRows = useMemo(() => buildArrowCompareRows({
-    bows, arrows, selectedBowKey, bowProvenances, arrowProvenances,
-  }), [bows, arrows, selectedBowKey, bowProvenances, arrowProvenances])
-
-  const sortedBowRows = useMemo(() => sortBowRows(bowCompareRows, prefs.sortKey, prefs.sortDir), [bowCompareRows, prefs.sortKey, prefs.sortDir])
-  const sortedArrowRows = useMemo(() => sortArrowRows(arrowCompareRows, prefs.sortKey, prefs.sortDir), [arrowCompareRows, prefs.sortKey, prefs.sortDir])
+  const equippedBowKey = useMemo(() => (equippedBySlot.get('RANGE') ?? equippedBySlot.get('PRIMARY'))?.key, [equippedBySlot])
 
   const handleSort = useCallback((key: typeof prefs.sortKey) => {
     setPrefs({ ...prefs, sortKey: key, sortDir: prefs.sortKey === key && prefs.sortDir === 'desc' ? 'asc' : 'desc' })
@@ -150,6 +108,53 @@ export function useArcheryCompareState({ rows, allRows, ownershipMap, equippedBy
 
   const handleBowSelect = useCallback((key: string | null) => setSelectedBowKey(key), [])
   const handleArrowSelect = useCallback((key: string | null) => setSelectedArrowKey(key), [])
+
+  const bowProvenances = useMemo(() => {
+    const map = new Map<string, TierProvenance>()
+    for (const bow of bows) {
+      const prov = resolveBowProvenance({
+        row: bow, ownershipMap, equippedBowKey, simulatedTier: bowSimulatedTier,
+        preferEquipped: prefs.bowProvenance.kind === 'equipped' || prefs.bowProvenance.kind === 'owned',
+        userSelectedSource: prefs.bowProvenance.kind,
+      })
+      map.set(bow.key, prov)
+    }
+    return map
+  }, [bows, ownershipMap, equippedBowKey, bowSimulatedTier, prefs.bowProvenance])
+
+  const arrowProvenances = useMemo(() => {
+    const map = new Map<string, TierProvenance>()
+    const manualDamage = showManualArrow ? parseManualArrowDamage(manualArrowDamage) : undefined
+    for (const arrow of dropdownArrows) {
+      const prov = resolveArrowProvenance({
+        row: arrow, ownershipMap, simulatedTier: arrowSimulatedTier,
+        manualDamage: prefs.arrowProvenance.kind === 'manual' ? manualDamage : undefined,
+        userSelectedSource: prefs.arrowProvenance.kind,
+      })
+      map.set(arrow.key, prov)
+    }
+    return map
+  }, [dropdownArrows, ownershipMap, arrowSimulatedTier, prefs.arrowProvenance.kind, showManualArrow, manualArrowDamage])
+
+  const equippedBaselineRatio = useMemo(
+    () => computeEquippedBaseline({
+      equippedBowKey, selectedArrowKey, bows, arrows, ownershipMap, arrowProvenances,
+      bowProvenanceSource: prefs.bowProvenance.kind,
+    }),
+    [equippedBowKey, selectedArrowKey, bows, arrows, ownershipMap, arrowProvenances, prefs.bowProvenance.kind]
+  )
+
+  const bowCompareRows = useMemo(() => buildBowCompareRows({
+    bows, arrows, selectedArrowKey, isManualArrowMode, manualArrowDamage,
+    bowProvenances, arrowProvenances, equippedBaselineRatio,
+  }), [bows, arrows, selectedArrowKey, isManualArrowMode, manualArrowDamage, bowProvenances, arrowProvenances, equippedBaselineRatio])
+
+  const arrowCompareRows = useMemo(() => buildArrowCompareRows({
+    bows, arrows, selectedBowKey, bowProvenances, arrowProvenances,
+  }), [bows, arrows, selectedBowKey, bowProvenances, arrowProvenances])
+
+  const sortedBowRows = useMemo(() => sortBowRows(bowCompareRows, prefs.sortKey, prefs.sortDir), [bowCompareRows, prefs.sortKey, prefs.sortDir])
+  const sortedArrowRows = useMemo(() => sortArrowRows(arrowCompareRows, prefs.sortKey, prefs.sortDir), [arrowCompareRows, prefs.sortKey, prefs.sortDir])
 
   return {
     prefs, setPrefs,

@@ -47,6 +47,8 @@ interface BowProvenanceOptions {
   equippedBowKey: string | undefined
   simulatedTier: number | undefined
   preferEquipped: boolean
+  /** User's selected provenance source from prefs. If set, honor this source exclusively. */
+  userSelectedSource?: TierProvenance['kind']
 }
 
 /** Try to get explicit tier from item name. */
@@ -95,8 +97,35 @@ function trySimulatedTier(simulatedTier: number | undefined): TierProvenance | n
   return null
 }
 
+/** Resolve provenance for a user-selected source (exclusive, no inference). */
+function resolveByUserSource(
+  source: TierProvenance['kind'],
+  opts: BowProvenanceOptions
+): TierProvenance {
+  switch (source) {
+    case 'simulated':
+      return opts.simulatedTier !== undefined
+        ? { kind: 'simulated', tier: opts.simulatedTier }
+        : { kind: 'unknown' }
+    case 'owned':
+      return tryOwnedTier(opts.ownershipMap, opts.row) ?? { kind: 'unknown' }
+    case 'equipped':
+      return tryEquippedTier(opts) ?? { kind: 'unknown' }
+    case 'explicit':
+      return tryExplicitTier(opts.row) ?? { kind: 'unknown' }
+    default:
+      return { kind: 'unknown' }
+  }
+}
+
 /** Resolve the best available provenance for a bow item. */
 export function resolveBowProvenance(opts: BowProvenanceOptions): TierProvenance {
+  // If user explicitly selected a provenance source, honor it exclusively (do not infer)
+  if (opts.userSelectedSource) {
+    return resolveByUserSource(opts.userSelectedSource, opts)
+  }
+
+  // Default: use priority chain when no user selection
   return (
     tryExplicitTier(opts.row) ??
     tryEquippedTier(opts) ??
@@ -106,13 +135,57 @@ export function resolveBowProvenance(opts: BowProvenanceOptions): TierProvenance
   )
 }
 
-/** Resolve the best available provenance for an arrow item. */
-export function resolveArrowProvenance(
-  row: GearRow,
-  ownershipMap: GearOwnershipMap | null,
-  simulatedTier: number | undefined,
+/** Options for resolving arrow provenance. */
+interface ArrowProvenanceOptions {
+  row: GearRow
+  ownershipMap: GearOwnershipMap | null
+  simulatedTier: number | undefined
   manualDamage: number | undefined
-): TierProvenance {
+  /** User's selected provenance source from prefs. If set, honor this source exclusively. */
+  userSelectedSource?: TierProvenance['kind']
+}
+
+/** Resolve provenance for an arrow using user-selected source (exclusive, no inference). */
+function resolveArrowByUserSource(opts: ArrowProvenanceOptions): TierProvenance {
+  const { userSelectedSource, ownershipMap, row, simulatedTier } = opts
+  if (!userSelectedSource) return { kind: 'unknown' }
+
+  switch (userSelectedSource) {
+    case 'manual':
+      // Manual is ONLY for synthetic selected counterpart, never for catalog arrows
+      return { kind: 'unknown' }
+    case 'simulated':
+      return simulatedTier !== undefined
+        ? { kind: 'simulated', tier: simulatedTier }
+        : { kind: 'unknown' }
+    case 'owned': {
+      const owned = ownershipMap?.get(row.key)
+      const ownedTier = getHighestOwnedTier(owned)
+      return ownedTier
+        ? { kind: 'owned', tier: ownedTier.tier, place: ownedTier.place }
+        : { kind: 'unknown' }
+    }
+    case 'explicit':
+      if (getBowDamage(row) !== undefined) {
+        const explicitTier = extractTierFromName(row.name)
+        if (explicitTier !== undefined) return { kind: 'explicit', tier: explicitTier }
+      }
+      return { kind: 'unknown' }
+    default:
+      return { kind: 'unknown' }
+  }
+}
+
+/** Resolve the best available provenance for an arrow item. */
+export function resolveArrowProvenance(opts: ArrowProvenanceOptions): TierProvenance {
+  // If user explicitly selected a provenance source, honor it exclusively (do not infer)
+  if (opts.userSelectedSource) {
+    return resolveArrowByUserSource(opts)
+  }
+
+  // Default: use priority chain when no user selection
+  const { row, ownershipMap, simulatedTier, manualDamage } = opts
+
   // 1. Manual damage entry (highest priority when provided)
   if (manualDamage !== undefined) {
     return { kind: 'manual', damage: manualDamage }

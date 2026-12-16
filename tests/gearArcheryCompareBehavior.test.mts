@@ -131,7 +131,7 @@ test('resolveBowProvenance: simulated tier 0 is valid (defect #3 fix)', () => {
 test('resolveArrowProvenance: simulated tier 0 is valid (defect #3 fix)', () => {
   // Use a name WITHOUT +N suffix so explicit tier doesn't override simulated
   const plainArrow = { ...MOCK_ARROW, name: 'Plain Arrow' } as unknown as GearRow
-  const prov = resolveArrowProvenance(plainArrow, null, 0, undefined)
+  const prov = resolveArrowProvenance({ row: plainArrow, ownershipMap: null, simulatedTier: 0, manualDamage: undefined })
   
   // Tier 0 should be a valid simulated provenance
   assert.equal(prov.kind, 'simulated', 'tier 0 produces simulated provenance')
@@ -152,7 +152,7 @@ test('resolveBowProvenance: manual mode is not applicable to bows', () => {
 })
 
 test('resolveArrowProvenance: manual damage takes priority', () => {
-  const prov = resolveArrowProvenance(MOCK_ARROW, null, 5, 99)
+  const prov = resolveArrowProvenance({ row: MOCK_ARROW, ownershipMap: null, simulatedTier: 5, manualDamage: 99 })
   
   assert.equal(prov.kind, 'manual', 'manual damage is used when provided')
   assert.equal((prov as any).damage, 99, 'manual damage value is preserved')

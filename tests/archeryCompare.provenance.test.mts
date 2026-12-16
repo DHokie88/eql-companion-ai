@@ -124,31 +124,31 @@ test('resolveBowProvenance: unknown when no evidence', () => {
 
 test('resolveArrowProvenance: manual damage wins', () => {
   const arrow = { ...MOCK_ARROW_ROW, name: 'Test Arrow' }
-  const prov = resolveArrowProvenance(arrow, MOCK_OWNERSHIP_MAP, undefined, 7)
+  const prov = resolveArrowProvenance({ row: arrow, ownershipMap: MOCK_OWNERSHIP_MAP, simulatedTier: undefined, manualDamage: 7 })
   assert.deepEqual(prov, { kind: 'manual', damage: 7 })
 })
 
 test('resolveArrowProvenance: explicit tier from name', () => {
   const arrow = { ...MOCK_ARROW_ROW, name: 'Test Arrow +2' }
-  const prov = resolveArrowProvenance(arrow, MOCK_OWNERSHIP_MAP, undefined, undefined)
+  const prov = resolveArrowProvenance({ row: arrow, ownershipMap: MOCK_OWNERSHIP_MAP, simulatedTier: undefined, manualDamage: undefined })
   assert.deepEqual(prov, { kind: 'explicit', tier: 2 })
 })
 
 test('resolveArrowProvenance: owned tier', () => {
   const arrow = { ...MOCK_ARROW_ROW, name: 'Test Arrow' }
-  const prov = resolveArrowProvenance(arrow, MOCK_OWNERSHIP_MAP, undefined, undefined)
+  const prov = resolveArrowProvenance({ row: arrow, ownershipMap: MOCK_OWNERSHIP_MAP, simulatedTier: undefined, manualDamage: undefined })
   assert.deepEqual(prov, { kind: 'owned', tier: 3, place: 'inventory' })
 })
 
 test('resolveArrowProvenance: simulated tier', () => {
   const arrow = { ...MOCK_ARROW_ROW, name: 'Test Arrow' }
-  const prov = resolveArrowProvenance(arrow, null, 4, undefined)
+  const prov = resolveArrowProvenance({ row: arrow, ownershipMap: null, simulatedTier: 4, manualDamage: undefined })
   assert.deepEqual(prov, { kind: 'simulated', tier: 4 })
 })
 
 test('resolveArrowProvenance: unknown when no evidence', () => {
   const arrow = { ...MOCK_ARROW_ROW, name: 'Test Arrow' }
-  const prov = resolveArrowProvenance(arrow, null, undefined, undefined)
+  const prov = resolveArrowProvenance({ row: arrow, ownershipMap: null, simulatedTier: undefined, manualDamage: undefined })
   assert.deepEqual(prov, { kind: 'unknown' })
 })
 
@@ -286,7 +286,7 @@ test('computeUpgradedDamageForRow: no DMG returns unknown', () => {
 test('provenance priority: manual > explicit > equipped > owned > simulated > unknown', () => {
   // Arrow with manual damage should use manual even if owned tier exists
   const arrow = { ...MOCK_ARROW_ROW, name: 'Test Arrow +1' }
-  const prov = resolveArrowProvenance(arrow, MOCK_OWNERSHIP_MAP, 5, 99)
+  const prov = resolveArrowProvenance({ row: arrow, ownershipMap: MOCK_OWNERSHIP_MAP, simulatedTier: 5, manualDamage: 99 })
   assert.deepEqual(prov, { kind: 'manual', damage: 99 })
 })
 
