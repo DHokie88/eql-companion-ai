@@ -37,7 +37,8 @@ function getHighestOwnedTier(owned: { facts: readonly OwnedFact[] } | undefined)
       highestPlace = fact.place
     }
   }
-  return highestTier > 0 ? { tier: highestTier, place: highestPlace } : undefined
+  // Return tier 0 as a valid owned tier (known owned +0 = base damage)
+  return { tier: highestTier, place: highestPlace }
 }
 
 /** Options for resolving bow provenance. */
@@ -144,6 +145,39 @@ interface ArrowProvenanceOptions {
   userSelectedSource?: TierProvenance['kind']
 }
 
+/** Try to get equipped tier for an arrow from ownership map or name. */
+function tryEquippedArrowTier(ownershipMap: GearOwnershipMap | null, row: GearRow): TierProvenance | null {
+  const owned = ownershipMap?.get(row.key)
+  const equippedFact = owned?.facts.find(f => f.place === 'equipped')
+  if (equippedFact?.tier !== undefined) {
+    return { kind: 'equipped', tier: equippedFact.tier }
+  }
+  // The name's +N is the only other evidence a worn item carries
+  const nameTier = extractTierFromName(row.name)
+  if (nameTier !== undefined) {
+    return { kind: 'equipped', tier: nameTier }
+  }
+  return null
+}
+
+/** Try to get owned tier for an arrow from ownership map. */
+function tryOwnedArrowTier(ownershipMap: GearOwnershipMap | null, row: GearRow): TierProvenance | null {
+  const owned = ownershipMap?.get(row.key)
+  const ownedTier = getHighestOwnedTier(owned)
+  return ownedTier
+    ? { kind: 'owned', tier: ownedTier.tier, place: ownedTier.place }
+    : null
+}
+
+/** Try to get explicit tier for an arrow from item name. */
+function tryExplicitArrowTier(row: GearRow): TierProvenance | null {
+  if (getBowDamage(row) !== undefined) {
+    const explicitTier = extractTierFromName(row.name)
+    if (explicitTier !== undefined) return { kind: 'explicit', tier: explicitTier }
+  }
+  return null
+}
+
 /** Resolve provenance for an arrow using user-selected source (exclusive, no inference). */
 function resolveArrowByUserSource(opts: ArrowProvenanceOptions): TierProvenance {
   const { userSelectedSource, ownershipMap, row, simulatedTier } = opts
@@ -157,19 +191,12 @@ function resolveArrowByUserSource(opts: ArrowProvenanceOptions): TierProvenance 
       return simulatedTier !== undefined
         ? { kind: 'simulated', tier: simulatedTier }
         : { kind: 'unknown' }
-    case 'owned': {
-      const owned = ownershipMap?.get(row.key)
-      const ownedTier = getHighestOwnedTier(owned)
-      return ownedTier
-        ? { kind: 'owned', tier: ownedTier.tier, place: ownedTier.place }
-        : { kind: 'unknown' }
-    }
+    case 'equipped':
+      return tryEquippedArrowTier(ownershipMap, row) ?? { kind: 'unknown' }
+    case 'owned':
+      return tryOwnedArrowTier(ownershipMap, row) ?? { kind: 'unknown' }
     case 'explicit':
-      if (getBowDamage(row) !== undefined) {
-        const explicitTier = extractTierFromName(row.name)
-        if (explicitTier !== undefined) return { kind: 'explicit', tier: explicitTier }
-      }
-      return { kind: 'unknown' }
+      return tryExplicitArrowTier(row) ?? { kind: 'unknown' }
     default:
       return { kind: 'unknown' }
   }

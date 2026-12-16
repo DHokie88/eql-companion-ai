@@ -62,14 +62,16 @@ interface BaselineOptions {
   arrows: readonly GearRow[]
   ownershipMap: GearOwnershipMap | null
   arrowProvenances: ReadonlyMap<string, TierProvenance>
+  /** Manual arrow damage when user has selected manual entry mode. */
+  manualArrowDamage?: number
 }
 
 function computeEquippedBaseline(opts: BaselineOptions): TaggedValue | undefined {
-  const { equippedBowKey, selectedArrowKey, bows, arrows, ownershipMap, arrowProvenances } = opts
-  if (!equippedBowKey || !selectedArrowKey) return undefined
+  const { equippedBowKey, selectedArrowKey, bows, arrows, ownershipMap, arrowProvenances, manualArrowDamage } = opts
+  if (!equippedBowKey) return undefined
   const equippedBow = bows.find(b => b.key === equippedBowKey)
-  const arrow = arrows.find(a => a.key === selectedArrowKey)
-  if (!equippedBow || !arrow) return undefined
+  if (!equippedBow) return undefined
+
   // THE BASELINE IS THE ACTUALLY-EQUIPPED BOW, not the user's selected tier source. "vs Equipped"
   // answers "how does this row compare to what I am really wearing", so the equipped bow's tier is
   // its REAL equipped tier (from the ownership dump's `equipped` fact, falling back to the name's
@@ -78,11 +80,28 @@ function computeEquippedBaseline(opts: BaselineOptions): TaggedValue | undefined
   // the dump's equipped fact when it states one, the name's +N otherwise, else unknown (never a
   // simulated guess — an absent equipped tier stays honestly absent).
   const eqProv = resolveEquippedBaselineTier(equippedBow, ownershipMap, equippedBowKey)
-  const arrowProv = arrowProvenances.get(selectedArrowKey)
-  if (!arrowProv) return undefined
+
+  // If manual arrow damage is provided, use it for the baseline (same as candidate)
+  let arrowProv: TierProvenance
+  let arrowRow: { key: string; name: string; dmg: number | undefined; atkDelay: undefined; range: string | undefined; slot: 'AMMO' }
+
+  if (manualArrowDamage !== undefined) {
+    arrowProv = { kind: 'manual', damage: manualArrowDamage }
+    arrowRow = { key: 'manual-arrow', name: 'Manual Arrow', dmg: manualArrowDamage, atkDelay: undefined, range: undefined, slot: 'AMMO' }
+  } else if (selectedArrowKey) {
+    const arrow = arrows.find(a => a.key === selectedArrowKey)
+    if (!arrow) return undefined
+    const prov = arrowProvenances.get(selectedArrowKey)
+    if (!prov) return undefined
+    arrowProv = prov
+    arrowRow = { key: arrow.key, name: arrow.name, dmg: arrow.stats.DMG, atkDelay: undefined, range: arrow.stats.RANGE?.toString(), slot: 'AMMO' }
+  } else {
+    return undefined
+  }
+
   return computeArcheryPair({
     bow: { row: { key: equippedBow.key, name: equippedBow.name, dmg: equippedBow.stats.DMG, atkDelay: equippedBow.stats.DELAY, range: equippedBow.stats.RANGE?.toString(), slot: 'RANGE' }, provenance: eqProv },
-    arrow: { row: { key: arrow.key, name: arrow.name, dmg: arrow.stats.DMG, atkDelay: undefined, range: arrow.stats.RANGE?.toString(), slot: 'AMMO' }, provenance: arrowProv },
+    arrow: { row: arrowRow, provenance: arrowProv },
   }).combinedRatio
 }
 
@@ -124,6 +143,59 @@ function useArcheryCandidates(
   const dropdownArrows = useMemo(() => selectArrows(dropdownCorpus), [dropdownCorpus])
 
   return { filteredBows, effectiveArrows, dropdownBows, dropdownArrows }
+}
+
+type ProvenanceKind = 'explicit' | 'owned' | 'equipped' | 'simulated' | 'manual' | 'unknown'
+interface ProvenanceInput {
+  kind: ProvenanceKind
+  tier?: number
+  place?: string
+  damage?: number
+}
+
+function computeBowProvenances(opts: {
+  dropdownBows: readonly GearRow[]
+  ownershipMap: GearOwnershipMap | null
+  equippedBowKey: string | undefined
+  bowSimulatedTier: number
+  bowProvenance: ProvenanceInput
+}): Map<string, TierProvenance> {
+  const map = new Map<string, TierProvenance>()
+  for (const bow of opts.dropdownBows) {
+    const prov = resolveBowProvenance({
+      row: bow, ownershipMap: opts.ownershipMap, equippedBowKey: opts.equippedBowKey, simulatedTier: opts.bowSimulatedTier,
+      preferEquipped: opts.bowProvenance.kind === 'equipped' || opts.bowProvenance.kind === 'owned',
+      userSelectedSource: opts.bowProvenance.kind,
+    })
+    map.set(bow.key, prov)
+  }
+  return map
+}
+
+function computeArrowProvenances(opts: {
+  dropdownArrows: readonly GearRow[]
+  ownershipMap: GearOwnershipMap | null
+  arrowSimulatedTier: number
+  arrowProvenanceKind: ProvenanceKind
+}): Map<string, TierProvenance> {
+  const map = new Map<string, TierProvenance>()
+  // Manual damage is a property of the SELECTED counterpart only. It is resolved in the row
+  // builders for the synthetic selected arrow; it is NEVER passed to a catalog arrow's provenance,
+  // which is what used to overwrite every arrow's value when manual mode was on.
+  //
+  // Defect #3 fix: when prefs.arrowProvenance.kind='manual', we still resolve catalog arrows
+  // using their OWN provenance source (not manual), so switching to manual mode for the selected
+  // counterpart does not lose the catalog values. The manual damage only applies to the synthetic
+  // arrow created in buildBowCompareRows.
+  for (const arrow of opts.dropdownArrows) {
+    const prov = resolveArrowProvenance({
+      row: arrow, ownershipMap: opts.ownershipMap, simulatedTier: opts.arrowSimulatedTier,
+      manualDamage: undefined, // never pass manual damage to catalog arrows
+      userSelectedSource: opts.arrowProvenanceKind === 'manual' ? 'simulated' : opts.arrowProvenanceKind,
+    })
+    map.set(arrow.key, prov)
+  }
+  return map
 }
 
 export function useArcheryCompareState({ rows, allRows, baseRows, arrowRows, ownershipMap, equippedBySlot }: UseArcheryCompareStateOptions) {
@@ -173,48 +245,32 @@ export function useArcheryCompareState({ rows, allRows, baseRows, arrowRows, own
   const handleBowSelect = useCallback((key: string | null) => setSelectedBowKey(key), [])
   const handleArrowSelect = useCallback((key: string | null) => setSelectedArrowKey(key), [])
 
-  // Provenance is computed over the FULL dropdown corpus so that ANY selectable item — including one
-  // the filters currently hide — resolves to a tier. The compared-row builders then read these maps
-  // for whichever bows/arrows survive the filter; a hidden selection simply contributes no row.
-  const bowProvenances = useMemo(() => {
-    const map = new Map<string, TierProvenance>()
-    for (const bow of dropdownBows) {
-      const prov = resolveBowProvenance({
-        row: bow, ownershipMap, equippedBowKey, simulatedTier: bowSimulatedTier,
-        preferEquipped: prefs.bowProvenance.kind === 'equipped' || prefs.bowProvenance.kind === 'owned',
-        userSelectedSource: prefs.bowProvenance.kind,
-      })
-      map.set(bow.key, prov)
-    }
-    return map
-  }, [dropdownBows, ownershipMap, equippedBowKey, bowSimulatedTier, prefs.bowProvenance])
+  const bowProvenances = useMemo(
+    () => computeBowProvenances({
+      dropdownBows, ownershipMap, equippedBowKey, bowSimulatedTier, bowProvenance: prefs.bowProvenance
+    }),
+    [dropdownBows, ownershipMap, equippedBowKey, bowSimulatedTier, prefs.bowProvenance]
+  )
 
-  const arrowProvenances = useMemo(() => {
-    const map = new Map<string, TierProvenance>()
-    // Manual damage is a property of the SELECTED counterpart only. It is resolved in the row
-    // builders for the synthetic selected arrow; it is NEVER passed to a catalog arrow's provenance,
-    // which is what used to overwrite every arrow's value when manual mode was on.
-    //
-    // Defect #3 fix: when prefs.arrowProvenance.kind='manual', we still resolve catalog arrows
-    // using their OWN provenance source (not manual), so switching to manual mode for the selected
-    // counterpart does not lose the catalog values. The manual damage only applies to the synthetic
-    // arrow created in buildBowCompareRows.
-    for (const arrow of dropdownArrows) {
-      const prov = resolveArrowProvenance({
-        row: arrow, ownershipMap, simulatedTier: arrowSimulatedTier,
-        manualDamage: undefined, // never pass manual damage to catalog arrows
-        userSelectedSource: prefs.arrowProvenance.kind === 'manual' ? 'simulated' : prefs.arrowProvenance.kind,
-      })
-      map.set(arrow.key, prov)
-    }
-    return map
-  }, [dropdownArrows, ownershipMap, arrowSimulatedTier, prefs.arrowProvenance.kind])
+  const arrowProvenances = useMemo(
+    () => computeArrowProvenances({
+      dropdownArrows, ownershipMap, arrowSimulatedTier, arrowProvenanceKind: prefs.arrowProvenance.kind
+    }),
+    [dropdownArrows, ownershipMap, arrowSimulatedTier, prefs.arrowProvenance.kind]
+  )
+
+  const manualArrowDamageNum = useMemo(() => {
+    if (!showManualArrow || manualArrowDamage === '') return undefined
+    const num = Number(manualArrowDamage)
+    return Number.isFinite(num) && num >= 0 ? num : undefined
+  }, [showManualArrow, manualArrowDamage])
 
   const equippedBaselineRatio = useMemo(
     () => computeEquippedBaseline({
       equippedBowKey, selectedArrowKey, bows: dropdownBows, arrows: dropdownArrows, ownershipMap, arrowProvenances,
+      manualArrowDamage: manualArrowDamageNum,
     }),
-    [equippedBowKey, selectedArrowKey, dropdownBows, dropdownArrows, ownershipMap, arrowProvenances]
+    [equippedBowKey, selectedArrowKey, dropdownBows, dropdownArrows, ownershipMap, arrowProvenances, manualArrowDamageNum]
   )
 
   // COMPARED rows come from the FILTERED corpus (filteredBows/filteredArrows). The pinned arrow is
