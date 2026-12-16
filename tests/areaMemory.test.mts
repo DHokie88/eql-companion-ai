@@ -43,6 +43,7 @@ import { EQUIP_SLOTS } from '../src/shared/planner/types'
 import { WEAPON_PICKS } from '../src/shared/planner/weaponType'
 import { DEFAULT_GEAR_FILTERS, DEFAULT_GEAR_SORT } from '../src/renderer/src/features/gear/gearFilter'
 import { PICKABLE_COLUMNS } from '../src/renderer/src/features/gear/gearColumns'
+import { DEFAULT_ARCHERY_COMPARE_PREFS, sanitizeArcheryCompare } from '../src/renderer/src/features/gear/areaMemory'
 import {
   AREA_FORM_TIER,
   DEFAULT_GEAR_FORM,
@@ -104,7 +105,7 @@ const BROWSE_FALLBACK: BrowseFormMemory = { socket: 'proc', slot: null, trioOnly
 
 test('the restart split is a table, and every key in it is on one of exactly two tiers', () => {
   const keys = Object.keys(AREA_FORM_TIER) as AreaFormKey[]
-  assert.equal(keys.length, 23, 'Epics adds a session class selection')
+  assert.equal(keys.length, 24, 'ArcheryCompare adds a restart pref')
   for (const key of keys) {
     const tier = tierOf(key)
     assert.ok(tier === 'restart' || tier === 'session', `${key} is on an unknown tier ${tier}`)
@@ -181,6 +182,7 @@ const READERS: Reader[] = [
   { key: 'eq.gear.upgrade', read: sanitizeUpgrade, fallback: ITEM_UPGRADE_BASE },
   { key: 'eq.gear.ownedStats', read: (r) => sanitizeFlag(r, false), fallback: false, legal: (r) => typeof r === 'boolean' },
   { key: 'eq.gear.search', read: sanitizeSearch, fallback: '', legal: anyString },
+  { key: 'eq.gear.archeryCompare', read: sanitizeArcheryCompare, fallback: DEFAULT_ARCHERY_COMPARE_PREFS },
   { key: 'eq.planner.filters', read: (r) => sanitizeBrowseForm(r, BROWSE_FALLBACK), fallback: BROWSE_FALLBACK },
   { key: 'eq.planner.item', read: sanitizeItemFocus, fallback: null },
   { key: 'eq.planner.open', read: sanitizeOpenGroups, fallback: [], legal: anyIdList },

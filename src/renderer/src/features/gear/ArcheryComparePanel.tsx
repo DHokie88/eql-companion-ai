@@ -1,0 +1,70 @@
+// gear/ArcheryComparePanel.tsx — ARCHERY COMPARE PANEL
+//
+// The main UI for comparing bows and arrows. Integrated into the Gear view
+// when an Archery weapon is selected.
+
+import { type JSX } from 'react'
+import { Box } from '@mui/material'
+import type { GearRow } from '@shared/planner/gear'
+import type { ItemUpgradeState } from '@shared/itemUpgrade'
+import type { GearOwnershipMap } from './gearOwnership'
+import { useArcheryCompareState } from './useArcheryCompareState'
+import { ArcheryControls } from './ArcheryCompareControls'
+import { ArcheryCounterpartSelector } from './ArcheryCompareCounterpart'
+import { ArcheryTable } from './ArcheryCompareTable'
+import { ArcheryLegend } from './ArcheryCompareShared'
+
+interface ArcheryComparePanelProps {
+  rows: readonly GearRow[]
+  allRows?: readonly GearRow[]
+  globalUpgradeState: ItemUpgradeState
+  ownershipMap: GearOwnershipMap | null
+  equippedBySlot: ReadonlyMap<string, { key: string; tier?: number }>
+  onClose: () => void
+}
+
+export function ArcheryComparePanel({
+  rows,
+  allRows,
+  globalUpgradeState: _globalUpgradeState,
+  ownershipMap,
+  equippedBySlot,
+  onClose,
+}: ArcheryComparePanelProps): JSX.Element {
+  const s = useArcheryCompareState({ rows, allRows, ownershipMap, equippedBySlot })
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', p: 2, gap: 2 }}>
+      <ArcheryControls
+        prefs={s.prefs} setPrefs={s.setPrefs}
+        bowSimulatedTier={s.bowSimulatedTier} setBowSimulatedTier={s.setBowSimulatedTier}
+        arrowSimulatedTier={s.arrowSimulatedTier} setArrowSimulatedTier={s.setArrowSimulatedTier}
+        manualArrowDamage={s.manualArrowDamage} setManualArrowDamage={s.setManualArrowDamage}
+        showManualArrow={s.showManualArrow}
+        handleSort={s.handleSort} handleModeChange={s.handleModeChange}
+        handleBowProvenanceChange={s.handleBowProvenanceChange}
+        handleArrowProvenanceChange={s.handleArrowProvenanceChange}
+        onClose={onClose}
+      />
+
+      <ArcheryCounterpartSelector
+        selectedBowKey={s.selectedBowKey} setSelectedBowKey={s.setSelectedBowKey}
+        selectedArrowKey={s.selectedArrowKey} setSelectedArrowKey={s.setSelectedArrowKey}
+        manualArrowDamage={s.manualArrowDamage} setManualArrowDamage={s.setManualArrowDamage}
+        isManualArrowMode={s.isManualArrowMode} setShowManualArrow={s.setShowManualArrow}
+        dropdownBows={s.dropdownBows} dropdownArrows={s.dropdownArrows}
+        bowProvenances={s.bowProvenances} arrowProvenances={s.arrowProvenances}
+      />
+
+      <ArcheryTable
+        prefs={s.prefs}
+        sortedBowRows={s.sortedBowRows} sortedArrowRows={s.sortedArrowRows}
+        selectedBowKey={s.selectedBowKey} selectedArrowKey={s.selectedArrowKey}
+        handleBowSelect={s.handleBowSelect} handleArrowSelect={s.handleArrowSelect}
+        equippedBaselineRatio={s.equippedBaselineRatio}
+      />
+
+      <ArcheryLegend equippedBaselineRatio={s.equippedBaselineRatio} />
+    </Box>
+  )
+}
