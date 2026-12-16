@@ -2,7 +2,7 @@
 //
 // Extracted from ArcheryComparePanel to satisfy max-lines-per-function.
 
-import { type JSX } from 'react'
+import React, { type JSX } from 'react'
 import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, Chip } from '@mui/material'
 import type { BowCompareRow, ArrowCompareRow, TaggedValue } from '@shared/planner/archeryCompare'
 import type { ArcheryComparePrefs as ArcheryComparePrefsType } from './areaMemory'

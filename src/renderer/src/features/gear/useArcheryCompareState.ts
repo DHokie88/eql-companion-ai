@@ -3,7 +3,7 @@
 // Extracted from ArcheryComparePanel to satisfy max-lines-per-function.
 
 import { useCallback, useMemo, useState } from 'react'
-import type { GearRow } from '@shared/planner/gear'
+import type { GearRow } from '../../../../shared/planner/gear'
 import type { GearOwnershipMap } from './gearOwnership'
 import {
   type TierProvenance,
@@ -16,8 +16,9 @@ import {
   sortBowRows,
   sortArrowRows,
   buildBowCompareRows,
+  resolveManualDamage,
   buildArrowCompareRows,
-} from '@shared/planner/archeryCompare'
+} from '../../../../shared/planner/archeryCompare/index'
 import { useRemembered } from './useAreaMemory'
 import { DEFAULT_ARCHERY_COMPARE_PREFS, type ArcheryComparePrefs as ArcheryComparePrefsType } from './areaMemory'
 
@@ -105,7 +106,7 @@ export function useArcheryCompareState({ rows, allRows, ownershipMap, equippedBy
     const map = new Map<string, TierProvenance>()
     for (const arrow of dropdownArrows) {
       const prov = resolveArrowProvenance(arrow, ownershipMap, arrowSimulatedTier,
-        showManualArrow ? (Number(manualArrowDamage) || undefined) : undefined)
+        showManualArrow ? resolveManualDamage(manualArrowDamage) : undefined)
       map.set(arrow.key, prov)
     }
     return map

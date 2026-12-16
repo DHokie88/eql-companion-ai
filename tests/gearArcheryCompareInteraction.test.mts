@@ -24,9 +24,10 @@
  *   TSX_TSCONFIG_PATH=tsconfig.web.json node --import tsx --test tests/gearArcheryCompareInteraction.test.mts
  */
 
-import { test, describe, before, after, beforeEach } from 'node:test'
+import { test, describe, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { JSDOM } from 'jsdom'
+import type { GearRow } from '../src/shared/planner/gear.ts'
 
 // Setup jsdom environment BEFORE importing React/MUI/testing-library (ESM hoisting fix)
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
@@ -43,13 +44,14 @@ Object.defineProperty(globalThis, 'Node', { value: dom.window.Node, writable: tr
 Object.defineProperty(globalThis, 'Event', { value: dom.window.Event, writable: true, configurable: true })
 Object.defineProperty(globalThis, 'MouseEvent', { value: dom.window.MouseEvent, writable: true, configurable: true })
 Object.defineProperty(globalThis, 'getComputedStyle', { value: dom.window.getComputedStyle, writable: true, configurable: true })
-Object.defineProperty(globalThis, 'requestAnimationFrame', { value: (cb: any) => setTimeout(cb, 0), writable: true, configurable: true })
+Object.defineProperty(globalThis, 'requestAnimationFrame', { value: (cb: () => void) => setTimeout(cb, 0), writable: true, configurable: true })
 Object.defineProperty(globalThis, 'cancelAnimationFrame', { value: clearTimeout, writable: true, configurable: true })
 
 // Now dynamically import testing library and component (after globals are set)
 const { render, screen, fireEvent, waitFor, cleanup } = await import('@testing-library/react')
 const { createElement } = await import('react')
 const { ArcheryComparePanel } = await import('../src/renderer/src/features/gear/ArcheryComparePanel.tsx')
+import type { ArcheryComparePanelProps } from '../src/renderer/src/features/gear/ArcheryComparePanel.tsx'
 
 // ---- Test fixtures ----------------------------------------------------------------------------
 // NOTE: Names intentionally have NO +N suffix so that simulated tier (default 0) applies.
@@ -128,15 +130,15 @@ const ARROW_BROAD = {
   effects: [],
 }
 
-const ROWS = [BOW_PLAIN, BOW_PLUS3, BOW_FAST, ARROW_STEEL, ARROW_BROAD]
+const ROWS = [BOW_PLAIN, BOW_PLUS3, BOW_FAST, ARROW_STEEL, ARROW_BROAD] as unknown as GearRow[]
 
-function makeProps(overrides: any = {}) {
+function makeProps(overrides: Partial<ArcheryComparePanelProps> = {}) {
   return {
-    rows: ROWS as any,
+    rows: ROWS,
     globalUpgradeState: { full: 0, fraction: 0 },
     ownershipMap: new Map(),
     equippedBySlot: new Map(),
-    onClose: () => {},
+    onClose: () => undefined,
     ...overrides,
   }
 }
@@ -468,7 +470,7 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
     })
 
     // Get initial order (sorted by combinedRatio desc by default)
-    const initialOrder = getTableRows().map(r => {
+    const _initialOrder = getTableRows().map(r => {
       const cells = getRowCells(r)
       return cells[0]
     })
@@ -516,7 +518,7 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
       const steelRow = rows.find(r => r.textContent?.includes('Steel Arrow'))
       assert.ok(steelRow, 'Steel Arrow row should exist')
 
-      const cells = getRowCells(steelRow!)
+      const _cells = getRowCells(steelRow!)
       // Arrow DMG at tier 0: 5
       // Bow DMG (Longbow at tier 0): 20
       // Combined = (20 + 5) / 26 = 0.962
@@ -637,7 +639,7 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
     // Simulate the GearView's weapon filter: only archery bows and arrows in the rows
     const filteredRows = [BOW_PLAIN, BOW_FAST, ARROW_STEEL]  // no non-archery items
 
-    render(createElement(ArcheryComparePanel, makeProps({ rows: filteredRows as any })))
+    render(createElement(ArcheryComparePanel, makeProps({ rows: filteredRows })))
 
     // Select arrow
     const arrowSelect = getSelectNativeInput('Select Arrow')

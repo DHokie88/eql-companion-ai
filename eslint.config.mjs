@@ -345,6 +345,9 @@ export default tseslint.config(
       // A node:test case IS one long linear assertion block. Splitting it to
       // satisfy a line count buys nothing and hides the golden window.
       'max-lines-per-function': 'off',
+      // A test FILE is one linear narrative; the per-case ceiling above is the
+      // real constraint. A whole-file ceiling would only push golden windows apart.
+      'max-lines': 'off',
       // Fixture-driven tests legitimately index into known-shaped data.
       '@typescript-eslint/no-non-null-assertion': 'off',
       // The extractors and the e2e harness narrate to whoever is watching.

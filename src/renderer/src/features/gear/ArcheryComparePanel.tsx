@@ -3,10 +3,10 @@
 // The main UI for comparing bows and arrows. Integrated into the Gear view
 // when an Archery weapon is selected.
 
-import { type JSX } from 'react'
+import React, { type JSX } from 'react'
 import { Box } from '@mui/material'
-import type { GearRow } from '@shared/planner/gear'
-import type { ItemUpgradeState } from '@shared/itemUpgrade'
+import type { GearRow } from '../../../../shared/planner/gear'
+import type { ItemUpgradeState } from '../../../../shared/itemUpgrade'
 import type { GearOwnershipMap } from './gearOwnership'
 import { useArcheryCompareState } from './useArcheryCompareState'
 import { ArcheryControls } from './ArcheryCompareControls'
@@ -14,7 +14,7 @@ import { ArcheryCounterpartSelector } from './ArcheryCompareCounterpart'
 import { ArcheryTable } from './ArcheryCompareTable'
 import { ArcheryLegend } from './ArcheryCompareShared'
 
-interface ArcheryComparePanelProps {
+export interface ArcheryComparePanelProps {
   rows: readonly GearRow[]
   allRows?: readonly GearRow[]
   globalUpgradeState: ItemUpgradeState

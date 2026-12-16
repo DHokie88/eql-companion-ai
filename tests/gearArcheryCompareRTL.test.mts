@@ -8,7 +8,7 @@
  * Run with: TSX_TSCONFIG_PATH=tsconfig.web.json node --import tsx --test tests/gearArcheryCompareRTL.test.mts
  */
 
-import { test, describe, before, after } from 'node:test'
+import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { JSDOM } from 'jsdom'
 
@@ -27,11 +27,11 @@ Object.defineProperty(globalThis, 'Node', { value: dom.window.Node, writable: tr
 Object.defineProperty(globalThis, 'Event', { value: dom.window.Event, writable: true, configurable: true })
 Object.defineProperty(globalThis, 'MouseEvent', { value: dom.window.MouseEvent, writable: true, configurable: true })
 Object.defineProperty(globalThis, 'getComputedStyle', { value: dom.window.getComputedStyle, writable: true, configurable: true })
-Object.defineProperty(globalThis, 'requestAnimationFrame', { value: (cb: any) => setTimeout(cb, 0), writable: true, configurable: true })
+Object.defineProperty(globalThis, 'requestAnimationFrame', { value: (cb: () => void) => setTimeout(cb, 0), writable: true, configurable: true })
 Object.defineProperty(globalThis, 'cancelAnimationFrame', { value: clearTimeout, writable: true, configurable: true })
 
 // Now import testing library
-const { render, screen, fireEvent, waitFor } = await import('@testing-library/react')
+const { render } = await import('@testing-library/react')
 const { createElement } = await import('react')
 
 // Import the component
@@ -72,7 +72,7 @@ const DEFAULT_PROPS = {
   globalUpgradeState: { full: 0, fraction: 0 } as ItemUpgradeState,
   ownershipMap: new Map(),
   equippedBySlot: new Map<string, { key: string; tier?: number }>(),
-  onClose: () => {},
+  onClose: () => undefined,
 }
 
 // ---- Tests -----------------------------------------------------------------------------------

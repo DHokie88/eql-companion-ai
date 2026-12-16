@@ -2,7 +2,7 @@
 //
 // Extracted from ArcheryComparePanel to satisfy max-lines.
 
-import { type JSX } from 'react'
+import React, { type JSX } from 'react'
 import { TableCell, Chip } from '@mui/material'
 import { Info } from '@mui/icons-material'
 import type { TierProvenance, TaggedValue } from '@shared/planner/archeryCompare'

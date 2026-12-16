@@ -6,7 +6,7 @@
 // node-testable without a DOM.
 
 import type { GearRow } from '../gear'
-import { computeArcheryPair } from './provenance'
+import { computeArcheryPair, resolveManualDamage } from './provenance'
 import type {
   ArcheryInput,
   BowCompareRow,
@@ -36,7 +36,8 @@ function resolveArrowInput(opts: {
   arrowProvenances: ReadonlyMap<string, TierProvenance>
 }): { arrowInput: ArcheryInput; arrowProv: TierProvenance } | null {
   if (opts.isManualArrowMode) {
-    const manualDamage = Number(opts.manualArrowDamage) || 0
+    const manualDamage = resolveManualDamage(opts.manualArrowDamage)
+    if (manualDamage === undefined) return null
     const arrowProv: TierProvenance = { kind: 'manual', damage: manualDamage }
     return {
       arrowProv,

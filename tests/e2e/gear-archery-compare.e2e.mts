@@ -25,7 +25,6 @@ import { runGearSuite } from './gearSuiteRunner.mjs'
 
 const ARCHERY_BUTTON = '[data-testid="gear-archery-compare"]'
 const ARCHERY_PANEL = '[data-testid="gear-archery-panel"]'
-const GEAR_SEARCH = '[data-testid="gear-search"] input'
 
 /**
  * Step 1: The Archery Compare button appears when the visible corpus holds a bow or arrow.

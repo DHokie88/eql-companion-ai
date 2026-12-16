@@ -14,6 +14,28 @@ import type {
   ArcheryDamageResult,
 } from './types'
 
+/**
+ * Resolve a manual arrow damage entry to a valid number, or undefined if invalid.
+ *
+ * INVALID (returns undefined):
+ * - Empty string
+ * - Non-finite (NaN, Infinity)
+ * - Negative
+ *
+ * VALID (returns the number):
+ * - Any finite number >= 0
+ *
+ * This is the ONE place manual damage is validated. Both the row builder and the
+ * UI state hook call this, so they cannot disagree about what "manual mode is on"
+ * means.
+ */
+export function resolveManualDamage(raw: string): number | undefined {
+  if (raw.trim() === '') return undefined
+  const n = Number(raw)
+  if (!Number.isFinite(n) || n < 0) return undefined
+  return n
+}
+
 /** Extract numeric DMG from GearRow stats. */
 function getBowDamage(row: GearRow): number | undefined {
   return row.stats.DMG

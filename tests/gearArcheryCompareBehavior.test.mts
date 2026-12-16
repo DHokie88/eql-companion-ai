@@ -125,7 +125,7 @@ test('resolveBowProvenance: simulated tier 0 is valid (defect #3 fix)', () => {
   
   // Tier 0 should be a valid simulated provenance, not undefined or unknown
   assert.equal(prov.kind, 'simulated', 'tier 0 produces simulated provenance')
-  assert.equal((prov as any).tier, 0, 'tier is exactly 0, not undefined')
+  assert.equal(prov.tier, 0, 'tier is exactly 0, not undefined')
 })
 
 test('resolveArrowProvenance: simulated tier 0 is valid (defect #3 fix)', () => {
@@ -135,7 +135,7 @@ test('resolveArrowProvenance: simulated tier 0 is valid (defect #3 fix)', () => 
   
   // Tier 0 should be a valid simulated provenance
   assert.equal(prov.kind, 'simulated', 'tier 0 produces simulated provenance')
-  assert.equal((prov as any).tier, 0, 'tier is exactly 0, not undefined')
+  assert.equal(prov.tier, 0, 'tier is exactly 0, not undefined')
 })
 
 test('resolveBowProvenance: manual mode is not applicable to bows', () => {
@@ -155,7 +155,7 @@ test('resolveArrowProvenance: manual damage takes priority', () => {
   const prov = resolveArrowProvenance(MOCK_ARROW, null, 5, 99)
   
   assert.equal(prov.kind, 'manual', 'manual damage is used when provided')
-  assert.equal((prov as any).damage, 99, 'manual damage value is preserved')
+  assert.equal(prov.damage, 99, 'manual damage value is preserved')
 })
 
 // ---- Tests: Combined formula computation ------------------------------------------------------
@@ -166,8 +166,8 @@ test('computeArcheryPair: computes bowOnlyRatio correctly', () => {
   
   // computeArcheryPair expects ArcheryInput.row with { dmg, atkDelay, range }, not GearRow.stats
   const result = computeArcheryPair({
-    bow: { row: { key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' } as any, provenance: bowProv },
-    arrow: { row: { key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' } as any, provenance: arrowProv }
+    bow: { row: { key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' }, provenance: bowProv },
+    arrow: { row: { key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' }, provenance: arrowProv }
   })
   
   // bowOnlyRatio = upgradedBowDamage / bowDelay
@@ -182,8 +182,8 @@ test('computeArcheryPair: computes combinedRatio correctly', () => {
   const arrowProv: TierProvenance = { kind: 'simulated', tier: 2 }
   
   const result = computeArcheryPair({
-    bow: { row: { key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' } as any, provenance: bowProv },
-    arrow: { row: { key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' } as any, provenance: arrowProv }
+    bow: { row: { key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' }, provenance: bowProv },
+    arrow: { row: { key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' }, provenance: arrowProv }
   })
   
   // combinedRatio = (upgradedBowDamage + upgradedArrowDamage) / bowDelay
@@ -198,8 +198,8 @@ test('computeArcheryPair: unknown arrow damage propagates to combinedRatio', () 
   const arrowProv: TierProvenance = { kind: 'unknown' }
   
   const result = computeArcheryPair({
-    bow: { row: { key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' } as any, provenance: bowProv },
-    arrow: { row: { key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' } as any, provenance: arrowProv }
+    bow: { row: { key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' }, provenance: bowProv },
+    arrow: { row: { key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' }, provenance: arrowProv }
   })
   
   // When arrow damage is unknown, combinedRatio should be unknown
@@ -224,8 +224,8 @@ test('Independent selection: bow and arrow selections do not cross-clear', () =>
   
   // Compute a pair with both bow and arrow selected
   const result = computeArcheryPair({
-    bow: { row: { key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' } as any, provenance: bowProv },
-    arrow: { row: { key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' } as any, provenance: arrowProv }
+    bow: { row: { key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' }, provenance: bowProv },
+    arrow: { row: { key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' }, provenance: arrowProv }
   })
   
   // Both should have valid results

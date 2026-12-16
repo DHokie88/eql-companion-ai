@@ -2,7 +2,7 @@
 //
 // Extracted from ArcheryComparePanel to satisfy max-lines-per-function.
 
-import { type JSX } from 'react'
+import React, { type JSX } from 'react'
 import { Box, IconButton, MenuItem, Select, TextField, Typography, FormControl, InputLabel, Tabs, Tab, Divider } from '@mui/material'
 import { Settings } from '@mui/icons-material'
 import type { ArcheryCompareMode, TierProvenance, ArcheryComparePrefs } from '@shared/planner/archeryCompare'

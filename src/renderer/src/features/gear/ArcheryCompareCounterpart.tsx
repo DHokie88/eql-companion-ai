@@ -2,7 +2,7 @@
 //
 // Extracted from ArcheryComparePanel to satisfy max-lines-per-function.
 
-import { type JSX } from 'react'
+import React, { type JSX } from 'react'
 import { Box, MenuItem, Select, TextField, Typography, FormControl, InputLabel, Chip } from '@mui/material'
 import type { GearRow } from '@shared/planner/gear'
 import type { TierProvenance } from '@shared/planner/archeryCompare'
