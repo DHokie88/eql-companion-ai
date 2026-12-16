@@ -678,11 +678,17 @@ export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}):
           scroll position or plus-state is lost. `rows` is the FILTERED/VISIBLE corpus (`table.rows`)
           so the panel compares exactly what the filters/columns/class/era/owned pickers left on screen
           — the same rows the table draws. This satisfies the contract: "Use appropriately filtered bow
-          candidates while still offering valid arrows; preserve other Gear state." */}
+          candidates while still offering valid arrows; preserve other Gear state."
+          
+          However, for the dropdown selectors to work properly, we need to provide the UNFILTERED
+          corpus as well, so that when a user selects "Archery" weapon filter, they can still see all
+          arrow options in the dropdown. The panel receives both: filtered for the table, unfiltered
+          for the dropdowns. */}
       {archeryOpen && (
         <Box data-testid="gear-archery-panel" sx={{ flexGrow: 1, minWidth: 0, minHeight: 0, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
           <ArcheryComparePanel
             rows={table.rows}
+            allRows={rows}
             globalUpgradeState={state}
             ownershipMap={ownership.map}
             equippedBySlot={equippedBySlot}

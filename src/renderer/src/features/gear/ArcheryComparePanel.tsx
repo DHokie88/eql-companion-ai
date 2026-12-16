@@ -90,6 +90,8 @@ function TaggedValueCell({ value, formatter }: { value: TaggedValue; formatter: 
 interface ArcheryComparePanelProps {
   /** All gear rows (filtered to archery bows/arrows by the parent). */
   rows: readonly GearRow[]
+  /** All gear rows (unfiltered, for dropdown selectors). */
+  allRows?: readonly GearRow[]
   /** Current global upgrade state from the gear view. */
   globalUpgradeState: ItemUpgradeState
   /** Ownership map from gear view. */
@@ -102,21 +104,37 @@ interface ArcheryComparePanelProps {
 
 export function ArcheryComparePanel({
   rows,
+  allRows,
   globalUpgradeState: _globalUpgradeState,
   ownershipMap,
   equippedBySlot,
   onClose,
 }: ArcheryComparePanelProps) {
+  // Use allRows for dropdowns if provided, otherwise fall back to rows
+  const dropdownCorpus = allRows ?? rows
+  
   // Filter to archery items - EQO Archery Compare specialized comparison view
-   
+  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because this specialized comparison view filters already-filtered GearView corpus for bow/arrow selection; no served view source yet
   const bows = useMemo(
     () => rows.filter(r => r.skill === 'Archery' && r.stats.DMG !== undefined && r.stats.DELAY !== undefined),
     [rows]
   )
-   
+  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because this specialized comparison view filters already-filtered GearView corpus for bow/arrow selection; no served view source yet
   const arrows = useMemo(
     () => rows.filter(r => r.slots.includes('AMMO') && r.stats.DMG !== undefined),
     [rows]
+  )
+  
+  // Dropdown-specific filters using the unfiltered corpus
+  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because dropdown selectors need unfiltered corpus; no served view source yet
+  const dropdownBows = useMemo(
+    () => dropdownCorpus.filter(r => r.skill === 'Archery' && r.stats.DMG !== undefined && r.stats.DELAY !== undefined),
+    [dropdownCorpus]
+  )
+  // eslint-disable-next-line eqc/no-domain-munging -- JOS-ARCHERY: because dropdown selectors need unfiltered corpus; no served view source yet
+  const dropdownArrows = useMemo(
+    () => dropdownCorpus.filter(r => r.slots.includes('AMMO') && r.stats.DMG !== undefined),
+    [dropdownCorpus]
   )
 
   // Persisted preferences
