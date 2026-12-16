@@ -17,6 +17,7 @@ import {
   sortArrowRows,
   buildBowCompareRows,
   buildArrowCompareRows,
+  parseManualArrowDamage,
 } from '@shared/planner/archeryCompare'
 import { useRemembered } from './useAreaMemory'
 import { DEFAULT_ARCHERY_COMPARE_PREFS, type ArcheryComparePrefs as ArcheryComparePrefsType } from './areaMemory'
@@ -61,8 +62,11 @@ export function useArcheryCompareState({ rows, allRows, ownershipMap, equippedBy
 
   const [prefs, setPrefs] = useRemembered<ArcheryComparePrefsType>('eq.gear.archeryCompare', (raw) => {
     try {
-      const str = typeof raw === 'string' ? raw : '{}'
-      const parsed = JSON.parse(str) as Partial<ArcheryComparePrefsType>
+      // useRemembered's readJson returns parsed JSON (object), not a string.
+      // Handle both: string (legacy) and parsed object (current).
+      const parsed = (typeof raw === 'object' && raw !== null)
+        ? raw as Partial<ArcheryComparePrefsType>
+        : (typeof raw === 'string' ? JSON.parse(raw) : {}) as Partial<ArcheryComparePrefsType>
       return { ...DEFAULT_ARCHERY_COMPARE_PREFS, ...parsed }
     } catch {
       return DEFAULT_ARCHERY_COMPARE_PREFS
@@ -101,8 +105,8 @@ export function useArcheryCompareState({ rows, allRows, ownershipMap, equippedBy
   const arrowProvenances = useMemo(() => {
     const map = new Map<string, TierProvenance>()
     for (const arrow of dropdownArrows) {
-      const prov = resolveArrowProvenance(arrow, ownershipMap, arrowSimulatedTier,
-        showManualArrow ? (Number(manualArrowDamage) || undefined) : undefined)
+      const manualDamage = showManualArrow ? parseManualArrowDamage(manualArrowDamage) : undefined
+      const prov = resolveArrowProvenance(arrow, ownershipMap, arrowSimulatedTier, manualDamage)
       map.set(arrow.key, prov)
     }
     return map

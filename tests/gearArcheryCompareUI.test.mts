@@ -1,43 +1,44 @@
 /**
- * gearArcheryCompareUI.test.mts — UI INTERACTION TESTS using jsdom (t_c369fa65)
- * 
- * These are REAL UI INTERACTION TESTS that render the ArcheryComparePanel component and
- * exercise actual user interactions.
- * 
- * The pinned implementation (803ae6f0) is KNOWN BROKEN — these tests expose the bugs.
- * 
+ * gearArcheryCompareUI.test.mts — UI COMPONENT TESTS using @testing-library/react (t_c369fa65)
+ *
+ * These are basic component rendering tests that verify the ArcheryComparePanel
+ * renders correctly with various props.
+ *
  * Run with: TSX_TSCONFIG_PATH=tsconfig.web.json node --import tsx --test tests/gearArcheryCompareUI.test.mts
  */
 
-import { test, describe } from 'node:test'
+import { test, describe, beforeEach, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { JSDOM } from 'jsdom'
 
-// Setup jsdom environment BEFORE importing React components
-const dom = new JSDOM('<!DOCTYPE html><html><body><div id="root"></div></body></html>', {
+// Setup jsdom environment BEFORE importing React/testing-library
+const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
   url: 'http://localhost',
   pretendToBeVisual: true,
 })
 
-// @ts-ignore - Node 22 navigator is read-only, use defineProperty
-Object.defineProperty(globalThis, 'window', { value: dom.window, writable: true })
-// @ts-ignore
-Object.defineProperty(globalThis, 'document', { value: dom.window.document, writable: true })
-// @ts-ignore
-Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, writable: true })
+Object.defineProperty(globalThis, 'window', { value: dom.window, writable: true, configurable: true })
+Object.defineProperty(globalThis, 'document', { value: dom.window.document, writable: true, configurable: true })
+Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, writable: true, configurable: true })
+Object.defineProperty(globalThis, 'HTMLElement', { value: dom.window.HTMLElement, writable: true, configurable: true })
+Object.defineProperty(globalThis, 'Element', { value: dom.window.Element, writable: true, configurable: true })
+Object.defineProperty(globalThis, 'Node', { value: dom.window.Node, writable: true, configurable: true })
+Object.defineProperty(globalThis, 'Event', { value: dom.window.Event, writable: true, configurable: true })
+Object.defineProperty(globalThis, 'MouseEvent', { value: dom.window.MouseEvent, writable: true, configurable: true })
+Object.defineProperty(globalThis, 'getComputedStyle', { value: dom.window.getComputedStyle, writable: true, configurable: true })
+Object.defineProperty(globalThis, 'requestAnimationFrame', { value: (cb: any) => setTimeout(cb, 0), writable: true, configurable: true })
+Object.defineProperty(globalThis, 'cancelAnimationFrame', { value: clearTimeout, writable: true, configurable: true })
 
-// Now import after globals are set
-import { createElement } from 'react'
-import { createRoot } from 'react-dom/client'
-import { act } from 'react'
-
-// Import the component
-import { ArcheryComparePanel } from '../src/renderer/src/features/gear/ArcheryComparePanel.tsx'
-import type { GearRow } from '../src/shared/planner/gear.ts'
-import type { ItemUpgradeState } from '../src/shared/itemUpgrade.ts'
+// Now dynamically import testing library and component (after globals are set)
+const { render, screen, cleanup, fireEvent } = await import('@testing-library/react')
+const { createElement } = await import('react')
+const { ArcheryComparePanel } = await import('../src/renderer/src/features/gear/ArcheryComparePanel.tsx')
+// Type-only imports for fixtures
+// import type { GearRow } from '../src/shared/planner/gear.ts'
+// import type { ItemUpgradeState } from '../src/shared/itemUpgrade.ts'
 
 // Test fixtures
-const MOCK_BOWS: GearRow[] = [
+const MOCK_BOWS = [
   {
     key: 'test-bow-1',
     name: 'Test Bow +3',
@@ -56,7 +57,7 @@ const MOCK_BOWS: GearRow[] = [
     voidSynth: undefined,
     accuracySource: undefined,
     wikiSources: undefined,
-  } as unknown as GearRow,
+  },
   {
     key: 'test-bow-2',
     name: 'Another Bow',
@@ -75,10 +76,10 @@ const MOCK_BOWS: GearRow[] = [
     voidSynth: undefined,
     accuracySource: undefined,
     wikiSources: undefined,
-  } as unknown as GearRow,
+  },
 ]
 
-const MOCK_ARROWS: GearRow[] = [
+const MOCK_ARROWS = [
   {
     key: 'test-arrow-1',
     name: 'Test Arrow +2',
@@ -97,7 +98,7 @@ const MOCK_ARROWS: GearRow[] = [
     voidSynth: undefined,
     accuracySource: undefined,
     wikiSources: undefined,
-  } as unknown as GearRow,
+  },
   {
     key: 'test-arrow-2',
     name: 'Another Arrow',
@@ -116,13 +117,13 @@ const MOCK_ARROWS: GearRow[] = [
     voidSynth: undefined,
     accuracySource: undefined,
     wikiSources: undefined,
-  } as unknown as GearRow,
+  },
 ]
 
 const MOCK_ALL_ROWS = [...MOCK_BOWS, ...MOCK_ARROWS]
-const MOCK_UPGRADE_STATE: ItemUpgradeState = { full: 0, fraction: 0 }
+const MOCK_UPGRADE_STATE = { full: 0, fraction: 0 }
 const MOCK_OWNERSHIP_MAP = new Map()
-const MOCK_EQUIPPED_BY_SLOT = new Map<string, { key: string; tier?: number }>()
+const MOCK_EQUIPPED_BY_SLOT = new Map()
 
 const DEFAULT_PROPS = {
   rows: MOCK_ALL_ROWS,
@@ -132,119 +133,85 @@ const DEFAULT_PROPS = {
   onClose: () => {},
 }
 
+function getSelectNativeInput(labelText: string): HTMLInputElement {
+  const labels = screen.getAllByText(labelText, { selector: 'label' })
+  const label = labels[0]
+  const formControl = label.closest('.MuiFormControl-root')
+  if (!formControl) throw new Error(`Could not find FormControl for label: ${labelText}`)
+  const nativeInput = formControl.querySelector('input.MuiSelect-nativeInput') as HTMLInputElement
+  if (!nativeInput) throw new Error(`Could not find native input for Select: ${labelText}`)
+  return nativeInput
+}
+
 // ---- Tests -----------------------------------------------------------------------------------
 
-describe('ArcheryComparePanel UI Interaction', () => {
+describe('ArcheryComparePanel UI Component Tests', () => {
+  beforeEach(() => {
+    cleanup()
+    dom.window.localStorage.clear()
+    dom.window.sessionStorage.clear()
+  })
+
+  after(() => {
+    cleanup()
+  })
+
   test('renders with title and mode tabs', () => {
-    const container = document.createElement('div')
-    document.body.appendChild(container)
-    
-    let root: any
-    act(() => {
-      root = createRoot(container)
-      root.render(createElement(ArcheryComparePanel, DEFAULT_PROPS))
-    })
-    
-    const html = container.innerHTML
-    assert.ok(html.includes('Archery Compare'), 'panel must have title')
-    assert.ok(html.includes('Compare Bows'), 'panel must have Bows mode tab')
-    assert.ok(html.includes('Compare Arrows'), 'panel must have Arrows mode tab')
-    
-    act(() => root.unmount())
-    document.body.removeChild(container)
+    render(createElement(ArcheryComparePanel, DEFAULT_PROPS))
+
+    assert.ok(screen.getByText('Archery Compare'), 'panel must have title')
+
+    const bowTab = screen.getByRole('tab', { name: 'Compare Bows' })
+    const arrowTab = screen.getByRole('tab', { name: 'Compare Arrows' })
+    assert.ok(bowTab, 'panel must have Bows mode tab')
+    assert.ok(arrowTab, 'panel must have Arrows mode tab')
   })
 
   test('has selection dropdowns for bow and arrow', () => {
-    const container = document.createElement('div')
-    document.body.appendChild(container)
-    
-    let root: any
-    act(() => {
-      root = createRoot(container)
-      root.render(createElement(ArcheryComparePanel, DEFAULT_PROPS))
-    })
-    
-    const html = container.innerHTML
-    assert.ok(html.includes('Select Arrow'), 'panel must have Select Arrow dropdown')
-    assert.ok(html.includes('Select Bow'), 'panel must have Select Bow dropdown')
-    
-    act(() => root.unmount())
-    document.body.removeChild(container)
+    render(createElement(ArcheryComparePanel, DEFAULT_PROPS))
+
+    assert.ok(screen.getByText('Select Bow', { selector: 'label' }), 'panel must have Select Bow dropdown')
+    assert.ok(screen.getByText('Select Arrow', { selector: 'label' }), 'panel must have Select Arrow dropdown')
   })
 
   test('has provenance selectors', () => {
-    const container = document.createElement('div')
-    document.body.appendChild(container)
-    
-    let root: any
-    act(() => {
-      root = createRoot(container)
-      root.render(createElement(ArcheryComparePanel, DEFAULT_PROPS))
-    })
-    
-    const html = container.innerHTML
-    assert.ok(html.includes('Bow Tier Source'), 'panel must have Bow Tier Source selector')
-    assert.ok(html.includes('Arrow Tier Source'), 'panel must have Arrow Tier Source selector')
-    
-    act(() => root.unmount())
-    document.body.removeChild(container)
+    render(createElement(ArcheryComparePanel, DEFAULT_PROPS))
+
+    assert.ok(screen.getByText('Bow Tier Source', { selector: 'label' }), 'panel must have Bow Tier Source selector')
+    assert.ok(screen.getByText('Arrow Tier Source', { selector: 'label' }), 'panel must have Arrow Tier Source selector')
   })
 
   test('has sort controls', () => {
-    const container = document.createElement('div')
-    document.body.appendChild(container)
-    
-    let root: any
-    act(() => {
-      root = createRoot(container)
-      root.render(createElement(ArcheryComparePanel, DEFAULT_PROPS))
-    })
-    
-    const html = container.innerHTML
-    assert.ok(html.includes('Sort By'), 'panel must have Sort By control')
-    
-    act(() => root.unmount())
-    document.body.removeChild(container)
+    render(createElement(ArcheryComparePanel, DEFAULT_PROPS))
+
+    assert.ok(screen.getByText('Sort By', { selector: 'label' }), 'panel must have Sort By control')
   })
 
   test('handles empty rows gracefully', () => {
-    const container = document.createElement('div')
-    document.body.appendChild(container)
-    
     const emptyProps = { ...DEFAULT_PROPS, rows: [] }
-    
-    let root: any
-    assert.doesNotThrow(() => {
-      act(() => {
-        root = createRoot(container)
-        root.render(createElement(ArcheryComparePanel, emptyProps))
-      })
-    }, 'component must handle empty rows without crashing')
-    
-    act(() => root?.unmount())
-    document.body.removeChild(container)
+    render(createElement(ArcheryComparePanel, emptyProps))
+
+    // Should render without crashing and show empty state
+    assert.ok(screen.getByText('No bows found. Select an arrow first.'), 'empty state message should show')
   })
 
-  test('renders table structure', () => {
-    const container = document.createElement('div')
-    document.body.appendChild(container)
-    
-    let root: any
-    act(() => {
-      root = createRoot(container)
-      root.render(createElement(ArcheryComparePanel, DEFAULT_PROPS))
-    })
-    
-    const table = container.querySelector('table')
+  test('renders table structure', async () => {
+    render(createElement(ArcheryComparePanel, DEFAULT_PROPS))
+
+    // Select an arrow to populate the table
+    const arrowSelect = getSelectNativeInput('Select Arrow')
+    fireEvent.change(arrowSelect, { target: { value: 'test-arrow-1' } })
+
+    // Wait for table to render
+    await new Promise(r => setTimeout(r, 50))
+
+    const table = document.querySelector('table')
     assert.ok(table, 'panel must render a table')
-    
-    act(() => root.unmount())
-    document.body.removeChild(container)
   })
 
   test('filters to only archery items', () => {
     // Add non-archery items
-    const nonArcheryItems: GearRow[] = [
+    const nonArcheryItems = [
       {
         key: 'sword',
         name: 'Test Sword',
@@ -263,26 +230,15 @@ describe('ArcheryComparePanel UI Interaction', () => {
         voidSynth: undefined,
         accuracySource: undefined,
         wikiSources: undefined,
-      } as unknown as GearRow,
+      },
     ]
-    
+
     const rows = [...MOCK_ALL_ROWS, ...nonArcheryItems]
     const props = { ...DEFAULT_PROPS, rows }
-    
-    const container = document.createElement('div')
-    document.body.appendChild(container)
-    
-    let root: any
-    act(() => {
-      root = createRoot(container)
-      root.render(createElement(ArcheryComparePanel, props))
-    })
-    
-    const html = container.innerHTML
+
+    render(createElement(ArcheryComparePanel, props))
+
     // Component should render without crashing with mixed corpus
-    assert.ok(html.length > 0, 'component renders with mixed corpus')
-    
-    act(() => root.unmount())
-    document.body.removeChild(container)
+    assert.ok(screen.getByText('Archery Compare'), 'component renders with mixed corpus')
   })
 })

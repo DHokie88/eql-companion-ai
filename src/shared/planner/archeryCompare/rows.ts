@@ -27,6 +27,15 @@ function toInputRow(row: GearRow, slot: 'RANGE' | 'AMMO'): ArcheryInput['row'] {
   }
 }
 
+/** Validate manual arrow damage string. Returns number if valid, undefined if invalid/empty. */
+export function parseManualArrowDamage(value: string): number | undefined {
+  if (value === '') return undefined
+  const num = Number(value)
+  if (!Number.isFinite(num)) return undefined
+  if (num < 0) return undefined
+  return num
+}
+
 /** Resolve the pinned arrow input for bows-mode: manual damage or the selected catalog arrow. */
 function resolveArrowInput(opts: {
   isManualArrowMode: boolean
@@ -36,7 +45,8 @@ function resolveArrowInput(opts: {
   arrowProvenances: ReadonlyMap<string, TierProvenance>
 }): { arrowInput: ArcheryInput; arrowProv: TierProvenance } | null {
   if (opts.isManualArrowMode) {
-    const manualDamage = Number(opts.manualArrowDamage) || 0
+    const manualDamage = parseManualArrowDamage(opts.manualArrowDamage)
+    if (manualDamage === undefined) return null
     const arrowProv: TierProvenance = { kind: 'manual', damage: manualDamage }
     return {
       arrowProv,
