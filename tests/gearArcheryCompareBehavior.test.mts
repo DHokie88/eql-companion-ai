@@ -27,7 +27,7 @@ import {
   computeTotalDamage,
   computeCombinedRange,
 } from '../src/shared/planner/archeryCompare/provenance.ts'
-import { parseManualArrowDamage } from '../src/shared/planner/archeryCompare/rows.ts'
+import { parseManualArrowDamage, buildBowCompareRows, buildArrowCompareRows } from '../src/shared/planner/archeryCompare/rows.ts'
 import type { TierProvenance, ArcheryInput } from '../src/shared/planner/archeryCompare/types.ts'
 import type { GearRow } from '../src/shared/planner/gear.ts'
 
@@ -383,4 +383,61 @@ test('parseManualArrowDamage: zero and positive are valid, negative/empty/garbag
   assert.equal(parseManualArrowDamage('-5'), undefined, 'negative is REJECTED, not accepted')
   assert.equal(parseManualArrowDamage(''), undefined, 'empty is rejected (mode inactive)')
   assert.equal(parseManualArrowDamage('abc'), undefined, 'non-numeric is rejected')
+})
+
+// ---- Tests: manual mode isolation + filtered compared rows (PO/Bobby acceptance) ---------------
+
+function mkArrow(key: string, name: string, dmg: number): GearRow {
+  return { key, name, searchKey: name.toLowerCase(), slots: ['AMMO'], classes: [], races: [], flags: [], quest: false, playerCrafted: false, stats: { DMG: dmg }, effects: [] } as unknown as GearRow
+}
+function mkBow(key: string, name: string, dmg: number, delay: number): GearRow {
+  return { key, name, searchKey: name.toLowerCase(), slots: ['RANGE'], classes: [], races: [], flags: [], quest: false, playerCrafted: false, skill: 'Archery', stats: { DMG: dmg, DELAY: delay }, effects: [] } as unknown as GearRow
+}
+
+test('manual mode does NOT mutate catalog arrows; synthetic counterpart gets the manual value', () => {
+  const arrows = [mkArrow('a1', 'Arrow One', 5), mkArrow('a2', 'Arrow Two', 8)]
+  const bows = [mkBow('b1', 'Bow One', 20, 26)]
+  // Catalog provenance resolved WITHOUT manualDamage — the defect was passing manual to every arrow.
+  const catProv = new Map<string, TierProvenance>()
+  for (const a of arrows) catProv.set(a.key, resolveArrowProvenance({ row: a, ownershipMap: null, simulatedTier: 0, manualDamage: undefined, userSelectedSource: 'simulated' }))
+
+  // Bows mode with a MANUAL counterpart: only the synthetic arrow carries the manual damage.
+  const manualRows = buildBowCompareRows({
+    bows, arrows, selectedArrowKey: null, isManualArrowMode: true, manualArrowDamage: '99',
+    bowProvenances: new Map([['b1', { kind: 'simulated', tier: 0 }]]), arrowProvenances: catProv, equippedBaselineRatio: undefined,
+  })
+  assert.equal(manualRows.length, 1)
+  assert.equal(manualRows[0].upgradedArrowDamage.value, 99, 'synthetic counterpart gets the manual damage')
+  assert.equal(manualRows[0].arrowProvenance.kind, 'manual', 'synthetic counterpart is tagged manual')
+
+  // Arrows mode: catalog arrows keep their OWN distinct resolved values, NOT overwritten by manual.
+  const arrowRows = buildArrowCompareRows({
+    bows, arrows, selectedBowKey: 'b1', bowProvenances: new Map([['b1', { kind: 'simulated', tier: 0 }]]), arrowProvenances: catProv,
+  })
+  const d1 = arrowRows.find(r => r.arrowKey === 'a1')?.upgradedArrowDamage.value
+  const d2 = arrowRows.find(r => r.arrowKey === 'a2')?.upgradedArrowDamage.value
+  assert.equal(d1, 5, 'Arrow One keeps its own base value')
+  assert.equal(d2, 8, 'Arrow Two keeps its own base value')
+  assert.notEqual(d1, d2, 'arrow values stay DISTINCT after manual mode (the PO defect)')
+})
+
+test('filtered compared rows: compared set is filtered, counterpart resolves from full corpus', () => {
+  // FULL corpus: 3 bows; FILTERED corpus: 2 bows (bow-c hidden). Select an arrow present in the
+  // full dropdown corpus. Compared rows must be the FILTERED bows only, but the counterpart still
+  // resolves so rows ARE produced (the zero-rows defect).
+  const fullBows = [mkBow('bow-a', 'Bow A', 20, 26), mkBow('bow-b', 'Bow B', 25, 30), mkBow('bow-c', 'Bow C', 15, 20)]
+  const filteredBows = [mkBow('bow-a', 'Bow A', 20, 26), mkBow('bow-b', 'Bow B', 25, 30)]
+  const arrows = [mkArrow('arrow-a', 'Arrow A', 5)]
+  const bowProv = new Map<string, TierProvenance>()
+  for (const b of fullBows) bowProv.set(b.key, resolveBowProvenance({ row: b, ownershipMap: null, equippedBowKey: undefined, simulatedTier: 0, preferEquipped: false, userSelectedSource: 'simulated' }))
+  const arrowProv = new Map<string, TierProvenance>()
+  for (const a of arrows) arrowProv.set(a.key, resolveArrowProvenance({ row: a, ownershipMap: null, simulatedTier: 0, manualDamage: undefined, userSelectedSource: 'simulated' }))
+
+  const rows = buildBowCompareRows({
+    bows: filteredBows, arrows, selectedArrowKey: 'arrow-a', isManualArrowMode: false, manualArrowDamage: '',
+    bowProvenances: bowProv, arrowProvenances: arrowProv, equippedBaselineRatio: undefined,
+  })
+  assert.equal(rows.length, 2, 'compared rows are the FILTERED bows (2), not the full corpus (3)')
+  assert.ok(!rows.some(r => r.bowKey === 'bow-c'), 'bow-c is excluded by the filter on compared rows')
+  assert.ok(rows.every(r => r.arrowProvenance.kind === 'simulated'), 'counterpart resolved from full corpus')
 })
