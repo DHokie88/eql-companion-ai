@@ -24,9 +24,10 @@
  *   TSX_TSCONFIG_PATH=tsconfig.web.json node --import tsx --test tests/gearArcheryCompareInteraction.test.mts
  */
 
-import { test, describe, before, after, beforeEach } from 'node:test'
+import { test, describe, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { JSDOM } from 'jsdom'
+import type { GearRow } from '../src/shared/planner/gear.ts'
 
 // Setup jsdom environment BEFORE importing React/MUI/testing-library (ESM hoisting fix)
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
@@ -43,7 +44,7 @@ Object.defineProperty(globalThis, 'Node', { value: dom.window.Node, writable: tr
 Object.defineProperty(globalThis, 'Event', { value: dom.window.Event, writable: true, configurable: true })
 Object.defineProperty(globalThis, 'MouseEvent', { value: dom.window.MouseEvent, writable: true, configurable: true })
 Object.defineProperty(globalThis, 'getComputedStyle', { value: dom.window.getComputedStyle, writable: true, configurable: true })
-Object.defineProperty(globalThis, 'requestAnimationFrame', { value: (cb: any) => setTimeout(cb, 0), writable: true, configurable: true })
+Object.defineProperty(globalThis, 'requestAnimationFrame', { value: (cb: (ms?: number) => void) => setTimeout(() => cb(0), 0), writable: true, configurable: true })
 Object.defineProperty(globalThis, 'cancelAnimationFrame', { value: clearTimeout, writable: true, configurable: true })
 
 // Now dynamically import testing library and component (after globals are set)
@@ -53,90 +54,56 @@ const { ArcheryComparePanel } = await import('../src/renderer/src/features/gear/
 
 // ---- Test fixtures ----------------------------------------------------------------------------
 // NOTE: Names intentionally have NO +N suffix so that simulated tier (default 0) applies.
-// If a name had "+3", the explicit provenance would override simulated tier 0.
+// Under the tier-source fix, the source selection is honored EXCLUSIVELY: a "+3" name only applies
+// when the user selects the explicit source; the default simulated source ignores it.
 
-const BOW_PLAIN = {
-  key: 'bow-plain',
-  name: 'Longbow',           // no +N suffix → simulated tier applies
-  searchKey: 'longbow',
-  slots: ['RANGE'],
-  classes: [],
-  races: [],
-  flags: [],
-  quest: false,
-  playerCrafted: false,
-  skill: 'Archery',
-  stats: { DMG: 20, DELAY: 26, RANGE: '50' },
-  effects: [],
-}
-
-const BOW_PLUS3 = {
-  key: 'bow-plus3',
-  name: 'Composite Bow +3',  // has +3 → explicit tier 3 overrides simulated
-  searchKey: 'composite bow +3',
-  slots: ['RANGE'],
-  classes: [],
-  races: [],
-  flags: [],
-  quest: false,
-  playerCrafted: false,
-  skill: 'Archery',
-  stats: { DMG: 20, DELAY: 26, RANGE: '50' },
-  effects: [],
-}
-
-const BOW_FAST = {
-  key: 'bow-fast',
-  name: 'Quick Bow',         // no +N, different stats for sort testing
-  searchKey: 'quick bow',
-  slots: ['RANGE'],
-  classes: [],
-  races: [],
-  flags: [],
-  quest: false,
-  playerCrafted: false,
-  skill: 'Archery',
-  stats: { DMG: 10, DELAY: 15, RANGE: '40' },
-  effects: [],
-}
-
-const ARROW_STEEL = {
-  key: 'arrow-steel',
-  name: 'Steel Arrow',       // no +N → simulated tier applies
-  searchKey: 'steel arrow',
-  slots: ['AMMO'],
-  classes: [],
-  races: [],
-  flags: [],
-  quest: false,
-  playerCrafted: false,
-  stats: { DMG: 5, RANGE: '25' },
-  effects: [],
-}
-
-const ARROW_BROAD = {
-  key: 'arrow-broad',
-  name: 'Broad Arrow',       // no +N
-  searchKey: 'broad arrow',
-  slots: ['AMMO'],
-  classes: [],
-  races: [],
-  flags: [],
-  quest: false,
-  playerCrafted: false,
-  stats: { DMG: 8, RANGE: '30' },
-  effects: [],
-}
-
-const ROWS = [BOW_PLAIN, BOW_PLUS3, BOW_FAST, ARROW_STEEL, ARROW_BROAD]
-
-function makeProps(overrides: any = {}) {
+/** Build a minimal GearRow-shaped fixture. Only the fields the panel reads are stated. */
+function gearRow(partial: {
+  key: string
+  name: string
+  slot: 'RANGE' | 'AMMO'
+  dmg: number
+  delay?: number
+  range?: string
+  skill?: string
+}): GearRow {
   return {
-    rows: ROWS as any,
+    key: partial.key,
+    name: partial.name,
+    searchKey: partial.name.toLowerCase(),
+    slots: [partial.slot],
+    classes: [],
+    races: [],
+    flags: [],
+    quest: false,
+    playerCrafted: false,
+    skill: partial.skill,
+    stats: { DMG: partial.dmg, ...(partial.delay !== undefined ? { DELAY: partial.delay } : {}), ...(partial.range !== undefined ? { RANGE: partial.range } : {}) },
+    effects: [],
+  } as unknown as GearRow
+}
+
+const BOW_PLAIN = gearRow({ key: 'bow-plain', name: 'Longbow', slot: 'RANGE', dmg: 20, delay: 26, range: '50', skill: 'Archery' })
+const BOW_PLUS3 = gearRow({ key: 'bow-plus3', name: 'Composite Bow +3', slot: 'RANGE', dmg: 20, delay: 26, range: '50', skill: 'Archery' })
+const BOW_FAST = gearRow({ key: 'bow-fast', name: 'Quick Bow', slot: 'RANGE', dmg: 10, delay: 15, range: '40', skill: 'Archery' })
+const ARROW_STEEL = gearRow({ key: 'arrow-steel', name: 'Steel Arrow', slot: 'AMMO', dmg: 5, range: '25' })
+const ARROW_BROAD = gearRow({ key: 'arrow-broad', name: 'Broad Arrow', slot: 'AMMO', dmg: 8, range: '30' })
+
+const ROWS = [BOW_PLAIN, BOW_PLUS3, BOW_FAST, ARROW_STEEL, ARROW_BROAD] as unknown as GearRow[]
+
+function makeProps(overrides: Partial<{
+  rows: GearRow[]
+  globalUpgradeState: { full: number; fraction: number }
+  ownershipMap: Map<string, unknown> | null
+  equippedBySlot: Map<string, unknown>
+  onClose: () => void
+}> = {}) {
+  return {
+    rows: ROWS,
     globalUpgradeState: { full: 0, fraction: 0 },
     ownershipMap: new Map(),
     equippedBySlot: new Map(),
-    onClose: () => {},
+    onClose: () => void 0,
     ...overrides,
   }
 }
@@ -227,7 +194,8 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
       assert.ok(longbowRow, 'Longbow row should exist')
 
       const cells = getRowCells(longbowRow!)
-      // Column layout: Bow | Bow DMG | Bow Delay | Bow Only Ratio | Arrow DMG | Combined Ratio | ...
+      // Bow-mode column layout:
+      //   0 Bow | 1 Bow DMG | 2 Bow Delay | 3 Bow Only Ratio | 4 Arrow DMG | 5 Total DMG | 6 Combined Ratio | ...
       // Bow DMG at tier 0: 20 + floor(20 * 0 / 10) = 20
       assert.equal(cells[1], '20', `Longbow DMG should be 20 at tier 0, got "${cells[1]}"`)
       // Bow Delay: 26
@@ -238,15 +206,21 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
         `bow only ratio should be ~0.769, got ${bowOnlyRatio}`)
       // Arrow DMG: 5 (at tier 0)
       assert.equal(cells[4], '5', `arrow DMG should be 5, got "${cells[4]}"`)
+      // Total DMG: 20 + 5 = 25 (the numerator of the combined ratio)
+      assert.equal(cells[5], '25', `total DMG should be 25 (20+5), got "${cells[5]}"`)
       // Combined Ratio: (20 + 5) / 26 = 0.962
-      const combinedRatio = parseNumericCell(longbowRow!.querySelectorAll('td')[5])
+      const combinedRatio = parseNumericCell(longbowRow!.querySelectorAll('td')[6])
       assert.ok(combinedRatio !== null && Math.abs(combinedRatio - 0.962) < 0.01,
         `combined ratio should be ~0.962, got ${combinedRatio}`)
     })
   })
 
-  // ---- Test 3: Explicit +N in name overrides simulated tier ----
-  test('bow with +N in name uses explicit tier, not simulated', async () => {
+  // ---- Test 3: Tier source is honored EXCLUSIVELY (the core defect fix) ----
+  // The task requires: "Explicitly honor independent tier-source selections, do not infer missing
+  // owned/equipped tier." Under the DEFAULT simulated source, a bow named "+3" must resolve to the
+  // SIMULATED tier (0), NOT to the explicit +3 in its name. The old priority chain let the name win;
+  // that was the bug. Selecting the explicit source is what makes the name's tier apply.
+  test('default simulated source ignores +N in name; explicit source honors it', async () => {
     render(createElement(ArcheryComparePanel, makeProps()))
 
     const arrowSelect = getSelectNativeInput('Select Arrow')
@@ -258,13 +232,41 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
       assert.ok(plus3Row, 'Composite Bow +3 row should exist')
 
       const cells = getRowCells(plus3Row!)
-      // Composite Bow +3: DMG=20, explicit tier 3
-      // Upgraded damage = 20 + floor(20 * 3 / 10) = 20 + 6 = 26
-      assert.equal(cells[1], '26', `Composite Bow +3 DMG should be 26 (20+floor(20*3/10)), got "${cells[1]}"`)
-      // Provenance chip should show "Explicit (+N) (+3)"
-      const provCells = cells.slice(-2) // last 2 cells are provenance
-      assert.ok(provCells[0].includes('Explicit'), `bow provenance should be Explicit, got "${provCells[0]}"`)
-      assert.ok(provCells[0].includes('+3'), `bow provenance should show +3, got "${provCells[0]}"`)
+      // DEFAULT = simulated tier 0: the +3 in the name is NOT consulted.
+      // DMG=20 at simulated tier 0 → 20 + floor(20 * 0 / 10) = 20 (NOT 26).
+      assert.equal(cells[1], '20',
+        `under simulated source, Composite Bow +3 DMG should be 20 (simulated tier 0, name ignored), got "${cells[1]}"`)
+      // Provenance chip should show "Simulated (+0)", NOT "Explicit".
+      const provCells = cells.slice(-2)
+      assert.ok(provCells[0].includes('Simulated'),
+        `under simulated source, bow provenance should be Simulated, got "${provCells[0]}"`)
+    })
+
+    // Now switch the bow tier source to EXPLICIT — the name's +3 must now apply.
+    const bowProvSelect = getSelectNativeInput('Bow Tier Source')
+    fireEvent.change(bowProvSelect, { target: { value: 'explicit' } })
+
+    await waitFor(() => {
+      const rows = getTableRows()
+      const plus3Row = rows.find(r => r.textContent?.includes('Composite Bow +3'))
+      assert.ok(plus3Row, 'Composite Bow +3 row should exist after source change')
+
+      const cells = getRowCells(plus3Row!)
+      // EXPLICIT source: DMG=20, explicit tier 3 → 20 + floor(20 * 3 / 10) = 20 + 6 = 26.
+      assert.equal(cells[1], '26',
+        `under explicit source, Composite Bow +3 DMG should be 26 (20+floor(20*3/10)), got "${cells[1]}"`)
+      const provCells = cells.slice(-2)
+      assert.ok(provCells[0].includes('Explicit'),
+        `under explicit source, bow provenance should be Explicit, got "${provCells[0]}"`)
+      assert.ok(provCells[0].includes('+3'),
+        `under explicit source, bow provenance should show +3, got "${provCells[0]}"`)
+
+      // The plain Longbow (no +N) under explicit source has NO explicit tier → unknown, NOT 20.
+      const longbowRow = rows.find(r => r.textContent?.includes('Longbow') && !r.textContent?.includes('Quick'))
+      assert.ok(longbowRow, 'Longbow row should exist')
+      const longbowCells = getRowCells(longbowRow!)
+      assert.equal(longbowCells[1], '-',
+        `under explicit source, Longbow (no +N) DMG should be unknown "-", got "${longbowCells[1]}"`)
     })
   })
 
@@ -350,11 +352,13 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
       const cells = getRowCells(longbowRow!)
       // Longbow: DMG=20, DELAY=26, tier 0 → upgraded=20
       // Manual arrow: damage=10
+      // Bow-mode columns: 1 Bow DMG | 4 Arrow DMG | 5 Total DMG | 6 Combined Ratio
       // Combined = (20 + 10) / 26 = 1.154
       assert.equal(cells[1], '20', `Longbow DMG should be 20, got "${cells[1]}"`)
       assert.equal(cells[4], '10', `arrow DMG (manual) should be 10, got "${cells[4]}"`)
+      assert.equal(cells[5], '30', `total DMG should be 30 (20+10), got "${cells[5]}"`)
 
-      const combinedRatio = parseNumericCell(longbowRow!.querySelectorAll('td')[5])
+      const combinedRatio = parseNumericCell(longbowRow!.querySelectorAll('td')[6])
       assert.ok(combinedRatio !== null && Math.abs(combinedRatio - 1.154) < 0.01,
         `combined ratio should be ~1.154, got ${combinedRatio}`)
 
@@ -444,8 +448,8 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
       assert.notEqual(cells[1], '-', 'bow DMG should not be unknown at tier 0')
       assert.equal(cells[1], '20', `bow DMG should be 20 at tier 0, got "${cells[1]}"`)
 
-      // Combined ratio should be a number, not "-"
-      assert.notEqual(cells[5], '-', 'combined ratio should not be unknown at tier 0')
+      // Combined ratio (column 6) should be a number, not "-"
+      assert.notEqual(cells[6], '-', 'combined ratio should not be unknown at tier 0')
 
       // Provenance should show "Simulated (+0)" not "Unknown"
       const provCells = cells.slice(-2)
@@ -465,12 +469,6 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
     await waitFor(() => {
       const rows = getTableRows()
       assert.ok(rows.length === 3, 'should have 3 bow rows')
-    })
-
-    // Get initial order (sorted by combinedRatio desc by default)
-    const initialOrder = getTableRows().map(r => {
-      const cells = getRowCells(r)
-      return cells[0]
     })
 
     // Change sort to "name" (ascending by default when switching)
@@ -517,10 +515,13 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
       assert.ok(steelRow, 'Steel Arrow row should exist')
 
       const cells = getRowCells(steelRow!)
+      // Arrow-mode column layout:
+      //   0 Arrow | 1 Arrow DMG | 2 Bow DMG | 3 Total DMG | 4 Bow Delay | 5 Bow Only Ratio | 6 Combined Ratio | ...
       // Arrow DMG at tier 0: 5
       // Bow DMG (Longbow at tier 0): 20
-      // Combined = (20 + 5) / 26 = 0.962
-      const combinedRatio = parseNumericCell(steelRow!.querySelectorAll('td')[3])
+      // Total DMG: 25, Combined = (20 + 5) / 26 = 0.962
+      assert.equal(cells[3], '25', `total DMG in arrows mode should be 25 (20+5), got "${cells[3]}"`)
+      const combinedRatio = parseNumericCell(steelRow!.querySelectorAll('td')[6])
       assert.ok(combinedRatio !== null && Math.abs(combinedRatio - 0.962) < 0.01,
         `combined ratio in arrows mode should be ~0.962, got ${combinedRatio}`)
     })
@@ -567,7 +568,7 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
   })
 
   // ---- Test 13: Manual damage edge cases (invalid/empty vs genuine) ----
-  test('manual damage: zero is valid, negative is accepted, genuine positive computes correctly', async () => {
+  test('manual damage: zero is valid, genuine positive computes correctly (negative rejected at parse)', async () => {
     render(createElement(ArcheryComparePanel, makeProps()))
 
     // Select manual arrow mode
@@ -592,8 +593,10 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
       assert.ok(longbowRow, 'Longbow row should exist')
       const cells = getRowCells(longbowRow!)
       // Arrow DMG should be 0 (manual), combined = (20 + 0) / 26 = 0.769
+      // Bow-mode columns: 4 Arrow DMG | 5 Total DMG | 6 Combined Ratio
       assert.equal(cells[4], '0', `arrow DMG (manual zero) should be 0, got "${cells[4]}"`)
-      const combinedRatio = parseNumericCell(longbowRow!.querySelectorAll('td')[5])
+      assert.equal(cells[5], '20', `total DMG (manual zero) should be 20 (20+0), got "${cells[5]}"`)
+      const combinedRatio = parseNumericCell(longbowRow!.querySelectorAll('td')[6])
       assert.ok(combinedRatio !== null && Math.abs(combinedRatio - 0.769) < 0.01,
         `combined ratio with zero manual should be ~0.769, got ${combinedRatio}`)
     })
@@ -607,7 +610,8 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
       const cells = getRowCells(longbowRow!)
       // Arrow DMG should be 7, combined = (20 + 7) / 26 = 1.038
       assert.equal(cells[4], '7', `arrow DMG (manual 7) should be 7, got "${cells[4]}"`)
-      const combinedRatio = parseNumericCell(longbowRow!.querySelectorAll('td')[5])
+      assert.equal(cells[5], '27', `total DMG (manual 7) should be 27 (20+7), got "${cells[5]}"`)
+      const combinedRatio = parseNumericCell(longbowRow!.querySelectorAll('td')[6])
       assert.ok(combinedRatio !== null && Math.abs(combinedRatio - 1.038) < 0.01,
         `combined ratio with manual 7 should be ~1.038, got ${combinedRatio}`)
     })
@@ -618,7 +622,7 @@ describe('ArcheryComparePanel UI Interaction Tests', () => {
     // Simulate the GearView's weapon filter: only archery bows and arrows in the rows
     const filteredRows = [BOW_PLAIN, BOW_FAST, ARROW_STEEL]  // no non-archery items
 
-    render(createElement(ArcheryComparePanel, makeProps({ rows: filteredRows as any })))
+    render(createElement(ArcheryComparePanel, makeProps({ rows: filteredRows as unknown as GearRow[] })))
 
     // Select arrow
     const arrowSelect = getSelectNativeInput('Select Arrow')

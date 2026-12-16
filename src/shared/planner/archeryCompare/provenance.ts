@@ -63,19 +63,18 @@ function tryExplicitTier(row: GearRow): TierProvenance | null {
 /** Try to get equipped tier from ownership map or name. */
 function tryEquippedTier(opts: BowProvenanceOptions): TierProvenance | null {
   const { row, ownershipMap, equippedBowKey, preferEquipped } = opts
-  if (preferEquipped && equippedBowKey && row.key === equippedBowKey && ownershipMap) {
-    const owned = ownershipMap.get(row.key)
-    if (owned?.facts.length) {
-      const equippedFact = owned.facts.find(f => f.place === 'equipped')
-      if (equippedFact?.tier !== undefined) {
-        return { kind: 'equipped', tier: equippedFact.tier }
-      }
-    }
-    // Fall back to name tier if available
-    const nameTier = extractTierFromName(row.name)
-    if (nameTier !== undefined) {
-      return { kind: 'equipped', tier: nameTier }
-    }
+  if (!preferEquipped || !equippedBowKey || row.key !== equippedBowKey) return null
+  // The dump's `equipped` fact is the strongest evidence of what is actually worn.
+  const owned = ownershipMap?.get(row.key)
+  const equippedFact = owned?.facts.find(f => f.place === 'equipped')
+  if (equippedFact?.tier !== undefined) {
+    return { kind: 'equipped', tier: equippedFact.tier }
+  }
+  // The name's +N is the only other evidence a worn item carries — honoured even when no dump
+  // exists, so the `equipped` source is consistent with or without an inventory dump.
+  const nameTier = extractTierFromName(row.name)
+  if (nameTier !== undefined) {
+    return { kind: 'equipped', tier: nameTier }
   }
   return null
 }
@@ -307,12 +306,39 @@ export function computeCombinedRatio(
   }
 }
 
-/** Compute combined range when both bow and arrow have reliable range. */
+/**
+ * Total damage: upgraded bow DMG + upgraded arrow DMG — the numerator of the combined ratio.
+ * Unknown if either side is unknown (never collapses a missing half to zero).
+ */
+export function computeTotalDamage(bowDamage: TaggedValue, arrowDamage: TaggedValue): TaggedValue {
+  if (bowDamage.kind === 'unknown') {
+    return { kind: 'unknown', value: 0, provenance: bowDamage.provenance, reason: bowDamage.reason }
+  }
+  if (arrowDamage.kind === 'unknown') {
+    return { kind: 'unknown', value: 0, provenance: arrowDamage.provenance, reason: arrowDamage.reason }
+  }
+  return {
+    kind: 'known',
+    value: bowDamage.value + arrowDamage.value,
+    provenance: bowDamage.provenance,
+  }
+}
+
+/**
+ * Compute combined range when both bow and arrow have reliable range.
+ *
+ * HONESTY CONSTRAINT (Bobby / PO): the EQL arrow-range scaling semantics are UNDOCUMENTED — the
+ * committed scaling engine scales weapon RANGE by +10/tier but never states that AMMO range does,
+ * and the research (t_a2f50122) found no source proving arrows upgrade by bow tier. We therefore
+ * NEVER present `bowRange + arrowRange + 10 * tier` as a `known` value. When both base ranges are
+ * single numbers we return the plain SUM of the two BASE ranges as a `derived` value (addition of
+ * two stated numbers is arithmetic, not a scaling claim); any tier-scaled or single-sided case is
+ * `unknown` with a reason. This keeps the column honest instead of inventing a verified number.
+ */
 export function computeCombinedRange(
   bowRange: string | undefined,
   arrowRange: string | undefined,
-  bowProvenance: TierProvenance,
-  arrowProvenance: TierProvenance
+  bowProvenance: TierProvenance
 ): TaggedValue {
   const parseRange = (range: string | undefined): number | undefined => {
     if (!range) return undefined
@@ -332,31 +358,16 @@ export function computeCombinedRange(
     }
   }
 
-  // Range scales by +10 per whole tier (per itemUpgrade.ts)
-  // For combined range we need to know the tier - if unknown, we can't reliably compute
-  if (bowProvenance.kind === 'unknown' || arrowProvenance.kind === 'unknown') {
-    return {
-      kind: 'unknown',
-      value: 0,
-      provenance: bowProvenance,
-      reason: 'Cannot compute upgraded range without tier for both items',
-    }
-  }
-
-  // Use the higher tier for range scaling (conservative)
-  const getProvenanceTier = (prov: TierProvenance): number => {
-    if (prov.kind === 'manual') return 0
-    if ('tier' in prov) return (prov as { tier: number }).tier ?? 0
-    return 0
-  }
-  const bowTier = getProvenanceTier(bowProvenance)
-  const arrowTier = getProvenanceTier(arrowProvenance)
-  const effectiveTier = Math.max(bowTier, arrowTier)
-
+  // Both base ranges are stated single numbers: report their plain sum as DERIVED (arithmetic on two
+  // stated values). We deliberately do NOT apply any tier scaling to the sum, because arrow-range
+  // scaling is not documented in the committed engine or the EQL research — presenting a tier-scaled
+  // total as `known` would be an invented verification. The caller may still choose to display this
+  // derived figure; it is labelled `derived`, never `known`.
   return {
-    kind: 'known',
-    value: bowRangeNum + arrowRangeNum + 10 * effectiveTier,
+    kind: 'derived',
+    value: bowRangeNum + arrowRangeNum,
     provenance: bowProvenance,
+    reason: 'Sum of stated base ranges; arrow-range tier scaling is undocumented in EQL',
   }
 }
 
@@ -373,6 +384,7 @@ export function computeArcheryPair(opts: ComputePairOptions): {
   bowResult: ArcheryDamageResult
   arrowResult: ArcheryDamageResult
   bowOnlyRatio: TaggedValue
+  totalDamage: TaggedValue
   combinedRatio: TaggedValue
   combinedRange: TaggedValue
   inputs: {
@@ -387,18 +399,19 @@ export function computeArcheryPair(opts: ComputePairOptions): {
   const arrowResult = computeUpgradedDamage(opts.arrow.row.dmg, opts.arrow.provenance)
 
   const bowOnlyRatio = computeBowOnlyRatio(bowResult.upgradedDamage, opts.bow.row.atkDelay)
+  const totalDamage = computeTotalDamage(bowResult.upgradedDamage, arrowResult.upgradedDamage)
   const combinedRatio = computeCombinedRatio(bowResult.upgradedDamage, arrowResult.upgradedDamage, opts.bow.row.atkDelay)
   const combinedRange = computeCombinedRange(
     opts.bow.row.range,
     opts.arrow.row.range,
-    opts.bow.provenance,
-    opts.arrow.provenance
+    opts.bow.provenance
   )
 
   return {
     bowResult,
     arrowResult,
     bowOnlyRatio,
+    totalDamage,
     combinedRatio,
     combinedRange,
     inputs: {

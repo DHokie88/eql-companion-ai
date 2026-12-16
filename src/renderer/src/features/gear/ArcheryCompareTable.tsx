@@ -27,6 +27,7 @@ function BowHeader({ showRange, showBaseline }: { showRange: boolean; showBaseli
       <TableCell align="right">Bow Delay</TableCell>
       <TableCell align="right">Bow Only Ratio</TableCell>
       <TableCell align="right">Arrow DMG</TableCell>
+      <TableCell align="right">Total DMG</TableCell>
       <TableCell align="right">Combined Ratio</TableCell>
       {showRange && <TableCell align="right">Combined Range</TableCell>}
       {showBaseline && <TableCell align="right">vs Equipped</TableCell>}
@@ -42,6 +43,9 @@ function ArrowHeader({ showRange }: { showRange: boolean }): JSX.Element {
       <TableCell>Arrow</TableCell>
       <TableCell align="right">Arrow DMG</TableCell>
       <TableCell align="right">Bow DMG</TableCell>
+      <TableCell align="right">Total DMG</TableCell>
+      <TableCell align="right">Bow Delay</TableCell>
+      <TableCell align="right">Bow Only Ratio</TableCell>
       <TableCell align="right">Combined Ratio</TableCell>
       {showRange && <TableCell align="right">Combined Range</TableCell>}
       <TableCell>Bow Provenance</TableCell>
@@ -65,6 +69,7 @@ function BowRow({ row, isSelected, onSelect, showRange, showBaseline }: {
       <TableCell align="right">{row.bowDelay ?? '-'}</TableCell>
       <TaggedValueCell value={row.bowOnlyRatio} formatter={formatRatio} />
       <TaggedValueCell value={row.upgradedArrowDamage} formatter={formatDamage} />
+      <TaggedValueCell value={row.totalDamage} formatter={formatDamage} />
       <TaggedValueCell value={row.combinedRatio} formatter={formatRatio} />
       {showRange && <TaggedValueCell value={row.combinedRange} formatter={formatRange} />}
       {showBaseline && row.equippedBaselineDiff && (
@@ -91,6 +96,9 @@ function ArrowRow({ row, isSelected, onSelect, showRange }: {
       </TableCell>
       <TaggedValueCell value={row.upgradedArrowDamage} formatter={formatDamage} />
       <TaggedValueCell value={row.upgradedBowDamage} formatter={formatDamage} />
+      <TaggedValueCell value={row.totalDamage} formatter={formatDamage} />
+      <TableCell align="right">{row.bowDelay ?? '-'}</TableCell>
+      <TaggedValueCell value={row.bowOnlyRatio} formatter={formatRatio} />
       <TaggedValueCell value={row.combinedRatio} formatter={formatRatio} />
       {showRange && <TaggedValueCell value={row.combinedRange} formatter={formatRange} />}
       <TableCell><ProvenanceChip provenance={row.bowProvenance} /></TableCell>
@@ -129,7 +137,7 @@ export function ArcheryTable({
           }
           {rows.length === 0 && (
             <TableRow>
-              <TableCell colSpan={isBows ? 9 : 6} align="center" sx={{ py: 3 }}>
+              <TableCell colSpan={isBows ? (showRange ? 11 : showBaseline ? 10 : 9) : (showRange ? 9 : 8)} align="center" sx={{ py: 3 }}>
                 {isBows ? 'No bows found. Select an arrow first.' : 'No arrows found. Select a bow first.'}
               </TableCell>
             </TableRow>

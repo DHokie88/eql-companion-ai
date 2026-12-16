@@ -114,6 +114,8 @@ export interface BowCompareRow {
   readonly bowRange: string | undefined
   readonly upgradedBowDamage: TaggedValue
   readonly upgradedArrowDamage: TaggedValue
+  /** Upgraded bow DMG + upgraded arrow DMG — the numerator of the combined ratio. */
+  readonly totalDamage: TaggedValue
   readonly bowOnlyRatio: TaggedValue
   readonly combinedRatio: TaggedValue
   readonly combinedRange: TaggedValue
@@ -131,6 +133,12 @@ export interface ArrowCompareRow {
   readonly arrowRange: string | undefined
   readonly upgradedBowDamage: TaggedValue
   readonly upgradedArrowDamage: TaggedValue
+  /** Upgraded bow DMG + upgraded arrow DMG — the numerator of the combined ratio. */
+  readonly totalDamage: TaggedValue
+  /** The pinned bow's attack delay (the combined-ratio denominator), surfaced in arrow mode too. */
+  readonly bowDelay: number | undefined
+  /** Upgraded bow DMG / bow delay — the bow-only ratio, surfaced in arrow mode too. */
+  readonly bowOnlyRatio: TaggedValue
   readonly combinedRatio: TaggedValue
   readonly combinedRange: TaggedValue
   readonly bowProvenance: TierProvenance

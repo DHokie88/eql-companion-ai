@@ -219,33 +219,37 @@ test('computeCombinedRatio: unknown arrow damage propagates unknown', () => {
   assert.equal(ratio.reason, 'arrow unknown')
 })
 
-test('computeCombinedRange: both ranges known and tiers known returns sum + tier bonus', () => {
+test('computeCombinedRange: both ranges known returns plain base sum as derived (no tier scaling)', () => {
   const bowProv: TierProvenance = { kind: 'simulated', tier: 2 }
-  const arrowProv: TierProvenance = { kind: 'owned', tier: 3, place: 'inventory' }
-  const range = computeCombinedRange('150', '100', bowProv, arrowProv)
-  assert.equal(range.kind, 'known')
-  // 150 + 100 + 10 * max(2, 3) = 250 + 30 = 280
-  assert.equal(range.value, 280)
+  const range = computeCombinedRange('150', '100', bowProv)
+  // Arrow-range tier scaling is UNDOCUMENTED in EQL, so the combined range is never a `known`
+  // tier-scaled figure. It is the plain sum of the two STATED base ranges, labelled `derived`.
+  // 150 + 100 = 250 (NO +10*tier — that would be an invented verification).
+  assert.equal(range.kind, 'derived')
+  assert.equal(range.value, 250)
+  assert.ok(range.reason?.includes('undocumented'), 'derived range must carry the honesty reason')
 })
 
 test('computeCombinedRange: missing range returns unknown', () => {
   const bowProv: TierProvenance = { kind: 'simulated', tier: 2 }
-  const arrowProv: TierProvenance = { kind: 'owned', tier: 3, place: 'inventory' }
-  const range = computeCombinedRange('150', undefined, bowProv, arrowProv)
+  const range = computeCombinedRange('150', undefined, bowProv)
   assert.equal(range.kind, 'unknown')
 })
 
-test('computeCombinedRange: unknown provenance returns unknown', () => {
+test('computeCombinedRange: unknown provenance still returns derived base sum (range is a stated fact, not a tier claim)', () => {
   const bowProv: TierProvenance = { kind: 'unknown' }
-  const arrowProv: TierProvenance = { kind: 'owned', tier: 3, place: 'inventory' }
-  const range = computeCombinedRange('150', '100', bowProv, arrowProv)
-  assert.equal(range.kind, 'unknown')
+  const range = computeCombinedRange('150', '100', bowProv)
+  // The combined range is the sum of two STATED base ranges — a fact about the items, independent of
+  // tier provenance. It is `derived` (never `known`, never tier-scaled) even when provenance is
+  // unknown, because the base ranges themselves are stated. Unknown PROVENANCE does not make the
+  // stated base ranges unknown.
+  assert.equal(range.kind, 'derived')
+  assert.equal(range.value, 250)
 })
 
 test('computeCombinedRange: non-numeric range returns unknown', () => {
   const bowProv: TierProvenance = { kind: 'simulated', tier: 2 }
-  const arrowProv: TierProvenance = { kind: 'owned', tier: 3, place: 'inventory' }
-  const range = computeCombinedRange('50/75/100', '100', bowProv, arrowProv)
+  const range = computeCombinedRange('50/75/100', '100', bowProv)
   assert.equal(range.kind, 'unknown')
 })
 

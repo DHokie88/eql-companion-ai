@@ -23,10 +23,30 @@ import assert from 'node:assert/strict'
 import { 
   resolveBowProvenance, 
   resolveArrowProvenance,
-  computeArcheryPair 
+  computeArcheryPair,
+  computeTotalDamage,
+  computeCombinedRange,
 } from '../src/shared/planner/archeryCompare/provenance.ts'
-import type { TierProvenance } from '../src/shared/planner/archeryCompare/types.ts'
+import { parseManualArrowDamage } from '../src/shared/planner/archeryCompare/rows.ts'
+import type { TierProvenance, ArcheryInput } from '../src/shared/planner/archeryCompare/types.ts'
 import type { GearRow } from '../src/shared/planner/gear.ts'
+
+// ---- Typed helpers (replace the `as any` casts the first cut used) --------------------------------
+
+/** Build an ArcheryInput row literal — the shape computeArcheryPair reads. */
+function inputRow(p: { key: string; name: string; dmg: number; atkDelay?: number; range?: string }): ArcheryInput['row'] {
+  return { key: p.key, name: p.name, dmg: p.dmg, atkDelay: p.atkDelay, range: p.range }
+}
+
+/** Read the `tier` off a provenance that is known to carry one (test asserts the kind first). */
+function tierOf(prov: TierProvenance): number {
+  return 'tier' in prov ? prov.tier : NaN
+}
+
+/** Read the `damage` off a manual provenance. */
+function damageOf(prov: TierProvenance): number {
+  return prov.kind === 'manual' ? prov.damage : NaN
+}
 
 // ---- Test fixtures ---------------------------------------------------------------------------
 
@@ -125,7 +145,7 @@ test('resolveBowProvenance: simulated tier 0 is valid (defect #3 fix)', () => {
   
   // Tier 0 should be a valid simulated provenance, not undefined or unknown
   assert.equal(prov.kind, 'simulated', 'tier 0 produces simulated provenance')
-  assert.equal((prov as any).tier, 0, 'tier is exactly 0, not undefined')
+  assert.equal(tierOf(prov), 0, 'tier is exactly 0, not undefined')
 })
 
 test('resolveArrowProvenance: simulated tier 0 is valid (defect #3 fix)', () => {
@@ -135,7 +155,7 @@ test('resolveArrowProvenance: simulated tier 0 is valid (defect #3 fix)', () => 
   
   // Tier 0 should be a valid simulated provenance
   assert.equal(prov.kind, 'simulated', 'tier 0 produces simulated provenance')
-  assert.equal((prov as any).tier, 0, 'tier is exactly 0, not undefined')
+  assert.equal(tierOf(prov), 0, 'tier is exactly 0, not undefined')
 })
 
 test('resolveBowProvenance: manual mode is not applicable to bows', () => {
@@ -155,7 +175,7 @@ test('resolveArrowProvenance: manual damage takes priority', () => {
   const prov = resolveArrowProvenance({ row: MOCK_ARROW, ownershipMap: null, simulatedTier: 5, manualDamage: 99 })
   
   assert.equal(prov.kind, 'manual', 'manual damage is used when provided')
-  assert.equal((prov as any).damage, 99, 'manual damage value is preserved')
+  assert.equal(damageOf(prov), 99, 'manual damage value is preserved')
 })
 
 // ---- Tests: Combined formula computation ------------------------------------------------------
@@ -166,8 +186,8 @@ test('computeArcheryPair: computes bowOnlyRatio correctly', () => {
   
   // computeArcheryPair expects ArcheryInput.row with { dmg, atkDelay, range }, not GearRow.stats
   const result = computeArcheryPair({
-    bow: { row: { key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' } as any, provenance: bowProv },
-    arrow: { row: { key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' } as any, provenance: arrowProv }
+    bow: { row: inputRow({ key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' }), provenance: bowProv },
+    arrow: { row: inputRow({ key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' }), provenance: arrowProv }
   })
   
   // bowOnlyRatio = upgradedBowDamage / bowDelay
@@ -182,8 +202,8 @@ test('computeArcheryPair: computes combinedRatio correctly', () => {
   const arrowProv: TierProvenance = { kind: 'simulated', tier: 2 }
   
   const result = computeArcheryPair({
-    bow: { row: { key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' } as any, provenance: bowProv },
-    arrow: { row: { key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' } as any, provenance: arrowProv }
+    bow: { row: inputRow({ key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' }), provenance: bowProv },
+    arrow: { row: inputRow({ key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' }), provenance: arrowProv }
   })
   
   // combinedRatio = (upgradedBowDamage + upgradedArrowDamage) / bowDelay
@@ -198,8 +218,8 @@ test('computeArcheryPair: unknown arrow damage propagates to combinedRatio', () 
   const arrowProv: TierProvenance = { kind: 'unknown' }
   
   const result = computeArcheryPair({
-    bow: { row: { key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' } as any, provenance: bowProv },
-    arrow: { row: { key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' } as any, provenance: arrowProv }
+    bow: { row: inputRow({ key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' }), provenance: bowProv },
+    arrow: { row: inputRow({ key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' }), provenance: arrowProv }
   })
   
   // When arrow damage is unknown, combinedRatio should be unknown
@@ -224,8 +244,8 @@ test('Independent selection: bow and arrow selections do not cross-clear', () =>
   
   // Compute a pair with both bow and arrow selected
   const result = computeArcheryPair({
-    bow: { row: { key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' } as any, provenance: bowProv },
-    arrow: { row: { key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' } as any, provenance: arrowProv }
+    bow: { row: inputRow({ key: 'test-bow', name: 'Test Bow', dmg: 20, atkDelay: 26, range: '150' }), provenance: bowProv },
+    arrow: { row: inputRow({ key: 'test-arrow', name: 'Test Arrow', dmg: 5, atkDelay: undefined, range: '100' }), provenance: arrowProv }
   })
   
   // Both should have valid results
@@ -287,4 +307,80 @@ test('Manual arrow mode: isManualArrowMode requires showManualArrow AND manualAr
   
   // Case 4: showManualArrow=true, manualArrowDamage="10"
   assert.equal(computeIsManualArrowMode(true, '10'), true, 'mode active when both conditions are met')
+})
+// ---- Tests: Total DMG, honest range, equipped-baseline tier (PO/Bobby acceptance) ---------------
+
+test('computeTotalDamage: sums upgraded bow + arrow damage when both known', () => {
+  const bow: TierProvenance = { kind: 'simulated', tier: 2 }
+  const result = computeArcheryPair({
+    bow: { row: inputRow({ key: 'b', name: 'B', dmg: 20, atkDelay: 26, range: '150' }), provenance: bow },
+    arrow: { row: inputRow({ key: 'a', name: 'A', dmg: 5, range: '100' }), provenance: bow },
+  })
+  // bow 20@2 = 24, arrow 5@2 = 6, total = 30
+  assert.equal(result.totalDamage.kind, 'known')
+  assert.equal(result.totalDamage.value, 30, 'totalDamage is upgraded bow + upgraded arrow')
+})
+
+test('computeTotalDamage: unknown when either side is unknown (never collapses to zero)', () => {
+  const known: TierProvenance = { kind: 'simulated', tier: 2 }
+  const unknown: TierProvenance = { kind: 'unknown' }
+  const tv = computeTotalDamage(
+    { kind: 'known', value: 24, provenance: known },
+    { kind: 'unknown', value: 0, provenance: unknown, reason: 'no tier' }
+  )
+  assert.equal(tv.kind, 'unknown', 'total is unknown when a half is unknown')
+  assert.equal(tv.value, 0, 'unknown total carries value 0 but is tagged unknown')
+})
+
+test('computeCombinedRange: never presents tier-scaled range as known (arrow scaling undocumented)', () => {
+  // Even with both tiers known, the combined range is a DERIVED base sum, never a known tier-scaled figure.
+  const range = computeCombinedRange('150', '100', { kind: 'simulated', tier: 3 })
+  assert.equal(range.kind, 'derived', 'combined range is derived, not known')
+  assert.equal(range.value, 250, 'derived value is the plain base sum 150+100, no +10*tier')
+  assert.ok(range.reason?.includes('undocumented'), 'carries the honesty reason')
+})
+
+test('equipped-baseline tier: owned dump equipped fact is the actual worn tier', () => {
+  // The baseline must use the ACTUAL equipped tier from the dump, not a simulated selection.
+  // resolveBowProvenance with userSelectedSource 'equipped' reads the equipped fact.
+  const bow = { ...MOCK_BOW, key: 'eq-bow', name: 'Equipped Bow' } as unknown as GearRow
+  const ownership = new Map([['eq-bow', {
+    facts: [{ place: 'equipped', tier: 5, count: 1 }, { place: 'bank', tier: 2, count: 1 }],
+    exaltations: 0, owned: true, looted: false, lootedNotInDump: false,
+  }]])
+  const prov = resolveBowProvenance({
+    row: bow, ownershipMap: ownership as never, equippedBowKey: 'eq-bow',
+    simulatedTier: 0, preferEquipped: true, userSelectedSource: 'equipped',
+  })
+  assert.equal(prov.kind, 'equipped', 'equipped source resolves the equipped fact')
+  assert.equal(tierOf(prov), 5, 'the ACTUAL equipped tier (5), not the bank copy (2) or simulated (0)')
+})
+
+test('equipped-baseline tier: absent equipped fact falls back to name +N, else unknown', () => {
+  // No dump fact → name's +N is the only evidence a worn item carries.
+  const namedBow = { ...MOCK_BOW, key: 'n', name: 'Worn Bow +4' } as unknown as GearRow
+  const provNamed = resolveBowProvenance({
+    row: namedBow, ownershipMap: null, equippedBowKey: 'n',
+    simulatedTier: 0, preferEquipped: true, userSelectedSource: 'equipped',
+  })
+  assert.equal(provNamed.kind, 'equipped', 'name +N supplies the equipped tier when no dump fact')
+  assert.equal(tierOf(provNamed), 4)
+
+  // Neither dump fact nor name → unknown (never a simulated guess for the baseline).
+  const plainBow = { ...MOCK_BOW, key: 'p', name: 'Plain Worn Bow' } as unknown as GearRow
+  const provPlain = resolveBowProvenance({
+    row: plainBow, ownershipMap: null, equippedBowKey: 'p',
+    simulatedTier: 7, preferEquipped: true, userSelectedSource: 'equipped',
+  })
+  assert.equal(provPlain.kind, 'unknown', 'absent equipped evidence stays unknown, not simulated 7')
+})
+
+test('parseManualArrowDamage: zero and positive are valid, negative/empty/garbage are rejected', () => {
+  // The manual-damage entry validates its input. Zero is a genuine value; negative damage is not
+  // physically meaningful and is rejected (returns undefined) rather than silently accepted.
+  assert.equal(parseManualArrowDamage('0'), 0, 'zero is a valid manual damage')
+  assert.equal(parseManualArrowDamage('7'), 7, 'positive is valid')
+  assert.equal(parseManualArrowDamage('-5'), undefined, 'negative is REJECTED, not accepted')
+  assert.equal(parseManualArrowDamage(''), undefined, 'empty is rejected (mode inactive)')
+  assert.equal(parseManualArrowDamage('abc'), undefined, 'non-numeric is rejected')
 })
