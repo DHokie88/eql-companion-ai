@@ -26,11 +26,12 @@ Object.defineProperty(globalThis, 'Node', { value: dom.window.Node, writable: tr
 Object.defineProperty(globalThis, 'Event', { value: dom.window.Event, writable: true, configurable: true })
 Object.defineProperty(globalThis, 'MouseEvent', { value: dom.window.MouseEvent, writable: true, configurable: true })
 Object.defineProperty(globalThis, 'getComputedStyle', { value: dom.window.getComputedStyle, writable: true, configurable: true })
-Object.defineProperty(globalThis, 'requestAnimationFrame', { value: (cb: any) => setTimeout(cb, 0), writable: true, configurable: true })
+Object.defineProperty(globalThis, 'requestAnimationFrame', { value: (cb: TimerHandler) => setTimeout(cb, 0), writable: true, configurable: true })
 Object.defineProperty(globalThis, 'cancelAnimationFrame', { value: clearTimeout, writable: true, configurable: true })
 
 // Now dynamically import testing library and component (after globals are set)
-const { render, screen, cleanup, fireEvent } = await import('@testing-library/react')
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const { render, screen, cleanup, fireEvent } = await import('@testing-library/react') as any
 const { createElement } = await import('react')
 const { ArcheryComparePanel } = await import('../src/renderer/src/features/gear/ArcheryComparePanel.tsx')
 // Type-only imports for fixtures
@@ -130,7 +131,7 @@ const DEFAULT_PROPS = {
   globalUpgradeState: MOCK_UPGRADE_STATE,
   ownershipMap: MOCK_OWNERSHIP_MAP,
   equippedBySlot: MOCK_EQUIPPED_BY_SLOT,
-  onClose: () => {},
+  onClose: () => void 0,
 }
 
 function getSelectNativeInput(labelText: string): HTMLInputElement {
