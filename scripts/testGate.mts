@@ -137,7 +137,17 @@ process.on('SIGTERM', () => {
   process.exit(143)
 })
 
-const child = spawn(resolved[0], resolved.slice(1), { stdio: 'inherit' })
+const child = spawn(resolved[0], resolved.slice(1), {
+  stdio: 'inherit',
+  // The Archery Compare UI tests render .tsx through tsx, which needs the `jsx: react-jsx` +
+  // `@shared`/`@renderer` path aliases to live in a tsconfig tsx actually reads. Setting this in
+  // the CHILD's env (not the npm script string) is cross-platform: a POSIX `VAR=x cmd` prefix in
+  // package.json does not run under Windows npm cmd, but a Node `env` option does. We point at
+  // tsconfig.web.json because that is the project tsconfig that carries both the JSX transform and
+  // the path aliases; it is resolution-only for tsx (the suite runs untyped), so node-side tests
+  // that import src/shared are unaffected — they need the same aliases and get them.
+  env: { ...process.env, TSX_TSCONFIG_PATH: process.env.TSX_TSCONFIG_PATH ?? 'tsconfig.web.json' },
+})
 child.on('exit', (code, signal) => {
   release()
   process.exit(code ?? (signal ? 1 : 0))
