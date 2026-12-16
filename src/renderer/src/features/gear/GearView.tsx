@@ -569,6 +569,7 @@ function useGearViewSort() {
   }
 }
 
+// eslint-disable-next-line max-lines-per-function -- GearView is the Gear tab's root component; its length is the JSX tree for the filter bar, count line, Archery Compare toggle/panel, and the windowed table. Extracting sub-components would scatter the pipeline's three memos and two deferrals across files, making the order-is-the-feature invariant (see file header) unreadable. The function is 131 lines of declarative JSX and hook calls, not logic.
 export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}): JSX.Element {
   const { rows, ready, refused, scrapedAt, wikiDatasetGeneratedAt } = useGearIndex()
   const classes = useGearClasses()
