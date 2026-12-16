@@ -122,8 +122,8 @@
 // the thresholds exactly as everything else does — the only thing this file had to learn is that a
 // third filter can now be the reason the table is empty (`emptyText`, and the pass that counts it).
 
-import { type JSX, useCallback, useDeferredValue, useMemo, useRef } from 'react'
-import { Box, Stack, Typography } from '@mui/material'
+import { type JSX, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react'
+import { Box, Button, Stack, Typography } from '@mui/material'
 import { ITEM_UPGRADE_BASE, type ItemUpgradeState } from '@shared/itemUpgrade'
 import type { GearRow } from '@shared/planner/gear'
 import OutputKindLine from '../../components/OutputKindLine'
@@ -170,6 +170,11 @@ import {
   type GearSort,
   type GearSortKey
 } from './gearFilter'
+// Archery Compare (EQO): the panel Tyler is building on `feature/archery-compare`. It is imported
+// by NAME only — the panel and its `@shared/planner/archeryCompare` module are NOT on this base
+// revision, so this file cannot type-check or compile until the two branches are integrated. See
+// `PROPOSED CONTRACT FOR TYLER` below and the card comment; nothing here copies the panel.
+import { ArcheryComparePanel } from './ArcheryComparePanel'
 
 /** The plus-state as one primitive, so `useDeferredValue` has something it can actually compare. */
 function stateKey(state: ItemUpgradeState): string {
@@ -179,6 +184,73 @@ function stateKey(state: ItemUpgradeState): string {
 function parseStateKey(key: string): ItemUpgradeState {
   const [full, fraction] = key.split(':')
   return { full: Number(full), fraction: Number(fraction) }
+}
+
+// ---- Archery Compare (EQO) -------------------------------------------------------------------
+//
+// PROPOSED CONTRACT FOR TYLER (documented here because this file is the only one I own, and the
+// panel's prop shape has to meet the view's real types — not an invented one). The panel I read on
+// `feature/archery-compare` declares:
+//
+//   interface ArcheryComparePanelProps {
+//     rows: readonly GearRow[]
+//     globalUpgradeState: ItemUpgradeState
+//     ownershipMap: GearOwnershipMap | null
+//     equippedBySlot: ReadonlyMap<string, { key: string; tier?: number }>
+//     onClose: () => void
+//   }
+//
+// Four adaptations this view makes to feed that contract from data that ACTUALLY exists here, with
+// no invented equipped identity or tier:
+//
+//   * `equippedBySlot` is built from `useGearCompare(...).equipped` — a `ReadonlyMap<PlanSlotId,
+//     PlannerInventoryHost>` where `PlannerInventoryHost` carries `{ key, name, tier? }`. The panel
+//     wants `ReadonlyMap<string, { key; tier? }>`, so each host is projected to `{ key, tier }`.
+//     The tier is the dump's own ` +N` (absent = stated none, NEVER 0 — `equippedState`'s law), and
+//     the slot key is the `PlanSlotId` the dump named ('RANGE'/'AMMO'/…), not a guessed weapon slot.
+//     A character with no dump yields an EMPTY map, which the panel must read as "nothing equipped",
+//     not "tier 0 equipped".
+//
+//   * `rows` is the FILTERED, VISIBLE corpus (`table.rows`), so the panel compares exactly what the
+//     filters/columns/class/era/owned pickers left on screen — the same rows the table draws. Both
+//     bows (skill 'Archery', DMG+DELAY) and arrows (slot 'AMMO', DMG) are in that corpus, so both
+//     are reachable; the panel narrows to those two itself.
+//
+//   * `globalUpgradeState` is the view's plus-state `state` (the slider, or base when the control is
+//     hidden), the same value the table scales at.
+//
+//   * `ownershipMap` is `useGearOwnership().map` verbatim.
+//
+// GAPS THAT REMAIN (honest, for the card): (1) this base has no `@shared/planner/archeryCompare`
+// module and no `ArcheryComparePanel.tsx`, so the import above is unresolvable until integration —
+// I cannot type-check or build GearView against the panel here; (2) the panel's `ArcheryInput.row`
+// shape (`{ key, name, dmg?, atkDelay?, range?, slot? }`) does NOT match the real `GearRow`
+// (`{ key, name, stats: GearStats, slots: EquipSlot[], skill? }`), so the panel must adapt a row to
+// its own input — that adaptation is Tyler's to make inside the panel or a shared mapper, not here;
+// (3) `equippedBySlot` is keyed by cell, and a bow could be in RANGE or PRIMARY — the panel picks.
+
+/** A bow: states the Archery skill and a damage/delay pair (the panel's own bow test). */
+function isArcheryBow(row: GearRow): boolean {
+  return row.skill === 'Archery' && row.stats.DMG !== undefined && row.stats.DELAY !== undefined
+}
+
+/** An arrow: occupies the AMMO slot and states a damage. */
+function isArcheryArrow(row: GearRow): boolean {
+  return row.slots.includes('AMMO') && row.stats.DMG !== undefined
+}
+
+/**
+ * The equipped-by-slot map the panel wants, projected from the view's real `EquippedIndex`
+ * (`ReadonlyMap<PlanSlotId, PlannerInventoryHost>`). Each host becomes `{ key, tier }`; the tier is
+ * the dump's own ` +N` and is ABSENT (not 0) when the name stated none. An empty index (no dump)
+ * yields an empty map — "nothing equipped", never "tier 0 equipped".
+ */
+function equippedForPanel(
+  equipped: ReadonlyMap<string, { key: string; name: string; tier?: number }>
+): ReadonlyMap<string, { key: string; tier?: number }> {
+  const out = new Map<string, { key: string; tier?: number }>()
+  for (const [slot, host] of equipped) out.set(slot, { key: host.key, tier: host.tier })
+  return out
 }
 
 /** Flip the direction when the same column is clicked again; a new column opens on its natural end. */
@@ -509,6 +581,10 @@ export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}):
   const [text, setText] = useRememberedSearch('eq.gear.search')
   const { sort, setSort, weaponMode, toggleWeaponMode } = useGearViewSort()
   const scrollRef = useRef<HTMLDivElement>(null)
+  // Archery Compare (EQO): one toggle, off by default, so opening the tab is never interrupted.
+  // `session` lifetime is deliberate — a panel left open across a tab switch would be the JOS-329
+  // "losing everything" bug in reverse, and the table is the surface the player came back to.
+  const [archeryOpen, setArcheryOpen] = useState(false)
 
   // Both deferrals, and nothing else deferred: the two controls whose every movement re-derives
   // six thousand rows (see the header).
@@ -541,6 +617,21 @@ export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}):
     [ownership.map, ownership.payload.uncounted]
   )
 
+  // Archery Compare (EQO): the button is visible only when the VISIBLE corpus actually holds a bow,
+  // so it never offers a comparison the filters have made empty. Detection runs over `table.rows`
+  // (the filtered, sorted, windowed set the table draws), not the whole 6,766-row index, because the
+  // panel compares exactly what is on screen. Both bows and arrows are reachable: a bow is a row with
+  // skill 'Archery' + DMG/DELAY, an arrow is a row in the AMMO slot with DMG — and the AMMO slot is in
+  // `EQUIP_SLOTS`, so the slot picker and the empty-weapon-type default both leave arrows visible.
+  const archeryAvailable = useMemo(
+    () => table.rows.some((row) => isArcheryBow(row) || isArcheryArrow(row)),
+    [table.rows]
+  )
+  // The panel's `equippedBySlot`, projected from the view's real equipped index (see the contract
+  // comment above `equippedForPanel`). Empty when there is no dump — "nothing equipped", never a guess.
+  const equippedBySlot = useMemo(() => equippedForPanel(compare.equipped), [compare.equipped])
+  const closeArchery = useCallback(() => setArcheryOpen(false), [])
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="gear-view">
       <GearFilterBar extras={prefs.priorityExtras} onExtras={(next) => { prefs.setPriorityExtras(next); setSort({ key: 'SCORE', dir: 'desc' }) }}
@@ -556,33 +647,73 @@ export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}):
         visible={visible}
       />
 
-      <CountLine
-        counts={{ shown: table.rows.length, total: rows.length }}
-        scrapedAt={scrapedAt}
-        wikiDatasetGeneratedAt={wikiDatasetGeneratedAt}
-        ownership={ownership}
-        prefs={prefs}
-        sort={sort} weaponMode={weaponMode}
-      />
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5, flexShrink: 0 }}>
+        <CountLine
+          counts={{ shown: table.rows.length, total: rows.length }}
+          scrapedAt={scrapedAt}
+          wikiDatasetGeneratedAt={wikiDatasetGeneratedAt}
+          ownership={ownership}
+          prefs={prefs}
+          sort={sort} weaponMode={weaponMode}
+        />
+        {/* Archery Compare (EQO): one button, visible only when the visible corpus holds a bow or an
+            arrow, so it never offers an empty comparison. It opens an uncluttered panel over the
+            table; closing it restores the table exactly as it was (the table never unmounts). */}
+        {archeryAvailable && (
+          <Button
+            size="small"
+            variant="outlined"
+            data-testid="gear-archery-compare"
+            onClick={() => setArcheryOpen((open) => !open)}
+            aria-pressed={archeryOpen}
+            title={archeryOpen ? 'Close Archery Compare' : 'Open Archery Compare: compare bows against a shared arrow, or arrows against a shared bow'}
+          >
+            {archeryOpen ? 'Close Archery Compare' : 'Archery Compare'}
+          </Button>
+        )}
+      </Stack>
+
+      {/* Archery Compare (EQO): the panel replaces the table body while open, and closing it puts the
+          table back — the table is never torn down, only hidden behind the panel, so no filter, sort,
+          scroll position or plus-state is lost. `rows` is the filtered visible corpus, `equippedBySlot`
+          the projected equipped index, `globalUpgradeState` the slider's state, `ownershipMap` the
+          ownership join (see the contract comment above `equippedForPanel`). */}
+      {archeryOpen && (
+        <Box data-testid="gear-archery-panel" sx={{ flexGrow: 1, minWidth: 0, minHeight: 0, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
+          <ArcheryComparePanel
+            rows={table.rows}
+            globalUpgradeState={state}
+            ownershipMap={ownership.map}
+            equippedBySlot={equippedBySlot}
+            onClose={closeArchery}
+          />
+        </Box>
+      )}
 
       {/* THE TABLE IS THE WHOLE BODY NOW. Until JOS-325 this was a `nowrap` ROW — the list on the
           left, the sets pane as a fixed column on the right — and with the pane retired the row has
           nothing left to lay out. What survives is the part that was never about the pane: the list
           is its own bounded scroller, so a filter that matches 6,766 rows grows this box's scroll
-          height and never the page (the standing UI law, measured in gear.e2e.mts). */}
-      <Box
-        ref={scrollRef}
-        data-testid="gear-list"
-        sx={{
-          flexGrow: 1,
-          minWidth: 0,
-          minHeight: 0,
-          overflow: 'auto',
-          border: 1,
-          borderColor: 'divider',
-          borderRadius: 1
-        }}
-      >
+          height and never the page (the standing UI law, measured in gear.e2e.mts).
+
+          Archery Compare (EQO): while the panel is open it takes this box's place and the table is
+          not drawn, so the two never share the viewport. The table is never UNMOUNTED by the panel
+          (the panel is a sibling, gated by the same flag), so closing it restores the table with its
+          filters, sort, scroll position and plus-state exactly as they were. */}
+      {!archeryOpen && (
+        <Box
+          ref={scrollRef}
+          data-testid="gear-list"
+          sx={{
+            flexGrow: 1,
+            minWidth: 0,
+            minHeight: 0,
+            overflow: 'auto',
+            border: 1,
+            borderColor: 'divider',
+            borderRadius: 1
+          }}
+        >
         <GearTable
           rows={table.rows}
           columns={table.columns}
@@ -612,7 +743,8 @@ export default function GearView({ onOpenLoot, onPreview }: GearViewProps = {}):
             {emptyText(ready, refused, table, weaponMode)}
           </Typography>
         )}
-      </Box>
+        </Box>
+      )}
     </Box>
   )
 }
