@@ -6,6 +6,7 @@ import { OracleIndex } from '../src/main/oracle/search.ts'
 import { groundedAnswer, oracleMessages, sourcesAnswer } from '../src/main/oracle/prompt.ts'
 import { providerArgs, requestLocalModel } from '../src/main/oracle/provider.ts'
 import { migrateOracleConnection, oracleConnection, oracleQuestion, oracleSourceUrl, type OracleCitation } from '../src/shared/oracle.ts'
+import { followupQuery, type OracleChatMessage } from '../src/shared/oracleChat.ts'
 import { allProblems, createDiscordLoader, loadDataset, loadManifest, validateEnvelope, datasetNames } from '../src/main/discordReferenceLoader.ts'
 
 test('the full imported Discord package validates and matches manifest counts', async () => {
@@ -88,4 +89,18 @@ test('IPC values and source links cannot become SSH commands or arbitrary extern
 test('an already cancelled model request settles without waiting for SSH', async () => {
   const cancel = new AbortController(); cancel.abort()
   await assert.rejects(requestLocalModel({ host: 'nonexistent-eqo-test.invalid', address: '', model: 'qwen4' }, {}, cancel.signal), /cancelled/)
+})
+test('a pronoun follow-up keeps its context through the widened query (critic retrieval probe)', async () => {
+  const index = new OracleIndex(await catalogSources())
+  const first = 'What does Pillar of Fire do?'
+  const follow = 'And what about it?'
+  assert.ok(index.search(first, 'spells').length > 0, 'the first question retrieves on its own')
+  assert.deepEqual(index.search(follow, 'spells'), [], 'the follow-up alone carries no searchable terms')
+  const history: OracleChatMessage[] = [
+    { id: 'u1', role: 'user', text: first, citations: [], createdAt: 0 },
+    { id: 'a1', role: 'assistant', text: 'It deals fire damage over time.', citations: [], createdAt: 0 }
+  ]
+  const results = index.search(followupQuery(follow, history), 'spells')
+  assert.ok(results.some(s => s.title.includes('Pillar of Fire')), 'the widened query retrieves the thread subject')
+  assert.ok(results.every(s => s.kind === 'spells'), 'the widening stays inside the chosen scope')
 })

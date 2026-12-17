@@ -2,7 +2,7 @@ import { ipcRenderer } from 'electron'
 import { ORACLE_IPC, type CommunityFeed, type CommunityQuery, type OracleAnswer, type OracleQuestion } from '../shared/oracle'
 import { ORACLE_MODELS_IPC, type OracleModelForm, type OracleModelList, type OracleModelTestResult } from '../shared/oracleModels'
 import { ORACLE_REFRESH_IPC, type OracleRefreshStatus } from '../shared/oracleRefresh'
-import { ORACLE_CHAT_IPC, type ConversationRenamed, type OracleChatInput, type OracleConversation, type OracleConversationSummary } from '../shared/oracleChat'
+import { ORACLE_CHAT_IPC, type ConversationRenamed, type OracleChatInput, type OracleChatTurnResult, type OracleConversation, type OracleConversationSummary } from '../shared/oracleChat'
 
 export const oracleApi = {
   getOracleRefreshStatus: (): Promise<OracleRefreshStatus> => ipcRenderer.invoke(ORACLE_REFRESH_IPC.status),
@@ -26,7 +26,7 @@ export const oracleApi = {
   // Ask EQ Oracle chat: multi-turn conversations, persisted main-side (Ruling 4 - the renderer only
   // ever sees what these hand it). chat/cancel/current drive the thread; the rest manage the list.
   // A thread is created lazily by the first successful send, so there is no "create" call to make.
-  chatOracle: (input: OracleChatInput): Promise<OracleConversation> => ipcRenderer.invoke(ORACLE_CHAT_IPC.chat, input),
+  chatOracle: (input: OracleChatInput): Promise<OracleChatTurnResult> => ipcRenderer.invoke(ORACLE_CHAT_IPC.chat, input),
   cancelOracleChat: (): Promise<void> => ipcRenderer.invoke(ORACLE_CHAT_IPC.cancel),
   getCurrentConversation: (): Promise<OracleConversation | null> => ipcRenderer.invoke(ORACLE_CHAT_IPC.current),
   listConversations: (): Promise<OracleConversationSummary[]> => ipcRenderer.invoke(ORACLE_CHAT_IPC.list),

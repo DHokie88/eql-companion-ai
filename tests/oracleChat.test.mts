@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  oracleChatRequest, oracleChatScope, oracleConversationId, oracleConversationTitle, sanitizeTitle,
+  followupQuery, oracleChatRequest, oracleChatScope, oracleConversationId, oracleConversationTitle,
+  orderedEvictions, ORACLE_MAX_CONVERSATIONS, sanitizeTitle,
   type OracleChatMessage
 } from '../src/shared/oracleChat.ts'
 import { oracleChatMessages, oracleMessages } from '../src/main/oracle/prompt.ts'
@@ -103,6 +104,37 @@ test('oracleMessages (one-shot) is unchanged: system + question with citations',
   assert.equal(messages[1].role, 'user')
   assert.match(messages[1].content, /Question: what is X/)
   assert.match(messages[1].content, /"number":1/)
+})
+
+// --- follow-up retrieval resolution (critic, 2026-12-17) --------------------------------------
+test('followupQuery rides the last user question so a pronoun follow-up keeps its context', () => {
+  const history = [msg('user', 'What does Pillar of Fire do?'), msg('assistant', 'It deals fire damage.')]
+  assert.equal(followupQuery('And what about it?', history), 'What does Pillar of Fire do? And what about it?')
+})
+test('followupQuery uses the most recent user question and ignores assistant-only history', () => {
+  const history = [msg('user', 'old question'), msg('assistant', 'a'), msg('user', 'new question'), msg('assistant', 'b')]
+  assert.equal(followupQuery('why?', history), 'new question why?')
+  assert.equal(followupQuery('And what about it?', [msg('assistant', 'answer only')]), '')
+})
+test('followupQuery returns empty when there is no history at all', () => {
+  assert.equal(followupQuery('What does Pillar of Fire do?', []), '')
+})
+
+// --- retention with a declared order (critic, 2026-12-17) ---------------------------------------
+const thread = (id: string, archived: boolean, updatedAt: number): { id: string; archived: boolean; updatedAt: number } => ({ id, archived, updatedAt })
+test('orderedEvictions removes nothing at or under the cap', () => {
+  assert.deepEqual(orderedEvictions([thread('a', false, 1), thread('b', true, 2)], 2), [])
+  assert.deepEqual(orderedEvictions([thread('a', false, 1)], 5), [])
+})
+test('orderedEvictions evicts archived first (oldest among them), then open threads oldest-first', () => {
+  const threads = [
+    thread('open-new', false, 300), thread('arch-old', true, 1),
+    thread('open-old', false, 100), thread('arch-new', true, 200)
+  ]
+  assert.deepEqual(orderedEvictions(threads, 3), ['arch-old'])
+  assert.deepEqual(orderedEvictions(threads, 2), ['arch-old', 'arch-new'])
+  assert.deepEqual(orderedEvictions(threads, 1), ['arch-old', 'arch-new', 'open-old'])
+  assert.equal(ORACLE_MAX_CONVERSATIONS, 200)
 })
 
 // --- AI thread naming (phase 3): the pure title-cleaning half of the naming call --------------

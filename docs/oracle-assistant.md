@@ -13,6 +13,15 @@ never replaced. **Manage models** opens Preferences, Assistant: models are added
 retyped, tested and removed there. Each model is a computer alias, an optional
 address override and a model name; the default is `aw` / `qwen4`.
 
+Behavior worth knowing: a short follow-up ("And what about it?") is resolved
+against the thread’s last question when retrieving, so conversation context
+carries. Switching to another tab while an answer is generating cancels that
+turn and discards the pending question - it is not saved anywhere. The thread
+list keeps the 200 most recent conversations; over the cap, archived threads
+are removed first and then the oldest open ones, and the sidebar says when that
+happens. Deleting a thread while one of its answers is generating discards that
+turn; the thread is never resurrected.
+
 A pre-picker install’s single connection migrates into the model list once, on the
 first launch after the update (preserving the SSH alias and address override). The
 model list lives in `oracle-models.json` and the threads in `oracle-conversations.json`,
@@ -20,8 +29,10 @@ both outside the repository, beside the `oracle-connection.json` they were seede
 from (kept, never written again). The migration is marked consumed in the store
 itself: deleting every model in Preferences deletes them for good, and a restart
 never re-seeds a deleted list. The connection uses existing SSH authentication and
-strict known-host checks. It sends bounded reference excerpts and the question to
-the model on aw’s loopback port 8002. No cloud AI key is needed. Andrew’s VPN may
+strict known-host checks. It sends the question, bounded reference excerpts and -
+in a continuing thread - a bounded amount of recent chat text to the model on
+aw’s loopback port 8002; naming a thread sends a short excerpt of the first
+question in a separate call. No cloud AI key is needed. Andrew’s VPN may
 require the verified LAN address override; no VPN or SSH configuration is changed
 by EQO.
 

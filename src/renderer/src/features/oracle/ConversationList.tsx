@@ -1,6 +1,6 @@
 import { useState, type JSX } from 'react'
 import {
-  Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton, Menu,
+  Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton, Menu,
   MenuItem, Paper, Stack, TextField, Typography
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
@@ -8,7 +8,7 @@ import MoreVertIcon from '@mui/icons-material/MoreVert'
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline'
 import ArchiveIcon from '@mui/icons-material/Archive'
 import DeleteIcon from '@mui/icons-material/Delete'
-import type { OracleConversationSummary } from '@shared/oracleChat'
+import { ORACLE_MAX_CONVERSATIONS, type OracleConversationSummary } from '@shared/oracleChat'
 import { scopeLabels } from './oracleUi'
 
 interface RowActions {
@@ -19,9 +19,11 @@ interface RowActions {
 
 /**
  * One row in the conversation list: title plus a preview of the first question, click to resume, and
- * a menu for rename / archive / delete. Rename happens in place (Enter commits, Escape backs out);
- * delete is routed up to a confirm dialog rather than firing from the row, so a permanent action is
- * never one misclick away.
+ * a menu for rename / archive / delete. The title area is a real ButtonBase - focusable, Enter /
+ * Space to open, and named for assistive tech - because a div with onClick is a mouse-only control
+ * (critic, 2026-12-17). Rename happens in place (Enter commits, Escape backs out); delete is routed
+ * up to a confirm dialog rather than firing from the row, so a permanent action is never one
+ * misclick away.
  */
 function ConversationRow({ convo, active, onSelect, onRename, onArchive, onDelete }: RowActions & { convo: OracleConversationSummary; active: boolean; onSelect: () => void }): JSX.Element {
   const [editing, setEditing] = useState(false)
@@ -42,11 +44,14 @@ function ConversationRow({ convo, active, onSelect, onRename, onArchive, onDelet
       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commitRename() } else if (e.key === 'Escape') { e.preventDefault(); setEditing(false) } }}
       onBlur={commitRename} slotProps={{ htmlInput: { maxLength: 80, 'data-testid': 'oracle-rename-input' } }} />
       : <Stack direction="row" alignItems="center" spacing={0.5}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="body2" noWrap sx={{ fontWeight: active ? 600 : 400 }}>{convo.title}</Typography>
-          <Typography variant="caption" color="text.secondary" noWrap>{convo.preview || scopeLabels[convo.scope]}</Typography>
-        </Box>
-        <IconButton size="small" aria-label="Conversation actions" data-testid="oracle-conversation-menu" onClick={e => { e.stopPropagation(); setAnchor(e.currentTarget) }}>
+        <ButtonBase disableRipple onClick={onSelect} aria-current={active ? 'true' : undefined} aria-label={`Open conversation: ${convo.title}`}
+          sx={{ flex: 1, minWidth: 0, p: 0, borderRadius: 1, textAlign: 'left', display: 'block' }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="body2" noWrap sx={{ fontWeight: active ? 600 : 400, display: 'block' }}>{convo.title}</Typography>
+            <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{convo.preview || scopeLabels[convo.scope]}</Typography>
+          </Box>
+        </ButtonBase>
+        <IconButton size="small" aria-label={`Conversation actions for ${convo.title}`} data-testid="oracle-conversation-menu" onClick={e => { e.stopPropagation(); setAnchor(e.currentTarget) }}>
           <MoreVertIcon fontSize="small" />
         </IconButton>
       </Stack>}
@@ -61,12 +66,14 @@ function ConversationRow({ convo, active, onSelect, onRename, onArchive, onDelet
 export interface ConversationListProps extends RowActions {
   conversations: OracleConversationSummary[]
   activeId: string | null
+  /** Retention evictions reported by the last committed turn; the note makes a removal explicit. */
+  pruned: number
   onSelect: (id: string) => void
   onNew: () => void
 }
 
 /** The sidebar: a New chat button over the thread list, newest first. */
-export function ConversationList({ conversations, activeId, onSelect, onNew, onRename, onArchive, onDelete }: ConversationListProps): JSX.Element {
+export function ConversationList({ conversations, activeId, pruned, onSelect, onNew, onRename, onArchive, onDelete }: ConversationListProps): JSX.Element {
   const [pendingDelete, setPendingDelete] = useState<OracleConversationSummary | null>(null)
   const askDelete = (id: string): void => setPendingDelete(conversations.find(c => c.id === id) ?? null)
   const confirmDelete = (): void => { if (pendingDelete) onDelete(pendingDelete.id); setPendingDelete(null) }
@@ -76,6 +83,9 @@ export function ConversationList({ conversations, activeId, onSelect, onNew, onR
       {conversations.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>No conversations yet. Ask EQ Oracle a question to start one.</Typography>}
       {conversations.map(c => <ConversationRow key={c.id} convo={c} active={c.id === activeId} onSelect={() => onSelect(c.id)} onRename={onRename} onArchive={onArchive} onDelete={askDelete} />)}
     </Box>
+    {pruned > 0 && <Typography variant="caption" color="text.secondary" sx={{ px: 0.5 }} data-testid="oracle-retention-note">
+      {pruned} older {pruned === 1 ? 'conversation was' : 'conversations were'} removed to keep the list at {ORACLE_MAX_CONVERSATIONS}.
+    </Typography>}
     <Dialog open={pendingDelete !== null} onClose={() => setPendingDelete(null)} maxWidth="sm" fullWidth>
       <DialogTitle>Delete this conversation?</DialogTitle>
       <DialogContent>

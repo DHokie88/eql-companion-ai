@@ -114,7 +114,7 @@ export function AssistantModelsSetting(): JSX.Element {
   const activeId = list?.activeId ?? null
 
   return <Stack spacing={1} data-testid="pref-assistant-models">
-    <Typography variant="body2" color="text.secondary">The local models Ask EQ Oracle can answer through. Only your question and the selected reference excerpts are sent - no paid AI service is used. The picker under the chat switches between them; this card is where they are set up.</Typography>
+    <Typography variant="body2" color="text.secondary">The local models Ask EQ Oracle can answer through. Each turn sends your question, the selected reference excerpts, and - in a continuing conversation - a bounded amount of your recent chat text; naming a thread sends a short excerpt of your first question in a separate call. No paid AI service is used. The picker under the chat switches between them; this card is where they are set up.</Typography>
     {list?.models.length === 0 && <Typography variant="body2" color="text.secondary" data-testid="pref-assistant-empty">No models saved yet. Add the computer and the model name your assistant answers through.</Typography>}
     {(list?.models ?? []).map(m => <ModelRow key={m.id} model={m} active={m.id === activeId} busy={busy} test={tests[m.id]}
       onUse={() => void use(m.id)} onEdit={() => { setAdding(false); setEditing(m) }} onRemove={() => void remove(m.id)} onTest={() => void test(m.id)} />)}

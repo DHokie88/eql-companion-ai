@@ -62,6 +62,17 @@ export interface OracleChatInput {
   scope?: OracleScope
 }
 
+/**
+ * What one send resolves to. `conversation` is null when the thread was deleted mid-turn: the
+ * turn's messages were discarded and the thread is NOT resurrected (critic, 2026-12-17).
+ * `prunedCount` reports the retention evictions this commit caused, so the sidebar can say so
+ * instead of silently discarding conversations.
+ */
+export interface OracleChatTurnResult {
+  conversation: OracleConversation | null
+  prunedCount: number
+}
+
 export const ORACLE_CHAT_IPC = {
   chat: 'oracle:chat',
   cancel: 'oracle:chat:cancel',
@@ -146,6 +157,44 @@ export function sanitizeTitle(title: string): string {
   const kept = Array.from(title).filter(ch => !isControlChar(ch) && !TITLE_INVISIBLE_RE.test(ch))
   const cleaned = kept.join('').replace(/\s+/g, ' ').trim()
   return cleaned.length > MAX_TITLE ? cleaned.slice(0, MAX_TITLE).trim() : cleaned
+}
+
+/**
+ * The retention cap for saved threads. Exported so the sidebar can state the bound in copy instead
+ * of hiding a silent eviction (critic, 2026-12-17).
+ */
+export const ORACLE_MAX_CONVERSATIONS = 200
+
+/**
+ * Retention with a declared order: when the store is over the cap, evict archived threads first
+ * (oldest among them - the user set them aside), then open threads (oldest first), so the most
+ * recently active work is the last thing standing. Returns the ids to remove; the caller commits
+ * the turn first and excludes the committing thread from the candidates.
+ */
+export function orderedEvictions(threads: { id: string; archived: boolean; updatedAt: number }[], max: number): string[] {
+  const over = threads.length - max
+  if (over <= 0) return []
+  const queue = [
+    ...threads.filter(t => t.archived).sort((a, b) => a.updatedAt - b.updatedAt),
+    ...threads.filter(t => !t.archived).sort((a, b) => a.updatedAt - b.updatedAt)
+  ]
+  return queue.slice(0, over).map(t => t.id)
+}
+
+/**
+ * Resolve a follow-up before retrieval. A question that carries its own topic searches itself; a
+ * pronoun follow-up ("And what about it?") has no searchable terms of its own, so it rides on the
+ * last user question in the thread - the reference its pronouns point at. Returns '' when there is
+ * no earlier question to ride on. The caller searches the follow-up text first and only widens
+ * with this when that retrieval came back empty, so a self-contained question never loses
+ * precision and the scope is never widened past the one the user picked.
+ */
+export function followupQuery(text: string, history: OracleChatMessage[]): string {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const m = history[i]
+    if (m?.role === 'user') return `${m.text} ${text}`
+  }
+  return ''
 }
 
 function validId(value: unknown): boolean {

@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
-import type { OracleAnswer, OracleCitation } from '../../shared/oracle'
+import type { OracleAnswer, OracleCitation, OracleScope } from '../../shared/oracle'
 import {
-  ORACLE_CHAT_IPC, oracleChatRequest, oracleConversationId, oracleConversationTitle,
-  type OracleChatMessage, type OracleConversation, type OracleConversationSummary
+  ORACLE_CHAT_IPC, followupQuery, oracleChatRequest, oracleConversationId, oracleConversationTitle,
+  type OracleChatMessage, type OracleChatTurnResult, type OracleConversation, type OracleConversationSummary
 } from '../../shared/oracleChat'
 import { searchReferences } from '../oracle/client'
 import { connection } from '../oracle/connection'
@@ -40,6 +40,19 @@ async function answerFor(history: OracleChatMessage[], question: string, citatio
   }
 }
 
+/**
+ * Retrieve this turn's citations. The question searches itself; a follow-up that carries no
+ * searchable terms of its own ("And what about it?") widens to the last question in the thread, so
+ * it keeps its context instead of falling to the no-evidence gate (critic, 2026-12-17). The widening
+ * stays inside the scope the user picked, and citation numbering stays turn-local by construction.
+ */
+async function retrieveCitations(question: string, scope: OracleScope, history: OracleChatMessage[]): Promise<OracleCitation[]> {
+  const direct = await searchReferences(question, scope)
+  if (direct.length || !history.length) return direct
+  const widened = followupQuery(question, history)
+  return widened ? searchReferences(widened, scope) : direct
+}
+
 // Name a thread in the background after its first exchange. Best-effort and non-blocking: the chat
 // handler fires this with `void` and returns the answer immediately. A generated title is applied
 // only while the thread is still auto-titled, then pushed to the renderer so the sidebar updates.
@@ -54,7 +67,7 @@ async function nameThread(conv: OracleConversation): Promise<void> {
   }
 }
 
-async function chat(event: IpcMainInvokeEvent, input: unknown): Promise<OracleConversation> {
+async function chat(event: IpcMainInvokeEvent, input: unknown): Promise<OracleChatTurnResult> {
   mainFrame(event)
   const req = oracleChatRequest(input)
   const sender = event.sender.id
@@ -66,21 +79,20 @@ async function chat(event: IpcMainInvokeEvent, input: unknown): Promise<OracleCo
   try {
     const existing = req.conversationId ? conversations.getConversation(req.conversationId) : undefined
     const history = existing?.messages ?? []
-    const citations = await searchReferences(req.text, req.scope)
+    const citations = await retrieveCitations(req.text, req.scope, history)
     if (abort.signal.aborted) throw new Error('Answer cancelled.')
     const assistant = await answerFor(history, req.text, citations, abort)
-    // The thread is created only after a successful answer (critic, 2026-12-17): a cancelled or
-    // failed turn must not leave an empty "New conversation" row that latestConversation() could
-    // then auto-resume. The header's scope picker is authoritative for this turn, so the thread
-    // reflects the scope it actually searched in.
-    const conv = existing ?? conversations.createConversation(req.scope)
-    conv.scope = req.scope
     const userMessage: OracleChatMessage = { id: randomUUID(), role: 'user', text: req.text, citations: [], createdAt: Date.now() }
-    const saved = conversations.appendMessages(conv, [userMessage, assistantMessage(assistant)])
-    // Phase 3: after the first real exchange (two messages), name the thread in the background so the
-    // answer is never delayed for it. Only while auto-titled - a user rename is never overwritten.
-    if (saved.titleSource !== 'user' && saved.messages.length === 2) void nameThread(saved)
-    return saved
+    // The turn commits against the LATEST stored record (critic, 2026-12-17): a rename, an archive
+    // or an AI title that landed mid-turn survives the commit, and a thread deleted mid-turn is
+    // never resurrected. The thread itself is created only here, after a successful answer, so a
+    // cancelled or failed turn leaves no empty "New conversation" row for latestConversation() to
+    // auto-resume. The header's scope picker is authoritative for this turn.
+    const commit = conversations.commitTurn(req.conversationId, req.scope, [userMessage, assistantMessage(assistant)])
+    // Phase 3: after the first real exchange (two messages), name the thread in the background so
+    // the answer is never delayed for it. Only while auto-titled - a user rename is never overwritten.
+    if (commit.conversation && commit.conversation.titleSource !== 'user' && commit.conversation.messages.length === 2) void nameThread(commit.conversation)
+    return { conversation: commit.conversation, prunedCount: commit.prunedCount }
   } finally {
     active.delete(sender)
     event.sender.removeListener('destroyed', cancel)

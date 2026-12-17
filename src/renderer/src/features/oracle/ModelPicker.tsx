@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX } from 'react'
 import { Button, MenuItem, Select, Stack, Typography } from '@mui/material'
 import SmartToyIcon from '@mui/icons-material/SmartToy'
+import { DEFAULT_ORACLE_CONNECTION } from '@shared/oracle'
 import type { OracleModelConfig, OracleModelList } from '@shared/oracleModels'
 
 /**
@@ -11,7 +12,11 @@ import type { OracleModelConfig, OracleModelList } from '@shared/oracleModels'
 function PickerHint({ list, models, error }: { list: OracleModelList | null; models: OracleModelConfig[]; error: string }): JSX.Element | null {
   if (error) return <Typography variant="caption" color="error">{error}</Typography>
   if (list === null) return <Typography variant="body2" color="text.secondary">Loading models…</Typography>
-  if (models.length === 0) return <Typography variant="body2" color="text.secondary">No models saved yet.</Typography>
+  // The empty list is not a dead end: main falls back to the default connection, and the picker
+  // says so explicitly instead of letting a question silently route somewhere unseen (critic).
+  if (models.length === 0) return <Typography variant="body2" color="text.secondary">
+    No models saved - questions go through the default {DEFAULT_ORACLE_CONNECTION.host} / {DEFAULT_ORACLE_CONNECTION.model} connection until you add one.
+  </Typography>
   return null
 }
 
@@ -43,7 +48,7 @@ export function ModelPicker({ onManageModels }: { onManageModels: () => void }):
   const selected = activeModel?.id ?? ''
   return <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: 'wrap' }} useFlexGap data-testid="oracle-model-picker">
     <SmartToyIcon fontSize="small" sx={{ color: 'text.disabled' }} />
-    {models.length > 0 && <Select size="small" value={selected} onChange={e => void choose(e.target.value)} data-testid="oracle-model-select" sx={{ minWidth: 180 }}>
+    {models.length > 0 && <Select size="small" value={selected} onChange={e => void choose(e.target.value)} data-testid="oracle-model-select" inputProps={{ 'aria-label': 'Assistant model' }} sx={{ minWidth: 180 }}>
       {models.map(m => <MenuItem key={m.id} value={m.id}>{m.label}</MenuItem>)}
     </Select>}
     <Button size="small" onClick={onManageModels} data-testid="oracle-model-manage">Manage models</Button>

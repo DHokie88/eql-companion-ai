@@ -15,6 +15,12 @@ writeFileSync(join(profile, 'everquest-companion-progress.json'), JSON.stringify
 // The LEGACY single-connection store, as a pre-picker install leaves it: the models migration
 // seeds the list the picker and Settings now read from it, on first launch.
 writeFileSync(join(profile, 'oracle-connection.json'), JSON.stringify({ connection: { host: 'aw', address: '127.0.0.1', model: 'qwen4' } }))
+// A seeded conversation store, so the sidebar's archive behavior is covered without a live model:
+// one open thread (resumed on mount) and one archived thread (hidden from the list) (critic).
+writeFileSync(join(profile, 'oracle-conversations.json'), JSON.stringify({ conversations: [
+  { id: 'seed-open-1', title: 'Seeded open thread', titleSource: 'auto', scope: 'all', messages: [], createdAt: 1, updatedAt: 3, archived: false },
+  { id: 'seed-archived-1', title: 'Seeded archived thread', titleSource: 'auto', scope: 'all', messages: [], createdAt: 1, updatedAt: 2, archived: true }
+] }))
 const reference = join(install, 'reference/discord')
 await runtimeFixture(reference)
 await updateRuntimeCheck(reference, '2026-10-24T12:45:28Z')
@@ -38,6 +44,14 @@ try {
   }
   await page.locator('[data-testid="nav-oracle"]').click()
   await page.locator('[data-testid="oracle-view"]').waitFor()
+  // The seeded store: the open thread resumed on mount, the archived thread hidden from the list.
+  const seededRow = page.locator('[data-testid="oracle-conversation-row"]', { hasText: 'Seeded open thread' })
+  await seededRow.first().waitFor()
+  assert.equal(await page.locator('[data-testid="oracle-conversation-row"]', { hasText: 'Seeded archived thread' }).count(), 0)
+  // Archive is a soft hide: the row leaves the list when archived (critic: archive behavior uncovered).
+  await seededRow.first().locator('[data-testid="oracle-conversation-menu"]').click()
+  await page.getByRole('menuitem', { name: 'Archive' }).click()
+  await seededRow.first().waitFor({ state: 'detached' })
   // The picker under the chat, and its deep link into the Assistant preferences section.
   await page.locator('[data-testid="oracle-model-picker"]').waitFor()
   await page.locator('[data-testid="oracle-model-manage"]').click()
@@ -60,9 +74,13 @@ try {
   // Back to the tab: the picker re-read the list on mount and switches through the dropdown.
   await page.locator('[data-testid="nav-oracle"]').click()
   await page.locator('[data-testid="oracle-view"]').waitFor()
-  await page.locator('[data-testid="oracle-model-select"]').click()
+  // MUI's Select wrapper is not the interactive node - the nested combobox is what opens the menu
+  // (critic, confirmed in the rendered markup). Then the option row, then the selected value.
+  const picker = page.locator('[data-testid="oracle-model-select"]')
+  await picker.locator('[role="combobox"], [role="button"]').first().click()
+  await page.getByRole('option', { name: 'Alt model' }).waitFor()
   await page.getByRole('option', { name: 'Alt model' }).click()
-  assert.match(await page.locator('[data-testid="oracle-model-select"]').innerText(), /Alt model/)
+  assert.match(await picker.innerText(), /Alt model/)
   // The chat: one question, the explicit fallback, citations from the bundled references.
   await page.locator('[data-testid="oracle-chat-input"]').fill('What does Pillar of Fire do?')
   await page.locator('[data-testid="oracle-chat-send"]').click()
@@ -86,7 +104,9 @@ try {
   await page.getByRole('menuitem', { name: 'Rename' }).click()
   await page.locator('[data-testid="oracle-rename-input"]').fill('Renamed thread')
   await page.locator('[data-testid="oracle-rename-input"]').press('Enter')
-  await page.getByText('Renamed thread', { exact: true }).waitFor()
+  // Scoped to the sidebar row: the header can show the same title, and an unscoped exact match
+  // would resolve to both (critic).
+  await page.locator('[data-testid="oracle-conversation-row"]', { hasText: 'Renamed thread' }).first().waitFor()
   await page.locator('[data-testid="oracle-conversation-menu"]').first().click()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
   await page.getByText(/permanently removed/).waitFor()
@@ -113,11 +133,19 @@ try {
     assert.ok(await last.locator('[data-testid="oracle-citation"]').count() > 0)
     await last.locator('[data-testid="oracle-citation"]').first().click()
     await page.getByRole('button', { name: 'Open source', exact: true }).first().waitFor()
-    console.log('PASS: picker + settings, live qwen4 answered through catalog citations')
+    // The follow-up that cannot succeed on its own text: retrieval widens to the thread's last
+    // question, so the context carries and the answer is grounded, not a no-evidence fallback
+    // (critic's exact probe).
+    await page.locator('[data-testid="oracle-chat-input"]').fill('And what about it?')
+    await page.locator('[data-testid="oracle-chat-send"]').click()
+    const follow = page.locator('[data-testid="oracle-msg-assistant"]').last()
+    await follow.getByText('Answer · qwen4', { exact: true }).waitFor({ timeout: 70_000 })
+    assert.ok(await follow.locator('[data-testid="oracle-citation"]').count() > 0)
+    console.log('PASS: picker + settings, live qwen4 answered through catalog citations, contextual follow-up')
   }
   assert.deepEqual(errors, [])
   const artifacts = join(ROOT, 'tests/e2e/artifacts/oracle-community')
   mkdirSync(artifacts, { recursive: true })
   await page.screenshot({ path: join(artifacts, 'oracle.png'), fullPage: false })
-  console.log('PASS: models migration, picker switch, card management, chat fallback, multi-turn, sidebar rename/delete, no-character access')
+  console.log('PASS: models migration, seeded sidebar with archive hide, picker switch, card management, chat fallback, multi-turn, sidebar rename/delete, no-character access')
 } finally { await launched.close(); await removeUserData(profile) }

@@ -3,18 +3,17 @@
  * outside the repo (userData), the same pattern as the oracle-connection store: main owns the data
  * and the renderer only ever sees what an IPC handler hands it (Ruling 4 - the renderer never
  * touches the store). Title hygiene lives in shared/oracleChat (pure, testable) and is imported
- * from here. This is the full store API: the chat writes threads (create/append), the conversation
- * list reads and manages them (list/get/rename/archive/delete).
+ * from here. This is the full store API: the chat commits turns against the latest stored record, and the
+ * conversation list reads and manages them (list/get/rename/archive/delete).
  */
 import { randomUUID } from 'node:crypto'
 import Store from 'electron-store'
 import type { OracleScope } from '../../shared/oracle'
-import { sanitizeTitle, type OracleChatMessage, type OracleConversation, type OracleConversationSummary } from '../../shared/oracleChat'
+import { ORACLE_MAX_CONVERSATIONS, orderedEvictions, sanitizeTitle, type OracleChatMessage, type OracleChatTurnResult, type OracleConversation, type OracleConversationSummary } from '../../shared/oracleChat'
 
 const PLACEHOLDER_TITLE = 'New conversation'
 const TITLE_SNIPPET = 40
 const PREVIEW_LENGTH = 120
-const MAX_CONVERSATIONS = 200
 
 type ConversationStore = Store<{ conversations: OracleConversation[] }>
 let store: ConversationStore | undefined
@@ -54,20 +53,39 @@ export function latestConversation(): OracleConversation | undefined {
   return open.length ? open.reduce((a, b) => (a.updatedAt >= b.updatedAt ? a : b)) : undefined
 }
 
-export function createConversation(scope: OracleScope): OracleConversation {
-  const now = Date.now()
-  const conv: OracleConversation = {
-    id: randomUUID(),
-    title: PLACEHOLDER_TITLE,
-    titleSource: 'auto',
-    scope,
-    messages: [],
-    createdAt: now,
-    updatedAt: now,
-    archived: false
+/**
+ * Commit one completed turn - the only path that creates or grows a thread. The messages land
+ * against the LATEST stored record, so a rename, an archive, or an AI title that landed mid-turn
+ * survives the commit, and a thread deleted mid-turn stays deleted: its id is never upserted back
+ * (critic, 2026-12-17). A null conversationId starts a new thread, created only now, so a cancelled
+ * or failed turn leaves no empty row for latestConversation() to auto-resume. Retention is declared
+ * and reported: over the cap, archived threads are evicted first (oldest among them), then open
+ * threads oldest-first, and prunedCount lets the sidebar say so instead of discarding silently.
+ */
+export function commitTurn(conversationId: string | null, scope: OracleScope, messages: OracleChatMessage[]): OracleChatTurnResult {
+  const all = conversationStore().get('conversations')
+  let conv: OracleConversation
+  if (conversationId !== null) {
+    const latest = all.find(c => c.id === conversationId)
+    if (!latest) return { conversation: null, prunedCount: 0 }
+    conv = latest
+    conv.scope = scope
+  } else {
+    const now = Date.now()
+    conv = { id: randomUUID(), title: PLACEHOLDER_TITLE, titleSource: 'auto', scope, messages: [], createdAt: now, updatedAt: now, archived: false }
+    all.push(conv)
   }
-  saveConversation(conv)
-  return conv
+  conv.messages.push(...messages)
+  conv.updatedAt = Date.now()
+  // An untilted thread takes a placeholder title from its first question. A user rename
+  // (titleSource 'user') and any later title are never overwritten by this.
+  if (conv.titleSource !== 'user' && conv.title === PLACEHOLDER_TITLE) {
+    const first = conv.messages.find(m => m.role === 'user')
+    if (first) conv.title = sanitizeTitle(first.text.slice(0, TITLE_SNIPPET)) || PLACEHOLDER_TITLE
+  }
+  const evictions = new Set(orderedEvictions(all, ORACLE_MAX_CONVERSATIONS).filter(id => id !== conv.id))
+  conversationStore().set('conversations', evictions.size ? all.filter(c => !evictions.has(c.id)) : all)
+  return { conversation: conv, prunedCount: evictions.size }
 }
 
 export function saveConversation(conv: OracleConversation): void {
@@ -75,27 +93,7 @@ export function saveConversation(conv: OracleConversation): void {
   const idx = all.findIndex(c => c.id === conv.id)
   if (idx >= 0) all[idx] = conv
   else all.push(conv)
-  // Bound the file: keep the most recently active threads when the cap is passed.
-  const trimmed = all.length > MAX_CONVERSATIONS
-    ? [...all].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_CONVERSATIONS)
-    : all
-  conversationStore().set('conversations', trimmed)
-}
-
-/**
- * Append turns to a thread, stamp updatedAt, and give an untilted thread a placeholder title taken
- * from its first question. Both the AI naming (a later phase) and a user rename override this, and
- * a user rename (titleSource 'user') is never touched by automatic titling.
- */
-export function appendMessages(conv: OracleConversation, messages: OracleChatMessage[]): OracleConversation {
-  conv.messages.push(...messages)
-  conv.updatedAt = Date.now()
-  if (conv.titleSource !== 'user' && conv.title === PLACEHOLDER_TITLE) {
-    const first = conv.messages.find(m => m.role === 'user')
-    if (first) conv.title = sanitizeTitle(first.text.slice(0, TITLE_SNIPPET)) || PLACEHOLDER_TITLE
-  }
-  saveConversation(conv)
-  return conv
+  conversationStore().set('conversations', all)
 }
 
 /**

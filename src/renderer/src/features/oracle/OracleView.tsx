@@ -19,6 +19,7 @@ export default function OracleView({ onManageModels }: { onManageModels: () => v
       <ConversationList
         conversations={chat.conversations}
         activeId={chat.conversation?.id ?? null}
+        pruned={chat.pruned}
         onSelect={chat.select}
         onNew={chat.newChat}
         onRename={chat.rename}
@@ -31,6 +32,7 @@ export default function OracleView({ onManageModels }: { onManageModels: () => v
           scope={chat.scope}
           onScopeChange={chat.setScope}
           busy={chat.busy}
+          pending={chat.pending}
           error={chat.error}
           onError={chat.setError}
           onSend={chat.send}
