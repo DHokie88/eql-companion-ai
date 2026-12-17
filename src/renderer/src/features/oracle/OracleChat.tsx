@@ -85,6 +85,10 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
           no detached button, no separate picker strip (owner's review of the live app, 2026-12-17). */}
       <Paper variant="outlined" sx={{
         borderRadius: 2, px: 1.5, py: 1, mr: `${TRACKER_GUTTER}px`,
+        // position: relative makes THIS box the containing block for the gradient hairline below -
+        // without it the ::after resolves against oracle-view (absolute + overflow hidden) and gets
+        // clipped outside the tab (caught by the live capture, 2026-12-17).
+        position: 'relative',
         '&:focus-within': { borderColor: 'primary.main' },
         // The reference app's signature touch: a gradient hairline under the composer that
         // brightens on focus - "active / ready" (owner, 2026-12-17). EQO spends its gold here
