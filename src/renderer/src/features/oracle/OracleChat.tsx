@@ -24,9 +24,16 @@ export interface OracleChatProps {
  * The chat pane: the thread title on top, the message column in the middle, and ONE composer box
  * pinned to the bottom (owner, 2026-12-17 - "clean and combined in one box", the way the Hermes
  * app does it): the borderless question input on top, and inside the same rounded container the
- * search-scope picker, the model picker (manage-models lives at the bottom of its dropdown), and the send button
- * beneath. Everything arrives from OracleView's useOracleChat - this component owns only the
- * draft, the one piece of pure typing state - so the sidebar list and this pane never drift apart.
+ * search-scope picker, the model picker (manage-models lives at the bottom of its dropdown), and
+ * the send button beneath. Everything arrives from OracleView's useOracleChat - this component owns
+ * only the draft, the one piece of pure typing state - so the sidebar list and this pane never
+ * drift apart.
+ *
+ * The thread, its title and the composer share ONE centered content column (owner alignment
+ * review, 2026-12-17 - "cleaner if the bottom text box aligns with the text above"): every edge -
+ * title, message text, citations, the scrollbar and the composer box - lines up on the same two
+ * margins, instead of the composer sprawling to the pane edge while a per-message cap held the
+ * text in a narrower strip. User bubbles keep their right-aligned chat convention inside the column.
  *
  * The question being answered is echoed as a user bubble the moment it is submitted (critic,
  * 2026-12-17), so the thread always shows what was asked; when the turn commits, main's copy of
@@ -56,35 +63,39 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
     : conversation?.messages ?? []
   return <Stack direction="column" spacing={1} sx={{ flex: 1, minHeight: 0 }} data-testid="oracle-chat">
     <Box aria-live="polite" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' }}>{announcement}</Box>
-    {conversation && <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 320 }}>{conversation.title}</Typography>}
-    <MessageList messages={messages} busy={busy} onCancel={onCancel} onOpenError={onError} />
-    {error && <Alert severity="error" onClose={() => onError('')}>{error}</Alert>}
-    {/* ONE composer box: the input on top, every control beneath it in the same rounded surface -
-        no detached button, no separate picker strip (owner's review of the live app, 2026-12-17). */}
-    <Paper variant="outlined" sx={{ borderRadius: 2, px: 1.5, py: 1, '&:focus-within': { borderColor: 'primary.main' } }}>
-      <TextField multiline minRows={1} maxRows={6} fullWidth variant="standard"
-        placeholder="Ask EQ Oracle… (Enter to send, Shift+Enter for a new line)" value={draft}
-        onChange={e => setDraft(e.target.value)}
-        sx={{
-          '& .MuiInput-underline:before': { borderBottom: 'none' },
-          '& .MuiInput-underline:after': { borderBottom: 'none' },
-          '& .MuiInput-underline:hover:not(.Mui-disabled):before': { borderBottom: 'none' }
-        }}
-        slotProps={{ htmlInput: { maxLength: 4000, 'data-testid': 'oracle-chat-input', 'aria-label': 'Ask EQ Oracle a question' } }}
-        onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit() } }} />
-      {busy && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.25 }}>An answer is in progress - sending resumes when it lands.</Typography>}
-      <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }} useFlexGap>
-        <Select size="small" value={scope} onChange={e => onScopeChange(e.target.value as OracleScope)} disabled={busy}
-          inputProps={{ 'aria-label': 'Search in' }} data-testid="oracle-scope-select" sx={{ minWidth: 150 }}>
-          {ORACLE_KINDS.map(k => <MenuItem key={k} value={k}>{scopeLabels[k]}</MenuItem>)}
-        </Select>
-        <Box sx={{ flex: 1 }} />
-        <ModelPicker onManageModels={onManageModels} />
-        <Button variant="contained" onClick={() => void submit()} disabled={busy || !draft.trim()} aria-label="Send"
-          data-testid="oracle-chat-send" sx={{ minWidth: 0, width: 34, height: 34, borderRadius: '50%', p: 0, flexShrink: 0 }}>
-          <SendIcon fontSize="small" />
-        </Button>
-      </Stack>
-    </Paper>
+    {/* ONE content column: title, thread and composer share the same centered edges - the whole
+        pane reads as one document, the way the Hermes app's conversation does. */}
+    <Stack direction="column" spacing={1} sx={{ flex: 1, minHeight: 0, width: '100%', maxWidth: 1200, mx: 'auto' }}>
+      {conversation && <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 320 }}>{conversation.title}</Typography>}
+      <MessageList messages={messages} busy={busy} onCancel={onCancel} onOpenError={onError} />
+      {error && <Alert severity="error" onClose={() => onError('')}>{error}</Alert>}
+      {/* ONE composer box: the input on top, every control beneath it in the same rounded surface -
+          no detached button, no separate picker strip (owner's review of the live app, 2026-12-17). */}
+      <Paper variant="outlined" sx={{ borderRadius: 2, px: 1.5, py: 1, '&:focus-within': { borderColor: 'primary.main' } }}>
+        <TextField multiline minRows={1} maxRows={6} fullWidth variant="standard"
+          placeholder="Ask EQ Oracle… (Enter to send, Shift+Enter for a new line)" value={draft}
+          onChange={e => setDraft(e.target.value)}
+          sx={{
+            '& .MuiInput-underline:before': { borderBottom: 'none' },
+            '& .MuiInput-underline:after': { borderBottom: 'none' },
+            '& .MuiInput-underline:hover:not(.Mui-disabled):before': { borderBottom: 'none' }
+          }}
+          slotProps={{ htmlInput: { maxLength: 4000, 'data-testid': 'oracle-chat-input', 'aria-label': 'Ask EQ Oracle a question' } }}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit() } }} />
+        {busy && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.25 }}>An answer is in progress - sending resumes when it lands.</Typography>}
+        <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }} useFlexGap>
+          <Select size="small" value={scope} onChange={e => onScopeChange(e.target.value as OracleScope)} disabled={busy}
+            inputProps={{ 'aria-label': 'Search in' }} data-testid="oracle-scope-select" sx={{ minWidth: 150 }}>
+            {ORACLE_KINDS.map(k => <MenuItem key={k} value={k}>{scopeLabels[k]}</MenuItem>)}
+          </Select>
+          <Box sx={{ flex: 1 }} />
+          <ModelPicker onManageModels={onManageModels} />
+          <Button variant="contained" onClick={() => void submit()} disabled={busy || !draft.trim()} aria-label="Send"
+            data-testid="oracle-chat-send" sx={{ minWidth: 0, width: 34, height: 34, borderRadius: '50%', p: 0, flexShrink: 0 }}>
+            <SendIcon fontSize="small" />
+          </Button>
+        </Stack>
+      </Paper>
+    </Stack>
   </Stack>
 }

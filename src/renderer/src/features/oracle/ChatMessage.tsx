@@ -14,10 +14,12 @@ export function UserMessage({ text }: { text: string }): JSX.Element {
 /**
  * One assistant turn: a mode chip (which model answered, or that this is reference-only), the text,
  * the standing disclaimer when present, then the citations. Kept apart from OracleChat so the chat
- * component stays well under the complexity ceiling.
+ * component stays well under the complexity ceiling. Width comes from the shared content column,
+ * not a per-message cap, so text, citations and the composer box share one set of edges (owner
+ * alignment review, 2026-12-17).
  */
 export function AssistantMessage({ message, onOpenError }: { message: OracleChatMessage; onOpenError: (message: string) => void }): JSX.Element {
-  return <Box data-testid="oracle-msg-assistant" sx={{ alignSelf: 'flex-start', maxWidth: '92%' }}>
+  return <Box data-testid="oracle-msg-assistant" sx={{ alignSelf: 'flex-start' }}>
     <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
       <AutoAwesomeIcon fontSize="small" color="primary" />
       <Chip size="small" variant="outlined" label={message.mode === 'ai' ? `Answer · ${message.model ?? 'local model'}` : 'Reference search'} />
