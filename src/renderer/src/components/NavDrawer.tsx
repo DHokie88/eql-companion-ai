@@ -128,6 +128,7 @@ function NavRowButton({
       data-testid={`${favorite ? 'favorite' : 'nav'}-${row.view}`}
       component="button"
       type="button"
+      sx={{ width: '100%', textAlign: 'left' }}
       selected={selected(row, view)}
       onClick={() => onSelect(row.opens ? row.opens() : row.view)}
     >
