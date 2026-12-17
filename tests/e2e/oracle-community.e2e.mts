@@ -105,15 +105,28 @@ try {
   await page.locator('[data-testid="oracle-msg-assistant"]').nth(2).waitFor({ timeout: 70_000 })
   assert.ok(await page.locator('[data-testid="oracle-msg-assistant"]').nth(2).locator('[data-testid="oracle-citation"]').count() > 0)
   assert.equal(await page.locator('[data-testid="oracle-msg-user"]').count(), 3)
-  // A genuine miss does not inherit the thread's evidence: a self-contained question with no match
-  // answers honestly, contacts no model, and lives in a fresh thread of its own (critic).
-  await page.locator('[data-testid="oracle-new-chat"]').click()
+  // A genuine miss inherits nothing: IN THE ANCHORED THREAD a self-contained question with no match
+  // answers honestly from zero citations - one search and no provider request for the answer (the
+  // background thread-title attempt after a first exchange is separate) - and never widens to the
+  // thread's earlier evidence (critic).
   await page.locator('[data-testid="oracle-chat-input"]').fill('unfindablezzzxxyz')
   await page.locator('[data-testid="oracle-chat-send"]').click()
-  await page.getByText(/I could not find enough matching evidence/).waitFor()
-  assert.equal(await page.locator('[data-testid="oracle-msg-user"]').count(), 1)
-  assert.equal(await page.locator('[data-testid="oracle-msg-assistant"]').count(), 1)
-  assert.equal(await page.locator('[data-testid="oracle-msg-assistant"]').first().locator('[data-testid="oracle-citation"]').count(), 0)
+  await page.locator('[data-testid="oracle-msg-assistant"]').nth(3).waitFor({ timeout: 70_000 })
+  assert.equal(await page.locator('[data-testid="oracle-msg-assistant"]').nth(3).locator('[data-testid="oracle-citation"]').count(), 0)
+  assert.match(await page.locator('[data-testid="oracle-msg-assistant"]').nth(3).innerText(), /could not find enough matching evidence/i)
+  assert.equal(await page.locator('[data-testid="oracle-msg-user"]').count(), 4)
+  // Deferred-reply ownership (critic's regression): send from an unsaved chat, then open a SECOND
+  // unsaved chat while it answers. The second pane stays blank both before and after the reply -
+  // the first question never migrates into it, and the completed chat remains in the sidebar.
+  await page.locator('[data-testid="oracle-new-chat"]').click()
+  await page.locator('[data-testid="oracle-chat-input"]').fill('What does Journeyman Boots give?')
+  await page.locator('[data-testid="oracle-chat-send"]').click()
+  await page.locator('[data-testid="oracle-new-chat"]').click()
+  assert.equal(await page.locator('[data-testid="oracle-msg-user"]').count(), 0)
+  assert.equal(await page.locator('[data-testid="oracle-msg-assistant"]').count(), 0)
+  await page.locator('[data-testid="oracle-conversation-row"]', { hasText: 'Journeyman Boots' }).waitFor({ timeout: 70_000 })
+  assert.equal(await page.locator('[data-testid="oracle-msg-user"]').count(), 0)
+  assert.equal(await page.locator('[data-testid="oracle-msg-assistant"]').count(), 0)
   // Phase 2 sidebar verbs on the real thread: rename in place, then delete behind the confirm.
   await page.locator('[data-testid="oracle-conversation-menu"]').first().click()
   await page.getByRole('menuitem', { name: 'Rename' }).click()
@@ -171,5 +184,5 @@ try {
   const artifacts = join(ROOT, 'tests/e2e/artifacts/oracle-community')
   mkdirSync(artifacts, { recursive: true })
   await page.screenshot({ path: join(artifacts, 'oracle.png'), fullPage: false })
-  console.log('PASS: models migration, seeded sidebar with archive hide, picker switch, card management, chat fallback, pronoun follow-ups, genuine miss, sidebar rename/delete, no-character access')
+  console.log('PASS: models migration, seeded sidebar with archive hide, picker switch, card management, chat fallback, pronoun follow-ups, anchored genuine miss, deferred-reply ownership, sidebar rename/delete, no-character access')
 } finally { await launched.close(); await removeUserData(profile) }
