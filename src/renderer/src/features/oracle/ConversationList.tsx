@@ -12,6 +12,7 @@ import ArchiveIcon from '@mui/icons-material/Archive'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { ORACLE_KINDS, type OracleScope } from '@shared/oracle'
 import { ORACLE_MAX_CONVERSATIONS, type OracleConversationSummary } from '@shared/oracleChat'
+import { PALETTE } from '@shared/palette'
 import { faintScrollbarSx, quietPillSx, scopeLabels, scopeShortLabels } from './oracleUi'
 
 interface RowActions {
@@ -114,10 +115,11 @@ export function ConversationList({ conversations, activeId, pruned, scope, onSco
     <Stack direction="row" spacing={1} alignItems="center" useFlexGap>
       <Button variant="contained" startIcon={<AddIcon />} onClick={onNew} data-testid="oracle-new-chat"
         sx={{ flex: '1 1 50%', minWidth: 0, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.16),
-          // A fraction darker gold than the wash behind it (owner, 2026-12-17: "maybe 'new chat'
-          // text a fraction darker for more contrast"): the palette carries no primary.dark, so
-          // alpha dims the accent instead - the tunable dial if the verdict is "too dim".
-          color: (theme) => alpha(theme.palette.primary.main, 0.85),
+          // The button text wears the palette's accent HIGHLIGHT. The owner asked for "more
+          // contrast" and delegated the tone; measured: accentHi is ~9.3:1 at rest and ~7.3:1 on
+          // the hover wash, while a dimmed accent (alpha 0.85) reads 5.5:1 / 4.3:1 - under WCAG AA
+          // on hover. Champagne-gold, same hue family: the confident accent, not a louder one.
+          color: PALETTE.accentHi,
           boxShadow: 'none', '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.26) }, '&:active': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.32) } }}>New chat</Button>
       <Select size="small" value={scope} onChange={e => onScopeChange(e.target.value as OracleScope)} disabled={scopeBusy}
         inputProps={{ 'aria-label': 'Who to ask' }} data-testid="oracle-scope-select"
