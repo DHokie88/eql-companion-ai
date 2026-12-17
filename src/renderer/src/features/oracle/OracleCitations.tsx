@@ -22,7 +22,7 @@ export function OracleCitations({ citations, onOpenError }: { citations: OracleC
       '&.Mui-expanded': { borderColor: 'primary.main' },
       '&:last-child': { mb: 0 }
     }}>
-      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+      <AccordionSummary expandIcon={<ExpandMoreIcon sx={{ color: 'text.secondary' }} />} sx={{ py: 0.5 }}>
         <Stack>
           <Typography variant="subtitle2">[{c.number}] {c.title}</Typography>
           <Typography variant="caption" color="text.secondary">{scopeLabels[c.kind]} · {sourceDate(c.date)}</Typography>

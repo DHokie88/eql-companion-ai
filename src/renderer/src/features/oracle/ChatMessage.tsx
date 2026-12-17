@@ -1,6 +1,6 @@
 import { useEffect, type JSX, type RefObject } from 'react'
 import { Box, Button, Chip, CircularProgress, Stack, Typography } from '@mui/material'
-import { alpha, type CSSObject } from '@mui/material/styles'
+import { alpha, type CSSObject, type Theme } from '@mui/material/styles'
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -39,6 +39,7 @@ const markdownBodySx: CSSObject = {
   '& ul': { listStyle: 'disc' },
   '& ol': { listStyle: 'decimal' },
   '& li': { marginBottom: '4px' },
+  '& ul li::marker, & ol li::marker': { color: (theme: Theme) => alpha(theme.palette.primary.main, 0.55) },
   '& code': { fontFamily: 'ui-monospace, SFMono-Regular, monospace', fontSize: '0.8125rem', bgcolor: 'action.hover', px: 0.5, borderRadius: 0.5 },
   '& pre': { bgcolor: 'action.hover', p: 1.25, borderRadius: 1, overflowX: 'auto', margin: '0 0 10px', '& code': { bgcolor: 'transparent', p: 0 } },
   '& blockquote': { borderLeft: '3px solid', borderColor: 'primary.main', pl: 1.5, py: 0.25, margin: '0 0 10px', color: 'text.secondary' },
@@ -74,7 +75,7 @@ export function AssistantMessage({ message, onOpenError, index }: { message: Ora
       <Chip size="small" variant="outlined" label={message.mode === 'ai' ? `Answer · ${message.model ?? 'local model'}` : 'Reference search'} />
     </Stack>
     <AssistantText text={message.text} />
-    {message.notice && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>{message.notice}</Typography>}
+    {message.notice && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>{message.notice}</Typography>}
     {message.citations.length > 0 && <Box sx={{ mt: 0.5 }}><OracleCitations citations={message.citations} onOpenError={onOpenError} /></Box>}
   </Box>
 }
