@@ -1,15 +1,21 @@
 {
   "rows": [
     {
+      "file": "src/main/data/discordFeeds.json",
+      "bytes": 211923,
+      "parseMs": 0.2,
+      "heapMb": 0.4
+    },
+    {
       "file": "src/main/data/itemModels.json",
       "bytes": 1185672,
-      "parseMs": 3.2,
+      "parseMs": 3,
       "heapMb": 2.7
     },
     {
       "file": "src/main/data/items.json",
       "bytes": 9098564,
-      "parseMs": 34.7,
+      "parseMs": 32.9,
       "heapMb": 21.1
     },
     {
@@ -27,7 +33,7 @@
     {
       "file": "src/main/data/resistBaseline.json",
       "bytes": 969398,
-      "parseMs": 2.5,
+      "parseMs": 2.4,
       "heapMb": 1.7
     },
     {
@@ -39,13 +45,13 @@
     {
       "file": "src/main/data/spells.json",
       "bytes": 1079348,
-      "parseMs": 1.6,
+      "parseMs": 1.5,
       "heapMb": 1
     },
     {
       "file": "src/renderer/src/data/eqlegends/mobs.json",
       "bytes": 3184261,
-      "parseMs": 6,
+      "parseMs": 5.9,
       "heapMb": 4.7
     }
   ],

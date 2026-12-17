@@ -112,10 +112,13 @@ const MAX_ENCODED_URL_LEN = MAX_URL_LEN * 3
  *
  *   wiki.project1999.com — raid-boss portraits (`bosses.json`, scraped)
  *   eqlwiki.com          — item icons and anything else scraped from the EQL wiki
+ *   i.ytimg.com          — YouTube channel thumbnails for the EQL News hub's YouTube feed
+ *                          (owner, 2026-12-17): each video's hqdefault.jpg, fetched once and
+ *                          cached forever exactly like every other image the app shows.
  *
  * Adding a host here is a deliberate decision to let the renderer cause traffic to it.
  */
-export const IMAGE_URL_ALLOWLIST: readonly string[] = ['wiki.project1999.com', 'eqlwiki.com']
+export const IMAGE_URL_ALLOWLIST: readonly string[] = ['wiki.project1999.com', 'eqlwiki.com', 'i.ytimg.com']
 
 const ALLOWED_HOSTS = new Set(IMAGE_URL_ALLOWLIST)
 

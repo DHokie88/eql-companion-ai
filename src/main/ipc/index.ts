@@ -67,6 +67,9 @@ import { registerItemBrowseIpc } from './itemBrowse'
 import { registerReleaseNotesIpc } from './releaseNotes'
 // EverQuest Legends patch notes: the developer's posted notes, fetched by main and cached on disk.
 import { registerPatchNotesIpc } from './patchNotes'
+import { registerDiscordFeedsIpc } from './discordFeeds'
+// The EQL YouTube feed: main pulls each channel's public RSS in the background and caches the result.
+import { registerYoutubeFeedsIpc } from './youtubeFeeds'
 import { registerRosterIpc } from './roster'
 import { registerShareIpc } from './share'
 // …and the same bundle carried to the user's OTHER PC as ciphertext (docs/plans/settings-sync.md).
@@ -184,6 +187,8 @@ export function registerIpc(): void {
   registerUiSkinIpc()
   registerMapPackIpc()
   registerPatchNotesIpc()
+  registerDiscordFeedsIpc()
+  registerYoutubeFeedsIpc()
   // Registered in EVERY build, and a no-op in a packaged one — the refusal lives inside the
   // handler rather than around this call, so it is a decision a test can watch being made.
   // See ./dev.ts.

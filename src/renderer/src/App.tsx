@@ -3,7 +3,6 @@ import { Box, CssBaseline } from '@mui/material'
 import type { AppFocus, CharacterRef } from '@shared/types'
 import TitleBar from './components/TitleBar'
 import NavDrawer from './components/NavDrawer'
-import { OFFLINE_VIEWS } from './offlineViews'
 // THE CONTENT COLUMN — everything right of the nav drawer. Moved out of this file at its 400-
 // code-line ceiling (JOS-503), where the house rule is to split rather than to ratchet; it carries
 // the app's ONE scroller plus the two fixed bands above it (the gear area's in-area tab bar,
@@ -21,10 +20,13 @@ import OracleRefreshNotice from './components/OracleRefreshNotice'
 // element and no state. Main guarantees it can ask at most once per candidate log per app session.
 import LogSwitchNudge from './components/LogSwitchNudge'
 import NoLogsEmptyState from './components/NoLogsEmptyState'
-// THE EVERQUEST LEGENDS PATCH NOTES: the tab, and the one launch notice when a new note arrived.
-// Both read main's own view (src/main/patchNotes), so the shell holds no state for them.
-import PatchNotesView from './features/patchnotes/PatchNotesView'
+// THE EVERQUEST LEGENDS PATCH NOTES: the launch notice when a new note arrived. The tab
+// itself renders through ./components/ReferenceTab, beside the other log-free tabs.
+// It reads main's own view (src/main/patchNotes), so the shell holds no state for it.
 import { PatchNotesNotice } from './features/patchnotes/PatchNotesNotice'
+// The log-free tabs (offline reference views, spell routes, patch notes, Downtime) render
+// through one module function — moved out of this file at its 400-code-line ceiling (JOS-503).
+import { renderReferenceTab } from './components/ReferenceTab'
 import { VIEW_KEY, loadView, rememberGearTab, type View } from './appViews'
 // The app's navigation MODEL — the deep-link routers and their nonce contract. See appRouting.ts.
 import { useAppRouting, usePrefsRouting, type AppRouting, type PrefsRouting } from './appRouting'
@@ -65,7 +67,6 @@ import FeedbackDialog from './features/feedback/FeedbackDialog'
 // keep the tree out of packaged bytes. The owner released the tab, so that file is gone and this is
 // an ordinary static import like the eleven views above it.
 import CharacterView from './features/character/CharacterView'
-import { SpellRoutes } from './features/spells/SpellRoutes'
 import { QuestsBranch } from './features/quests/QuestsView'
 import { ZoneLootBranch } from './features/zoneloot/ZoneLootView'
 import { CraftingBranch } from './features/crafting/CraftingView'
@@ -249,14 +250,10 @@ function ViewContent({
       <PreferencesView key={prefs.section ?? 'prefs'} onSendFeedback={onSendFeedback} section={prefs.section} />
     )
   }
-  // OWNER-ONLY (`OWNER_TOOLS` = DEV **and** `EQ_OWNER_TOOLS=1`, JOS-72), and ABOVE the
-  // no-characters gate on purpose: the triage tab reads the cloud backlog, not the game log, so
-  // a machine with no EverQuest install must still reach it.
-  const offline = OFFLINE_VIEWS[view]
-  if (offline) return offline
-  if (['spells', 'spell'].includes(view)) return <SpellRoutes view={view} viewKey={viewKey} routing={routing} />
-  // The developers' patch notes read nothing from the game log, so a fresh machine sees them too.
-  if (view === 'patchnotes') return <PatchNotesView />
+  // The log-free tabs render ABOVE the no-characters gate; their branches live in
+  // renderReferenceTab (a module function) because ViewContent measures at its ceiling.
+  const reference = renderReferenceTab(view, viewKey, routing)
+  if (reference !== null) return reference
   if (!hasCharacters) return <NoLogsEmptyState onOpenPreferences={onOpenPreferences} />
   // EVERY SPELL AND QUEST NAME BELOW THIS LINE IS A LINK (JOS-508) — one provider rather than a prop threaded
   // through AlertsView, BuffsView and LevelingView to the five places a name is drawn.

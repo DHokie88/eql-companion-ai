@@ -45,7 +45,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
  * IT MAY ONLY GO DOWN. This is not a budget for new debt; it is a record of what the boundary cost
  * on the day it was drawn, and the whole point of drawing it.
  */
-const EXEMPTIONS_WHEN_THE_LAW_LANDED = 81 // 83 at landing; ItemWindow's two stat splits moved to shared/itemProjection.ts (reduced by 2)
+// 83 at landing; ItemWindow's two stat splits moved to shared/itemProjection.ts (reduced by 2).
+// 82 (2026-12-17, owner-directed Discord feeds): the news tab's Discord streams are committed
+// bundle content and their read horizon is a renderer pref main never sees, so no served view
+// descriptor can pre-count unread — the one new site that genuinely cannot ask the engine yet.
+const EXEMPTIONS_WHEN_THE_LAW_LANDED = 82
 
 /** Every `.ts`/`.tsx` file under the renderer. */
 function rendererFiles(): string[] {

@@ -52,16 +52,27 @@ export function rememberSelectedNote(pageName: string): void {
 
 const FILTER_KEY = 'eq.patchnotes.filter'
 
-export function loadFilter(): NewsFilter {
+/**
+ * The tab's six filters (owner, 2026-12-17): the website's three sections (shared/patchNotes.ts
+ * NewsFilter — All, News, Patch notes) plus the three non-website sources that joined the EQL News
+ * hub — Downtime (#server-status), Guild (the guild's two channels) and YouTube (the two creators'
+ * feeds). The official server's #news-and-updates channel folds into News. These extra filters are
+ * RENDERER concepts — bundled channel data and a runtime video feed, not sections of the website
+ * cache — so they extend the filter here rather than in the shared module, and the persisted value
+ * validates the same way.
+ */
+export type NewsTabFilter = NewsFilter | 'downtime' | 'guild' | 'youtube'
+
+export function loadFilter(): NewsTabFilter {
   try {
     const v = localStorage.getItem(FILTER_KEY)
-    return v === 'news' || v === 'notes' ? v : 'all'
+    return v === 'news' || v === 'notes' || v === 'downtime' || v === 'guild' || v === 'youtube' ? v : 'all'
   } catch {
     return 'all'
   }
 }
 
-export function rememberFilter(filter: NewsFilter): void {
+export function rememberFilter(filter: NewsTabFilter): void {
   try {
     localStorage.setItem(FILTER_KEY, filter)
   } catch {

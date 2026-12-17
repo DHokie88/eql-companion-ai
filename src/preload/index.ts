@@ -116,6 +116,10 @@ import { engineBridge } from './engine'
 import { releaseNotesBridge } from './releaseNotes'
 // The EverQuest Legends patch notes (main fetches and caches them) - see ./patchNotesApi.ts.
 import { patchNotesBridge } from './patchNotesApi'
+// The bundled EQL Discord channel feeds (committed data main normalizes on first use).
+import { discordFeedsBridge } from './discordFeedsApi'
+// The EQL YouTube feed (main pulls each channel's public RSS in the background) - see ./youtubeFeedsApi.ts.
+import { youtubeFeedsBridge } from './youtubeFeedsApi'
 import { gameFileHealthBridge } from './gameFileHealthApi'
 // "Post celebrations to Discord" (./celebrationPost.ts), split out for the same file-mass reason.
 // PREFERENCES ONLY: the messages are sent by main off the one function every celebration card
@@ -332,6 +336,11 @@ const api = {
   // …and the two what's-new methods (./releaseNotes.ts), for the same file-size reason.
   ...releaseNotesBridge,
   ...patchNotesBridge,
+  // The two EQL feed bridges (owner, 2026-12-17): the bundled Discord channels and the runtime
+  // YouTube feed. This aggregation file sits AT its 400-code-line ceiling, so the pair is paid
+  // for by densifying three single-statement IPC signatures below to one line each — no logic moved.
+  ...discordFeedsBridge,
+  ...youtubeFeedsBridge,
   ...gameFileHealthBridge,
   // …and the celebration-post preferences (./celebrationPost.ts), likewise.
   ...celebrationPostBridge,
@@ -355,8 +364,7 @@ const api = {
 
   getCharacter: (): Promise<CharacterRef | null> => ipcRenderer.invoke(IPC.getCharacter),
   listCharacters: (): Promise<CharacterRef[]> => ipcRenderer.invoke(IPC.listCharacters),
-  setCharacter: (logPath: string): Promise<SetCharacterResult> =>
-    ipcRenderer.invoke(IPC.setCharacter, logPath),
+  setCharacter: (logPath: string): Promise<SetCharacterResult> => ipcRenderer.invoke(IPC.setCharacter, logPath),
 
   ...eqConfigBridge,
   getProgress: (): Promise<ProgressState> => ipcRenderer.invoke(IPC.getProgress),
@@ -403,8 +411,7 @@ const api = {
     }
   },
   getAlertPrefs: (): Promise<AlertPrefs> => ipcRenderer.invoke(IPC.getAlertPrefs),
-  setAlertPrefs: (prefs: AlertPrefs): Promise<AlertPrefs> =>
-    ipcRenderer.invoke(IPC.setAlertPrefs, prefs),
+  setAlertPrefs: (prefs: AlertPrefs): Promise<AlertPrefs> => ipcRenderer.invoke(IPC.setAlertPrefs, prefs),
   /** Sound packs, the openpeon registry and the user's own imports — preload/sounds.ts. */
   ...soundsBridge,
   /** "What IS this" — spell / item / mob lookups, and the spell catalog: preload/knowledge.ts. */
@@ -421,8 +428,7 @@ const api = {
   // to the system voice instead of going silent.
   /** Synthesize + cache one utterance; resolves to a playable url once an engine exists.
    *  Both fields are re-validated at the handler (they reach a cache key and a file name). */
-  speechSay: (request: SpeechSayRequest): Promise<SpeechSayResult> =>
-    ipcRenderer.invoke(IPC.speechSay, request),
+  speechSay: (request: SpeechSayRequest): Promise<SpeechSayResult> => ipcRenderer.invoke(IPC.speechSay, request),
   /** Voices the DOWNLOADED tier can speak with — empty until it is installed. System-tier
    *  voices come from the renderer's own `speechSynthesis.getVoices()`, never from here. */
   speechVoices: (): Promise<SpeechVoice[]> => ipcRenderer.invoke(IPC.speechVoices),

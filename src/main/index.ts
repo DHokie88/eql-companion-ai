@@ -58,6 +58,7 @@ import { initAwayAlerts, stopAwayAlerts } from './awayAlerts'
 import { initPhone, stopPhone } from './phone'
 // EverQuest Legends patch notes: one launch check of www.everquestlegends.com, after the window is up.
 import { initPatchNotes } from './patchNotes'
+import { initYoutubeFeeds } from './youtubeFeeds'
 import { provisionDefaultPacks } from './provisionPacks'
 import { removedPackIds } from './storeSoundPacks'
 import { startTailing, stopSession } from './session'
@@ -463,6 +464,11 @@ if (!gotSingleInstanceLock) {
     // most five article pages, one at a time, unless the Preferences switch is off. Dark under
     // EQ_E2E unless the harness names a loopback stub (src/main/patchNotes/net.ts).
     initPatchNotes()
+
+    // …and the EQL YouTube feed: the same "background, never startup" contract — a few seconds
+    // after the window is up, one GET per channel's public RSS, in parallel, the result cached to
+    // disk. The tab draws from that cache and updates on a push; dark under EQ_E2E.
+    initYoutubeFeeds()
 
     // The performance HUD (docs/plans/perf-profiling.md P1). Costs one store read when it is
     // off — which is the default install: with `perfHud.enabled` false no timer is created at

@@ -99,6 +99,10 @@
     "src/preload/celebrationPost.ts",
     // …and `patchNotesApi.ts` (the EverQuest Legends patch notes), likewise.
     "src/preload/patchNotesApi.ts",
+    // …and `discordFeedsApi.ts` (the bundled EQL Discord channel feeds), likewise.
+    "src/preload/discordFeedsApi.ts",
+    // …and `youtubeFeedsApi.ts` (the EQL YouTube feed main pulls in the background), likewise.
+    "src/preload/youtubeFeedsApi.ts",
     "scripts/sources/questPage.ts",
     "scripts/sources/questStepRefs.ts",
     // …and `gameFileHealthApi.ts` (did this build recognise the game's files), likewise.

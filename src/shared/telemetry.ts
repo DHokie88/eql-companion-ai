@@ -90,7 +90,10 @@ export type TelemetryPlatform = (typeof TELEMETRY_PLATFORMS)[number]
 export const TELEMETRY_VIEWS = [
   'overview',
   // Oracle-only reference tabs. Telemetry remains disabled in this fork.
-  'community', 'oracle',
+  // 'community' left this list WITH ITS TAB (owner, 2026-12-17): retired from the nav it
+  // is a drill by the contract test's definition, and a drill must NOT be in the schema.
+  // The View union still carries the member — the feature is dormant, not deleted.
+  'oracle',
   'combat',
   'mobs',
   'maps',

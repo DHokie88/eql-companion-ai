@@ -173,6 +173,10 @@ test('the url route fetches ONLY allowlisted hosts — exact hostname, https, no
     'https://eqlwiki.com.evil.com/x.png',
     'https://evileqlwiki.com/x.png',
     'https://eqlwiki.co/x.png',
+    // the YouTube thumbnail host is exact-hostname too: ytimg.com (no i.) and lookalikes fail
+    'https://ytimg.com/x.png',
+    'https://i.ytimg.com.evil.com/x.png',
+    'https://evil.com/i.ytimg.com/x.png',
     // the allowlisted name appearing anywhere BUT the host
     'https://evil.com/wiki.project1999.com/x.png',
     'https://evil.com/?u=https://eqlwiki.com/x.png',
@@ -207,9 +211,11 @@ test('the url route fetches ONLY allowlisted hosts — exact hostname, https, no
     assert.equal(normalizeUpstreamImageUrl(u), null, `must not be fetchable: ${u}`)
     assert.equal(parseEqImgUrl(wrap(u)), null, `must not parse: ${u}`)
   }
-  // …and the allowlist is exactly the two documented hosts (a silent third entry is the
-  // failure this pins).
-  assert.deepEqual([...IMAGE_URL_ALLOWLIST].sort(), ['eqlwiki.com', 'wiki.project1999.com'])
+  // …and the allowlist is exactly the documented hosts (a SILENT third entry is the failure this
+  // pins). i.ytimg.com is the third, deliberate entry: YouTube channel thumbnails for the EQL News
+  // hub's YouTube feed (owner, 2026-12-17), fetched once into the permanent image cache like every
+  // other remote image. Exact-hostname matching still applies to it — see the hostile cases above.
+  assert.deepEqual([...IMAGE_URL_ALLOWLIST].sort(), ['eqlwiki.com', 'i.ytimg.com', 'wiki.project1999.com'])
 })
 
 test('url normalization is canonical: default port folded, fragment dropped, query kept', () => {

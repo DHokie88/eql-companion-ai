@@ -1418,6 +1418,20 @@ export const IPC = {
   patchNotesDismissNotice: 'patchNotes:dismissNotice',
   // main -> renderer: the view changed (a check progressed, a note was read). Payload: PatchNotesView.
   onPatchNotes: 'patchNotes:changed',
+  // ---- EQL Discord channel feeds (src/main/discordFeeds.ts; shared/discordFeeds.ts) ----
+  // renderer -> main: the bundled Discord channel feeds (#news-and-updates feeds the
+  // News tab's EQL Discord stream, #server-status feeds the Downtime tab), normalized;
+  // null when the bundle is missing or unreadable. Static committed data: one read,
+  // no push channel — the bundle only changes when the app is rebuilt.
+  discordFeedsGet: 'discordFeeds:get',
+  // ---- EQL YouTube feed (src/main/youtubeFeeds; shared/youtubeFeeds.ts) ----
+  // renderer -> main: the current view (cached videos + fetch state). Main pulls the two channels'
+  // public RSS in the BACKGROUND at launch — it never delays startup; the tab draws from the cache.
+  youtubeFeedsGet: 'youtubeFeeds:get',
+  // renderer -> main: trigger a background refresh. Returns the resulting view.
+  youtubeFeedsRefresh: 'youtubeFeeds:refresh',
+  // main -> renderer: the view changed (a fetch landed). Payload: YouTubeFeedsView.
+  onYoutubeFeeds: 'youtubeFeeds:changed',
   // ---- game-file health (src/main/gameFileHealth; shared/gameFileHealth.ts) ----
   // renderer -> main: the GameFileHealthView (every reader's verdict, and the notice if any).
   gameFileHealthGet: 'gameFileHealth:get',

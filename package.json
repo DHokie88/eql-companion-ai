@@ -64,6 +64,7 @@
     "share:deploy": "wrangler deploy --config share-server/wrangler.toml",
     "typecheck:share": "tsc --noEmit -p share-server/tsconfig.json",
     "import:discord": "tsx scripts/import-discord-reference.mts",
+    "gen:discord-feeds": "tsx scripts/gen-discord-feeds.mts",
     "verify:oracle": "tsx scripts/verify-oracle-local.mts"
   },
   "dependencies": {

@@ -57,6 +57,9 @@ export type View =
   // fetched by main from www.everquestlegends.com on launch and cached on disk. It reads nothing
   // from the game log, so it renders with no characters at all, like Preferences.
   | 'patchnotes'
+  // The EQL News hub (owner, 2026-12-17) carries the news as SIX filters inside the tab — All,
+  // News, Patch notes, Downtime, Guild, YouTube — so the standalone Downtime and Guild tabs were
+  // retired into it (features/patchnotes). The Discord and YouTube feeds they read stay; the tabs went.
   | 'worth'
   | 'preferences'
   // OWNER-ONLY view (src/renderer/src/features/triage/**). It stays in the union
@@ -157,9 +160,11 @@ export const VIEW_LABELS: Record<View, string> = {
 // Every member of `View` this BUILD can actually render. A view missing here is silently
 // bounced to the default on the next launch, so the two lists are edited together — always.
 const KNOWN_VIEWS: View[] = [
-  // 'community' ("New in EQL") was retired from the nav (owner, 2026-12-17) and dropped here, so a
+  // community ("New in EQL") was retired from the nav (owner, 2026-12-17) and dropped here, so a
   // launch that remembers it bounces to DEFAULT_VIEW. Like `triage` further down, it stays in the
   // `View` union, `VIEW_LABELS` and `OFFLINE_VIEWS` — the feature is dormant, not deleted.
+  // (Unquoted ON PURPOSE: the telemetry contract test reads this block's source with a regex
+  // that would otherwise read a quoted name here as a live member.)
   'oracle',
   'overview',
   'combat',

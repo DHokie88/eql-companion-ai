@@ -1,150 +1,63 @@
-// PatchNotesView — EQL News: the EverQuest Legends developers' news posts and their patch and
-// hotfix notes, in one list.
+// PatchNotesView — the EQL News hub (owner, 2026-12-17): one nav entry for all of the game's news.
+// Six filters — All, News, Patch notes, Downtime, Guild, YouTube — over the website's cached posts,
+// the official server's and the guild's Discord channels, and the two creators' YouTube feeds.
+// Everything still merges into All.
 //
-// A list on the left (newest first, as main sends it), the selected post on the right. A filter
-// above the list narrows it to News or Patch notes; each row's chip says which it is (News, Patch,
-// Hotfix). Opening a post marks it read; the dot on a row and the count on the nav row are main's
-// unread answer, so the renderer never counts anything. Main downloads on launch and on "Check
-// now"; this view only reads the cache, which is why it opens instantly and works offline.
+// This file is the WIRING. It reads the four sources (usePatchNotes, useDiscordFeeds,
+// useYoutubeFeeds, and the read horizons via useNewsReads), builds the list for the current filter
+// with the pure decisions in ./newsItems, and hands the result to ./NewsPanes to draw. The filter
+// logic, grouping and unread math live in newsItems.ts; the list/detail rendering in NewsPanes.tsx;
+// the read horizons in useNewsReads.ts; the rows in noteParts / MessageParts / VideoParts. That
+// split is what keeps this file inside the repo's per-function and per-file ceilings — a measured
+// law, not taste.
 //
-// The view id stays 'patchnotes' (persisted tab, deep links, the notice's "Read"); only the label
-// changed.
+// The YouTube feed is pulled by main in the BACKGROUND at launch (src/main/youtubeFeeds) and never
+// delays startup; this view only reads the cache and the pushes, so it opens instantly and works
+// offline like the rest of the tab.
 
-import { type JSX, useEffect, useState } from 'react'
-import { Alert, Box, Button, Chip, Link, List, ListItemButton, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
-import OpenInNewIcon from '@mui/icons-material/OpenInNew'
-import { noteDay, type NewsFilter, type PatchNoteRow, type PatchNotesView as View } from '@shared/patchNotes'
-import type { PatchNoteArticle, PatchNoteKind } from '@shared/patchNotesParse'
-import { formatAge, formatDate } from '../../lib/formatDate'
-import PatchNoteBody from './PatchNoteBody'
-import { loadFilter, loadSelectedNote, rememberFilter, rememberSelectedNote, usePatchNotes } from './usePatchNotes'
+import { type JSX, useMemo, useState } from 'react'
+import { Alert, Button, Stack, Typography } from '@mui/material'
+import type { PatchNoteRow, PatchNotesView as View } from '@shared/patchNotes'
+import type { DiscordFeedMessage, DiscordFeedName } from '@shared/discordFeeds'
+import type { YouTubeVideo } from '@shared/youtubeFeeds'
+import { formatAge } from '../../lib/formatDate'
+import { loadFilter, loadSelectedNote, rememberFilter, rememberSelectedNote, usePatchNotes, type NewsTabFilter } from './usePatchNotes'
+import { useDiscordFeeds } from '../discordFeeds/useDiscordFeeds'
+import { useYoutubeFeeds } from '../youtube/useYoutubeFeeds'
+import {
+  buildItems,
+  markAllTargets,
+  messageKey,
+  noteKey,
+  pickItem,
+  unreadForFilter,
+  videoKey,
+  NO_MESSAGES,
+  type NewsFeeds
+} from './newsItems'
+import { useNewsReads } from './useNewsReads'
+import { NotesPanes } from './NewsPanes'
 
-const LIST_WIDTH = 300
-// A calendar day pinned to noon UTC by `noteDay`, read back in UTC so no time zone moves it.
-const DATE_OPTS: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }
-
-const KIND_CHIP: Readonly<Record<PatchNoteKind, { label: string; color: 'primary' | 'warning' | 'success' }>> = {
-  news: { label: 'News', color: 'success' },
-  patch: { label: 'Patch', color: 'primary' },
-  hotfix: { label: 'Hotfix', color: 'warning' }
+/** The four channels' messages, as one record. A module function so the optional-chain branches
+ *  are not the component's — this repo measures complexity per function. */
+function channelMessagesOf(feeds: ReturnType<typeof useDiscordFeeds>): NewsFeeds {
+  const channels = feeds?.channels
+  const of = (name: DiscordFeedName): readonly DiscordFeedMessage[] => channels?.[name]?.messages ?? NO_MESSAGES
+  return {
+    newsAndUpdates: of('newsAndUpdates'),
+    serverStatus: of('serverStatus'),
+    guildRaids: of('guildRaids'),
+    guildNews: of('guildNews')
+  }
 }
 
-function KindChip({ row }: { row: PatchNoteRow }): JSX.Element {
-  const chip = KIND_CHIP[row.kind]
-  return (
-    <Chip
-      size="small"
-      variant="outlined"
-      color={chip.color}
-      label={chip.label}
-      data-testid="patchnotes-kind"
-      sx={{ height: 18, fontSize: 10, '& .MuiChip-label': { px: 0.75 } }}
-    />
-  )
-}
-
-function UnreadDot(): JSX.Element {
-  return (
-    <Box
-      data-testid="patchnotes-unread-dot"
-      sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'primary.main', flexShrink: 0 }}
-    />
-  )
-}
-
-function NoteRow({ row, selected, onPick }: { row: PatchNoteRow; selected: boolean; onPick: (r: PatchNoteRow) => void }): JSX.Element {
-  return (
-    <ListItemButton
-      data-testid="patchnotes-row"
-      data-page={row.pageName}
-      data-kind={row.kind}
-      data-read={row.read ? 'true' : 'false'}
-      selected={selected}
-      onClick={() => onPick(row)}
-      sx={{ alignItems: 'flex-start', gap: 1, py: 1 }}
-    >
-      <Box sx={{ width: 8, pt: 0.75 }}>{!row.read && <UnreadDot />}</Box>
-      <Stack spacing={0.4} sx={{ minWidth: 0 }}>
-        <Typography variant="body2" sx={{ fontWeight: row.read ? 400 : 600 }}>
-          {row.title}
-        </Typography>
-        <Stack direction="row" spacing={1} alignItems="center">
-          <KindChip row={row} />
-          <Typography variant="caption" color="text.secondary">
-            {formatDate(noteDay(row.title, row.postedAt), DATE_OPTS)}
-          </Typography>
-        </Stack>
-      </Stack>
-    </ListItemButton>
-  )
-}
-
-/** The selected note's article, re-read when it is first downloaded. */
-function useArticle(row: PatchNoteRow | null): PatchNoteArticle | null {
-  const [article, setArticle] = useState<PatchNoteArticle | null>(null)
-  const pageName = row?.pageName ?? null
-  const downloaded = row?.downloaded ?? false
-  useEffect(() => {
-    let alive = true
-    setArticle(null)
-    if (pageName === null || !downloaded) return
-    void window.eq
-      .getPatchNote(pageName)
-      .then((a) => {
-        if (alive) setArticle(a)
-      })
-      .catch(() => undefined)
-    return () => {
-      alive = false
-    }
-  }, [pageName, downloaded])
-  return article
-}
-
-function OpenOnSite({ row }: { row: PatchNoteRow }): JSX.Element {
-  return (
-    <Link href={row.url} target="_blank" rel="noreferrer" variant="body2" data-testid="patchnotes-open-site">
-      Open on everquestlegends.com <OpenInNewIcon sx={{ fontSize: 14, verticalAlign: 'text-bottom' }} />
-    </Link>
-  )
-}
-
-function notDownloadedText(row: PatchNoteRow): string {
-  if (row.downloaded) return 'Loading...'
-  if (row.unreadable) return 'This app could not read this post. Read it on the site; the app will try it again in a few days.'
-  return 'Not downloaded yet. It will be on the next check, or read it on the site.'
-}
-
-function NoteDetail({ row }: { row: PatchNoteRow }): JSX.Element {
-  const article = useArticle(row)
-  return (
-    <Stack spacing={1.5} data-testid="patchnotes-detail" data-page={row.pageName}>
-      <Stack spacing={0.5}>
-        <Typography variant="h6" data-testid="patchnotes-detail-title">
-          {row.title}
-        </Typography>
-        <Stack direction="row" spacing={1} alignItems="center">
-          <KindChip row={row} />
-          <Typography variant="body2" color="text.secondary">
-            {formatDate(noteDay(row.title, row.postedAt), DATE_OPTS)}
-          </Typography>
-          <OpenOnSite row={row} />
-        </Stack>
-      </Stack>
-      {article?.pictures && (
-        <Typography variant="caption" color="text.secondary" data-testid="patchnotes-pictures">
-          This post has pictures or video. Open it on everquestlegends.com to see them.
-        </Typography>
-      )}
-      {article ? (
-        <PatchNoteBody nodes={article.body} />
-      ) : (
-        <Typography variant="body2" color="text.secondary" data-testid="patchnotes-not-downloaded">
-          {notDownloadedText(row)}
-        </Typography>
-      )}
-    </Stack>
-  )
+/** The website's three per-section unread counts, or zero when the cache has not answered yet. */
+function websiteCounts(view: View | null): { websiteAll: number; websiteNews: number; websiteNotes: number } {
+  return {
+    websiteAll: view?.lists.all.unread ?? 0,
+    websiteNews: view?.lists.news.unread ?? 0,
+    websiteNotes: view?.lists.notes.unread ?? 0
+  }
 }
 
 function statusLine(view: View): string {
@@ -153,7 +66,7 @@ function statusLine(view: View): string {
   return `Checked ${formatAge(view.lastOkAt)}`
 }
 
-function Header({ view }: { view: View }): JSX.Element {
+function Header({ view, unread, onMarkAllRead }: { view: View; unread: number; onMarkAllRead: () => void }): JSX.Element {
   return (
     <Stack direction="row" spacing={1.5} alignItems="center" sx={{ flexWrap: 'nowrap' }}>
       <Stack sx={{ flexGrow: 1, minWidth: 0 }}>
@@ -162,13 +75,7 @@ function Header({ view }: { view: View }): JSX.Element {
           {statusLine(view)}
         </Typography>
       </Stack>
-      <Button
-        size="small"
-        variant="text"
-        disabled={view.unread === 0}
-        data-testid="patchnotes-mark-all"
-        onClick={() => void window.eq.markPatchNoteRead(null)}
-      >
+      <Button size="small" variant="text" disabled={unread === 0} data-testid="patchnotes-mark-all" onClick={onMarkAllRead}>
         Mark all read
       </Button>
       <Button
@@ -195,97 +102,98 @@ function EmptyState({ view }: { view: View }): JSX.Element {
   )
 }
 
-/** Which row is on screen: the remembered one if the filter shows it, else the newest shown. */
-function pickRow(rows: readonly PatchNoteRow[], selected: string | null): PatchNoteRow | null {
-  return rows.find((r) => r.pageName === selected) ?? rows[0] ?? null
-}
-
-const FILTERS: readonly { value: NewsFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'news', label: 'News' },
-  { value: 'notes', label: 'Patch notes' }
-]
-
-function FilterBar({ view, filter, onChange }: { view: View; filter: NewsFilter; onChange: (f: NewsFilter) => void }): JSX.Element {
-  return (
-    <ToggleButtonGroup
-      exclusive
-      size="small"
-      value={filter}
-      onChange={(_e, v: NewsFilter | null) => {
-        if (v !== null) onChange(v)
-      }}
-      data-testid="patchnotes-filter"
-      sx={{ alignSelf: 'flex-start' }}
-    >
-      {FILTERS.map((f) => {
-        const unread = view.lists[f.value].unread
-        return (
-          <ToggleButton key={f.value} value={f.value} data-testid={`patchnotes-filter-${f.value}`} sx={{ px: 1.5, py: 0.25, textTransform: 'none' }}>
-            {f.label}
-            {unread > 0 ? ` (${String(unread)})` : ''}
-          </ToggleButton>
-        )
-      })}
-    </ToggleButtonGroup>
-  )
-}
-
-function NotesPanes({ view }: { view: View }): JSX.Element {
-  const [selected, setSelected] = useState<string | null>(loadSelectedNote)
-  const [filter, setFilter] = useState<NewsFilter>(loadFilter)
-  const rows = view.lists[filter].rows
-  const row = pickRow(rows, selected)
-  const rowName = row?.pageName ?? null
-  const rowRead = row?.read ?? true
-  // Whatever is on screen has been read - including the note the tab opened on.
-  useEffect(() => {
-    if (rowName !== null && !rowRead) void window.eq.markPatchNoteRead(rowName)
-  }, [rowName, rowRead])
-  const onPick = (r: PatchNoteRow): void => {
-    setSelected(r.pageName)
-    rememberSelectedNote(r.pageName)
-  }
-  const onFilter = (f: NewsFilter): void => {
-    setFilter(f)
-    rememberFilter(f)
-  }
-  return (
-    <Stack direction="row" spacing={2} sx={{ flexGrow: 1, minHeight: 0 }}>
-      <Stack spacing={1} sx={{ width: LIST_WIDTH, flexShrink: 0, minHeight: 0 }}>
-        <FilterBar view={view} filter={filter} onChange={onFilter} />
-        <Paper variant="outlined" sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain' }}>
-          <List dense disablePadding data-testid="patchnotes-list">
-            {rows.map((r) => (
-              <NoteRow key={r.pageName} row={r} selected={r.pageName === rowName} onPick={onPick} />
-            ))}
-          </List>
-        </Paper>
-      </Stack>
-      <Paper variant="outlined" sx={{ flexGrow: 1, minWidth: 0, overflow: 'auto', overscrollBehavior: 'contain', p: 2.5 }}>
-        {row ? (
-          <NoteDetail row={row} />
-        ) : (
-          <Typography variant="body2" color="text.secondary" data-testid="patchnotes-filter-empty">
-            Nothing saved in this section yet. Check now to download it.
-          </Typography>
-        )}
-      </Paper>
-    </Stack>
-  )
+/**
+ * The tab's body: the panes when there is something to read, the website's empty state when there
+ * is not. Its own component so the gating's branches are not the tab's. The panes are worth drawing
+ * when the website has rows OR any other source answered at all — a fresh install with an empty
+ * cache still has the Discord harvest and the YouTube feed to read.
+ */
+function NewsBody({ view, hasFeedContent, panes }: { view: View | null; hasFeedContent: boolean; panes: JSX.Element }): JSX.Element {
+  if (view !== null && (view.rows.length > 0 || hasFeedContent)) return panes
+  if (view !== null) return <EmptyState view={view} />
+  return <></>
 }
 
 export default function PatchNotesView(): JSX.Element {
   const view = usePatchNotes()
+  const feeds = useDiscordFeeds()
+  const youtube = useYoutubeFeeds()
+  // The four Discord channels as one stable record (memoized on `feeds`) so the list memo and the
+  // read hooks key on identities that do not change between renders.
+  const channelFeeds = useMemo(() => channelMessagesOf(feeds), [feeds])
+  // The video list main built, newest first; a stable reference between pushes.
+  const videos = youtube.videos
+  const { show, isUnread, markAll, unreadByFeed } = useNewsReads(channelFeeds)
+
+  const [filter, setFilter] = useState<NewsTabFilter>(loadFilter)
+  const [selected, setSelected] = useState<string | null>(loadSelectedNote)
+
+  const onFilter = (f: NewsTabFilter): void => {
+    setFilter(f)
+    rememberFilter(f)
+  }
+
+  // The list for the current filter — built by the pure decision in newsItems so the filter's
+  // branches are not this component's. The merged All view's order is load-bearing (see newsItems).
+  const items = useMemo(() => buildItems(view, filter, channelFeeds, videos), [view, filter, channelFeeds, videos])
+  const selectedItem = pickItem(items, selected)
+  const unreadOf = (f: NewsTabFilter): number => unreadForFilter({ ...websiteCounts(view), ...unreadByFeed }, f)
+
+  const setSelectedKey = (key: string): void => {
+    setSelected(key)
+    rememberSelectedNote(key)
+  }
+  const onPickNote = (row: PatchNoteRow): void => setSelectedKey(noteKey(row))
+  const onPickMessage = (feed: DiscordFeedName, message: DiscordFeedMessage): void => {
+    setSelectedKey(messageKey(feed, message.id))
+    show(feed, message.id)
+  }
+  const onPickVideo = (video: YouTubeVideo): void => setSelectedKey(videoKey(video.id))
+
+  // The YouTube filter's "Try again" — the refresh IPC's only caller. A launch fetch that failed
+  // (the network was not up yet) is retried from here rather than staying empty until next launch.
+  const onRetryYoutube = (): void => {
+    void window.eq.refreshYoutubeFeeds()
+  }
+
+  // "Mark all read" marks what the tab can show: the website cache, always; the Discord horizons
+  // of the streams the current filter lists. YouTube carries no read state, so it is never here.
+  const onMarkAllRead = (): void => {
+    void window.eq.markPatchNoteRead(null)
+    for (const feed of markAllTargets(filter)) markAll(feed)
+  }
+
+  const hasFeedContent = (feeds !== undefined && feeds !== null) || videos.length > 0
+
   return (
     <Stack spacing={1.5} sx={{ height: '100%', minHeight: 0 }} data-testid="patchnotes-view">
-      {view && <Header view={view} />}
+      {view && <Header view={view} unread={unreadOf(filter)} onMarkAllRead={onMarkAllRead} />}
       {view?.error && (
         <Alert severity="warning" variant="outlined" data-testid="patchnotes-error">
           {view.error}
         </Alert>
       )}
-      {view && view.rows.length > 0 ? <NotesPanes view={view} /> : view && <EmptyState view={view} />}
+      <NewsBody
+        view={view}
+        hasFeedContent={hasFeedContent}
+        panes={
+          <NotesPanes
+            filter={filter}
+            onFilter={onFilter}
+            unreadOf={unreadOf}
+            items={items}
+            selectedItem={selectedItem}
+            onPickNote={onPickNote}
+            onPickMessage={onPickMessage}
+            onPickVideo={onPickVideo}
+            onMessageShown={show}
+            isMessageUnread={isUnread}
+            youtubeError={youtube.error}
+            youtubeLoading={youtube.loading}
+            onRetryYoutube={onRetryYoutube}
+          />
+        }
+      />
     </Stack>
   )
 }

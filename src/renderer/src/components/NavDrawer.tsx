@@ -100,11 +100,12 @@ const BETA = (
 // DESTINATION, and clicking it takes you somewhere real.
 const ROWS: NavRow[] = [
   { view: 'overview', icon: <SpaceDashboardIcon /> },
-  // EQL NEWS takes the slot the "New in EQL" community tab left (owner, 2026-12-17). The community
-  // tab is retired from the nav; `community` stays in the View union and VIEW_LABELS but is out of
-  // KNOWN_VIEWS (appViews.ts), so a launch that remembers it bounces to Overview. The feature's code
-  // is dormant, not deleted — it is still registered in OFFLINE_VIEWS.
-  { view: 'patchnotes', icon: <ArticleIcon />, badge: <PatchNotesBadge /> },
+  // The "New in EQL" community tab was retired from the nav (owner, 2026-12-17); `community` stays
+  // in the View union and VIEW_LABELS but is out of KNOWN_VIEWS (appViews.ts), so a launch that
+  // remembers it bounces to Overview. Its code is dormant, not deleted — still in OFFLINE_VIEWS.
+  // EQL News moved to the foot of the list the same day (see beside New tools at the bottom).
+  // The Downtime and Guild tabs were retired into EQL News the same day (owner, 2026-12-17):
+  // they are filters inside that tab now, not nav rows of their own.
   { view: 'oracle', icon: <AutoAwesomeIcon /> },
   { view: 'combat', icon: <BarChartIcon /> },
   { view: 'mobs', icon: <PetsIcon /> },
@@ -141,6 +142,9 @@ const ROWS: NavRow[] = [
   // Respawn clocks (JOS-194) sit beside Buffs because both tabs are the same shape of answer —
   // a list of things counting down — and a player checking one is usually checking the other.
   { view: 'timers', icon: <TimerIcon /> },
+  // EQL NEWS (owner, 2026-12-17): the spot the owner pointed at — between Timers and New tools at
+  // the foot of the list. It keeps its unread badge; the community tab's old top slot is gone.
+  { view: 'patchnotes', icon: <ArticleIcon />, badge: <PatchNotesBadge /> },
   { view: 'worth', icon: <AutoAwesomeIcon /> }
 ]
 
