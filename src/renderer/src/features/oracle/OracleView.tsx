@@ -1,15 +1,15 @@
 import type { JSX } from 'react'
 import { Box, Typography } from '@mui/material'
 import { ConversationList } from './ConversationList'
-import { ModelPicker } from './ModelPicker'
 import { OracleChat } from './OracleChat'
 import { useOracleChat } from './useOracleChat'
 
 /**
  * The Ask EQ Oracle tab, laid out like a modern assistant: a conversation sidebar beside the chat
  * pane, so threads are one click away and the current one is always visible. useOracleChat owns the
- * state and hands each piece down, keeping sidebar and pane in sync. Under the chat sits the model
- * picker (phase 4): switch the active model here, manage the list in Preferences.
+ * state and hands each piece down, keeping sidebar and pane in sync. The composer under the chat is
+ * ONE box (owner, 2026-12-17): the question input with the search-scope picker, the model picker and
+ * its manage-models shortcut beneath it in the same surface; the model list is managed in Preferences.
  */
 export default function OracleView({ onManageModels }: { onManageModels: () => void }): JSX.Element {
   const chat = useOracleChat()
@@ -37,10 +37,10 @@ export default function OracleView({ onManageModels }: { onManageModels: () => v
           onError={chat.setError}
           onSend={chat.send}
           onCancel={chat.cancel}
+          onManageModels={onManageModels}
         />
       </Box>
     </Box>
-    <ModelPicker onManageModels={onManageModels} />
     <Typography variant="caption" color="text.secondary">Sources are bundled snapshots. Answers are AI interpretations, and Discord claims remain unverified. If the model is offline, you can still search and read the matching reference excerpts.</Typography>
   </Box>
 }

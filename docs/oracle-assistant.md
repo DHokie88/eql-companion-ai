@@ -7,9 +7,11 @@ and each can be renamed, archived or deleted. The assistant searches items,
 spells, quests, mobs, classes, Discord and a small application help entry. (The
 Community tab keeps its one-shot question box; there each question is independent.)
 
-Under the chat, the **model picker** chooses which saved model answers, and the
-assistant names each thread after its first exchange - a name you set yourself is
-never replaced. **Manage models** opens Preferences, Assistant: models are added,
+The composer under the chat is ONE box: the question input, with the search-scope
+picker, the **model picker** and a quiet manage-models shortcut beneath it in the
+same surface. The model picker chooses which saved model answers, and the assistant
+names each thread after its first exchange - a name you set yourself is never
+replaced. The manage-models shortcut opens Preferences, Assistant: models are added,
 retyped, tested and removed there. Each model is a computer alias, an optional
 address override and a model name; the default is `aw` / `qwen4`.
 
