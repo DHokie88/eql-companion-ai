@@ -21,6 +21,11 @@ export interface OracleChatProps {
   onCancel: () => void
   onRegenerate: (upTo: number) => void
   onBranch: (upTo: number) => void
+  /** Branch confirmation (transient, self-clearing): the fork of the last answer is
+   *  content-identical to the current thread, so the pane switch needs a word (owner, 2026-12-17:
+   *  "it doesn't take you to that branch, it should"). */
+  notice: string
+  onClearNotice: () => void
   onManageModels: () => void
 }
 
@@ -45,7 +50,7 @@ export interface OracleChatProps {
  * the thread already contains the question and the echo is replaced in the same render. A failed
  * send restores the draft only while the composer is still empty, never over text typed meanwhile.
  */
-export function OracleChat({ conversation, scope, onScopeChange, busy, pending, error, onError, onSend, onCancel, onRegenerate, onBranch, onManageModels }: OracleChatProps): JSX.Element {
+export function OracleChat({ conversation, scope, onScopeChange, busy, pending, error, onError, onSend, onCancel, onRegenerate, onBranch, notice, onClearNotice, onManageModels }: OracleChatProps): JSX.Element {
   const [draft, setDraft] = useState('')
   // Screen-reader announcement for the moment an answer lands, so completion does not have to be
   // read out of the transcript (the repo's aria-live pattern, in a visually hidden region).
@@ -83,6 +88,11 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
     </Box>
     {error && <Box sx={contentColumnSx}>
       <Alert severity="error" onClose={() => onError('')}>{error}</Alert>
+    </Box>}
+    {/* The branch confirmation rides the same slot as the error Alert (error wins when both are
+        set), self-clears after five seconds, and is dismissible. */}
+    {notice && !error && <Box sx={contentColumnSx}>
+      <Alert severity="info" variant="outlined" onClose={onClearNotice} data-testid="oracle-branch-notice">{notice}</Alert>
     </Box>}
       {/* ONE composer box: the input on top, every control beneath it in the same rounded surface -
           no detached button, no separate picker strip (owner's review of the live app, 2026-12-17). */}

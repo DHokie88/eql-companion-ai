@@ -39,6 +39,11 @@ export interface UseOracleChat {
    *  the busy guard and the cancel); branch forks a NEW thread at one answer and selects it. */
   regenerate: (upTo: number) => void
   branch: (upTo: number) => void
+  /** Branch confirmation (owner, 2026-12-17: "it doesn't take you to that branch, it should"): a
+   *  transient notice after a successful fork - the fork of the LAST answer is content-identical
+   *  to the thread you were on, so the pane switch needs a word of confirmation. */
+  notice: string
+  clearNotice: () => void
   newChat: () => void
   select: (id: string) => void
   rename: (id: string, title: string) => void
@@ -87,8 +92,16 @@ function useOracleTurnActions(opts: {
   applySelection: (conv: OracleConversation | null) => void
   refreshList: () => Promise<void>
   setScope: (scope: OracleScope) => void
-}): { regenerate: (upTo: number) => void; branch: (upTo: number) => void } {
+}): { regenerate: (upTo: number) => void; branch: (upTo: number) => void; notice: string; clearNotice: () => void } {
   const { selectionRef, busy, setBusy, setError, applySelection, refreshList, setScope } = opts
+  // Branch confirmation (owner, 2026-12-17: "it doesn't take you to that branch, it should"): the
+  // fork of the LAST answer is content-identical to the thread you were on, so the pane switch is
+  // invisible without a word. The notice rides the same slot as the error Alert, self-clears, and
+  // is dismissible; a failure never claims a branch that did not happen.
+  const [notice, setNotice] = useState('')
+  const noticeTimer = useRef(0)
+  const clearNotice = useCallback((): void => { window.clearTimeout(noticeTimer.current); setNotice('') }, [])
+  useEffect(() => () => { window.clearTimeout(noticeTimer.current) }, [])
   const regenerate = useCallback((upTo: number): void => {
     const threadId = selectionRef.current?.threadId ?? null
     if (!threadId || busy) return
@@ -102,10 +115,18 @@ function useOracleTurnActions(opts: {
     const threadId = selectionRef.current?.threadId ?? null
     if (!threadId) return
     void window.eq.branchOracleConversation(threadId, upTo)
-      .then(conv => { if (conv) { applySelection(conv); setScope(conv.scope); setError('') } void refreshList() })
+      .then(conv => {
+        if (conv) {
+          applySelection(conv); setScope(conv.scope); setError('')
+          setNotice('Branched - you are in the new thread')
+          window.clearTimeout(noticeTimer.current)
+          noticeTimer.current = window.setTimeout(() => setNotice(''), 5000)
+        }
+        void refreshList()
+      })
       .catch(() => setError('Could not branch that conversation.'))
   }, [refreshList, applySelection, selectionRef, setScope, setError])
-  return { regenerate, branch }
+  return { regenerate, branch, notice, clearNotice }
 }
 
 export function useOracleChat(): UseOracleChat {
@@ -192,7 +213,7 @@ export function useOracleChat(): UseOracleChat {
   }, [busy, scope, refreshList, applySelection])
 
   const cancel = useCallback((): void => { void window.eq.cancelOracleChat().catch(() => setError('Could not cancel the answer.')) }, [])
-  const { regenerate, branch } = useOracleTurnActions({ selectionRef, busy, setBusy, setError, applySelection, refreshList, setScope })
+  const { regenerate, branch, notice, clearNotice } = useOracleTurnActions({ selectionRef, busy, setBusy, setError, applySelection, refreshList, setScope })
   const newChat = useCallback((): void => { applySelection(null); setError('') }, [applySelection])
 
   const select = useCallback((id: string): void => {
@@ -224,5 +245,5 @@ export function useOracleChat(): UseOracleChat {
   const archive = useCallback((id: string): void => forget(id, true), [forget])
   const remove = useCallback((id: string): void => forget(id, false), [forget])
 
-  return { conversation, conversations, scope, setScope, busy, pending: derivePendingEcho(pending, selection), pruned, error, setError, send, cancel, regenerate, branch, newChat, select, rename, archive, remove }
+  return { conversation, conversations, scope, setScope, busy, pending: derivePendingEcho(pending, selection), pruned, error, setError, send, cancel, regenerate, branch, notice, clearNotice, newChat, select, rename, archive, remove }
 }
