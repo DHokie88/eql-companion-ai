@@ -21,11 +21,13 @@ at the base that brightens at the latest turn, and a jump-to-latest pill once yo
 it. Ticks jump within the thread itself; the tracker never moves the page.
 
 The title, the messages and the composer share one centered content geometry, and the message list
-spans the full pane width inside it: the faint scrollbar sits flush at the window edge and the
-tracker rail is pinned just inside it, OUTSIDE the text column - the Hermes arrangement (owner,
-2026-12-17: "your scroll bar is on the OUTSIDE of the ticker near window edge? See how the ticker
-is out there as well? ... little ticks not monster ticks"). The ticks are hairline dashes and the
-text keeps a 40px side margin, so it never rides under the bars.
+spans the full pane width inside it: the faint scrollbar sits flush at the window edge (the tab's
+right padding is 0 for exactly this - owner, 2026-12-17: "scroll bar isn't out on window edge like
+yours") and the ticker is pinned near the edge, OUTSIDE the text column. The ticker is the Hermes
+system exactly (owner: "the tick system still isn't the same as yours"): uniform faint ticks - one
+per message - with a single longer, brighter mark riding the viewport position. No track line, no
+thumb capsule, no base accent, no down-arrow pill ("that odd down arrow? why? you don't have
+one"). The text keeps a 40px side margin, so it never rides under the bars.
 
 Answers render as the markdown the model writes - headings, bold, lists, tables, code and
 gold-quoted blockquotes - through react-markdown, which builds React elements and never renders

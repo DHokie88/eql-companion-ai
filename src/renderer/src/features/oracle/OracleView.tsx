@@ -16,7 +16,10 @@ import { useOracleChat } from './useOracleChat'
  * The tab ABSOLUTELY FILLS the shell's content box (owner report, 2026-12-17 - the heading had
  * scrolled out of view and a phantom scrollbar sat at the window edge): `position: absolute` +
  * `inset: 0` makes the view exactly app-content's box, so it can neither overflow the shell
- * nor be scrolled out of itself. `overflow: hidden` caps it for good: CDP measurement on the
+ * nor be scrolled out of itself. The RIGHT padding is 0 (owner, 2026-12-17: "scroll bar isn't out
+ * on window edge like yours") so the message list's faint scrollbar sits flush at the window edge;
+ * the other three sides keep the 36px frame. `overflow: hidden` caps it for good: CDP measurement
+ * on the
  * owner's machine showed a structural +88px phantom scroll-height on this absolutely-positioned
  * view (subtree-invariant - hiding every child left it), which gave the shell scroller a phantom
  * scrollbar and let scroll anchoring drift the heading out of view. Clipped at the tab, both are
@@ -25,7 +28,7 @@ import { useOracleChat } from './useOracleChat'
  */
 export default function OracleView({ onManageModels }: { onManageModels: () => void }): JSX.Element {
   const chat = useOracleChat()
-  return <Box sx={{ p: 4.5, position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', gap: 2.5, overflow: 'hidden' }} data-testid="oracle-view">
+  return <Box sx={{ p: '36px 0 36px 36px', position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', gap: 2.5, overflow: 'hidden' }} data-testid="oracle-view">
     {/* The tab's magic wand in the heading - the same sparkle the nav and every answer wear
         (owner, 2026-12-17: "no cute little magic icon beside ask eq oracle?"). */}
     <Stack direction="row" spacing={1} alignItems="center">

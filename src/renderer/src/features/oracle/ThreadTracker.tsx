@@ -1,24 +1,21 @@
 import { useEffect, useRef, useState, type JSX, type RefObject } from 'react'
-import { Box, ButtonBase, IconButton } from '@mui/material'
+import { Box, ButtonBase } from '@mui/material'
 import { alpha } from '@mui/material/styles'
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import type { OracleChatMessage } from '@shared/oracleChat'
-import { clampScrollTop, isAtBottom, scrollProgress, tickTops, thumbGeometry, visibleRatio } from './threadTrackerMath'
+import { clampScrollTop, scrollProgress, tickTops } from './threadTrackerMath'
 
-const TRACK_TOP = 4
-const TRACK_BOTTOM = 30
-const AT_BOTTOM_PX = 24
-// Pinned to the pane's right edge, OUTSIDE the content column, just inside the flush scrollbar:
-// 12px of clearance to the edge, a 14px rail, hairline ticks (owner, 2026-12-17 - the Hermes
-// placement: "See how the ticker is out there as well? And little ticks not monster ticks").
+// Pinned near the pane's right edge, OUTSIDE the content column: the Hermes-ified ticker (owner,
+// 2026-12-17 - "the tick system still isn't the same as yours"): uniform faint ticks with ONE
+// longer, brighter mark riding the viewport position. No track line ("the tick bar isn't ticks"),
+// no thumb capsule, no base accent, no down-arrow pill ("that odd down arrow? why? you don't have
+// one"). The tab's right padding is 0 so the flush scrollbar sits at the window edge.
 const RAIL_WIDTH = 14
-const RAIL_RIGHT = 12
+const RAIL_RIGHT = 20
+const RAIL_PAD = 6
 
 interface ThreadMetrics {
   progress: number
-  atBottom: boolean
   overflowing: boolean
-  ratio: number
 }
 
 /**
@@ -28,7 +25,7 @@ interface ThreadMetrics {
  * whole-screen-scroll report, 2026-12-17, is why that line matters).
  */
 function useThreadMetrics(listRef: RefObject<HTMLDivElement | null>, count: number): ThreadMetrics {
-  const [metrics, setMetrics] = useState<ThreadMetrics>({ progress: 1, atBottom: true, overflowing: false, ratio: 1 })
+  const [metrics, setMetrics] = useState<ThreadMetrics>({ progress: 1, overflowing: false })
   useEffect(() => {
     const el = listRef.current
     if (!el) return
@@ -37,9 +34,7 @@ function useThreadMetrics(listRef: RefObject<HTMLDivElement | null>, count: numb
       frame = 0
       setMetrics({
         progress: scrollProgress(el.scrollTop, el.scrollHeight, el.clientHeight),
-        atBottom: isAtBottom(el.scrollTop, el.scrollHeight, el.clientHeight, AT_BOTTOM_PX),
-        overflowing: el.scrollHeight - el.clientHeight > 8,
-        ratio: visibleRatio(el.scrollHeight, el.clientHeight)
+        overflowing: el.scrollHeight - el.clientHeight > 8
       })
     }
     const schedule = (): void => { if (!frame) frame = requestAnimationFrame(read) }
@@ -57,13 +52,13 @@ function useThreadMetrics(listRef: RefObject<HTMLDivElement | null>, count: numb
 }
 
 /**
- * The thread tracker bar (owner request, 2026-12-17 - "a progress / thread tracker bar like you
- * have"): a slim ruler pinned to the pane's RIGHT EDGE - outside the content column, just inside
- * the flush scrollbar - one tick per message (yours wider than the answers'), a thumb showing
- * where the viewport sits, a faint accent at the base, and a jump-to-latest pill whenever the
- * thread has moved away from it. Ticks jump through the list's OWN scrollTo; the ticks only exist
- * once the thread actually overflows, so short threads stay clean. The whole rail is hairline
- * marks now - "little ticks not monster ticks" (owner, 2026-12-17, pointing at the Hermes app).
+ * The thread ticker (owner request, 2026-12-17 - "a progress / thread tracker bar like you have",
+ * then the Hermes-ification: "the tick system still isn't the same as yours... that odd down
+ * arrow? why? you don't have one"). The Hermes system, exactly: UNIFORM faint ticks - one per
+ * message - with a single longer, brighter mark riding the viewport position. No track line
+ * ("the tick bar isn't ticks"), no thumb capsule, no base accent, no jump-to-latest pill. Ticks
+ * jump through the list's OWN scrollTo; the ticker only exists once the thread actually
+ * overflows, so short threads stay clean.
  */
 export function ThreadTracker({ listRef, messages }: { listRef: RefObject<HTMLDivElement | null>; messages: OracleChatMessage[] }): JSX.Element | null {
   const metrics = useThreadMetrics(listRef, messages.length)
@@ -80,9 +75,10 @@ export function ThreadTracker({ listRef, messages }: { listRef: RefObject<HTMLDi
   // edge and pointer-transparent, so an empty rail costs nothing and the wheel passes through it.
   const showTracker = metrics.overflowing && messages.length > 0
   const count = messages.length
-  const trackH = Math.max(0, railH - TRACK_TOP - TRACK_BOTTOM)
-  const tops = tickTops(count, trackH)
-  const thumb = thumbGeometry(metrics.progress, metrics.ratio, trackH)
+  const tops = tickTops(count, Math.max(0, railH - RAIL_PAD * 2))
+  // The position mark: the tick nearest the viewport's progress through the thread. Hermes marks
+  // position with a longer, brighter tick among the uniform ones - no separate capsule.
+  const activeIndex = Math.round(metrics.progress * (count - 1))
   const jumpTo = (index: number): void => {
     const list = listRef.current
     const el = list?.querySelector<HTMLElement>(`[data-msg-index="${index}"]`)
@@ -90,26 +86,16 @@ export function ThreadTracker({ listRef, messages }: { listRef: RefObject<HTMLDi
     list.scrollTo({ top: clampScrollTop(el.offsetTop - 12, list.scrollHeight - list.clientHeight), behavior: 'smooth' })
   }
   return <Box ref={railRef} sx={{ position: 'absolute', top: 0, bottom: 0, right: RAIL_RIGHT, width: RAIL_WIDTH, pointerEvents: 'none' }} data-testid="oracle-thread-tracker">
-    {showTracker && <>
-      <Box sx={{ position: 'absolute', top: TRACK_TOP, bottom: TRACK_BOTTOM, left: '50%', width: '1px', transform: 'translateX(-50%)', bgcolor: 'divider', opacity: 0.35 }} />
-      {railH > 0 && messages.map((m, i) => <ButtonBase key={m.id} onClick={() => jumpTo(i)} data-testid="oracle-tracker-tick"
-        aria-label={`Jump to message ${i + 1} of ${count}: ${m.role === 'user' ? 'your question' : 'assistant answer'}`}
-        title={`${m.role === 'user' ? 'You' : 'Oracle'} - message ${i + 1} of ${count}`}
-        sx={{
-          pointerEvents: 'auto',
-          position: 'absolute', left: '50%', top: TRACK_TOP + (tops[i] ?? 0), transform: 'translate(-50%, -50%)',
-          width: m.role === 'user' ? 6 : 4, height: 2, borderRadius: 1,
-          bgcolor: (theme) => alpha(theme.palette.primary.main, m.role === 'user' ? 0.3 : 0.12),
-          transition: 'width 120ms ease, background-color 120ms ease',
-          '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.7), width: 8 }
-        }} />)}
-      {railH > 0 && <Box sx={{ position: 'absolute', left: 0, top: TRACK_TOP + thumb.top, width: 2, height: thumb.height, borderRadius: 2, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.35) }} data-testid="oracle-tracker-position" />}
-      <Box sx={{ position: 'absolute', left: 4, right: 4, bottom: 2, height: 2, borderRadius: 1, bgcolor: (theme) => alpha(theme.palette.primary.main, metrics.atBottom ? 0.35 : 0.12) }} data-testid="oracle-tracker-base" />
-      {!metrics.atBottom && <IconButton size="small" onClick={() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })}
-        aria-label="Jump to latest" title="Jump to latest" data-testid="oracle-scroll-bottom"
-        sx={{ pointerEvents: 'auto', position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', p: 0.5, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.15), color: (theme) => alpha(theme.palette.primary.main, 0.9), '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.3) } }}>
-        <ArrowDownwardIcon fontSize="small" />
-      </IconButton>}
-    </>}
+    {showTracker && railH > 0 && messages.map((m, i) => <ButtonBase key={m.id} onClick={() => jumpTo(i)} data-testid="oracle-tracker-tick"
+      aria-label={`Jump to message ${i + 1} of ${count}: ${m.role === 'user' ? 'your question' : 'assistant answer'}`}
+      title={`${m.role === 'user' ? 'You' : 'Oracle'} - message ${i + 1} of ${count}`}
+      sx={{
+        pointerEvents: 'auto',
+        position: 'absolute', left: '50%', top: RAIL_PAD + (tops[i] ?? 0), transform: 'translate(-50%, -50%)',
+        width: i === activeIndex ? 12 : 6, height: 2, borderRadius: 1,
+        bgcolor: (theme) => alpha(theme.palette.primary.main, i === activeIndex ? 0.45 : 0.15),
+        transition: 'width 120ms ease, background-color 120ms ease',
+        '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.7), width: 12 }
+      }} />)}
   </Box>
 }
