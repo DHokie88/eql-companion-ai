@@ -150,6 +150,9 @@ import { patchNotesSection } from './PatchNotesSetting'
 // Same arrangement again (owner, 2026-09-10): where your character card gets posted - today one
 // Discord channel webhook - names its own section beside the card that renders it.
 import { sharingSection } from './SharingSetting'
+// Same arrangement again (owner, 2026-12-17): the assistant's own models - which local model
+// answers Ask EQ Oracle, and the management the Oracle tab's picker defers to here.
+import { assistantModelsSection } from './AssistantModelsSetting'
 // Same arrangement again (docs/plans/settings-sync.md): carrying your settings to another PC of
 // your own - encrypted here, through a service that cannot read them - names its own section
 // beside the card that renders it. See ./SyncSetting.tsx for why it is not a line under Profiles.
@@ -323,6 +326,9 @@ function buildSections({ version, status, onSendFeedback, onWhatsNew }: SectionI
     buffTrustSection(),
     cursorRingSection(),
     voiceSection(),
+    // The assistant's models sit with the assistant's voice: which local model thinks, and the
+    // setup the Oracle tab's picker points here for (owner, 2026-12-17).
+    assistantModelsSection(),
     // NO SOUND SECTION HERE, and that is a ruling rather than an omission (JOS-443, owner:
     // "remove the sound section from preferences - redundant" and then, on the whole idea, "we
     // don't need any special audio debugging tools at all"). JOS-442's Sound check card sat beside

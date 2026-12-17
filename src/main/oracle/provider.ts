@@ -39,7 +39,7 @@ export function requestLocalModel(connection: OracleConnection, payload: unknown
     child.stdout.on('data', (data: string) => { output += data; if (output.length > 2_000_000) finish(new Error('The local model response was too large.')) })
     child.stderr.on('data', (data: string) => { diagnostics = (diagnostics + data).slice(-4000) })
     child.stdin.on('error', () => finish(new Error('Could not send the question to the local model.')))
-    child.on('error', () => finish(new Error('SSH could not start. Check the global assistant connection.')))
+    child.on('error', () => finish(new Error('SSH could not start. Check the model setup in Preferences under Assistant models.')))
     child.on('close', code => finish(code === 0 ? undefined : new Error(connectionError(diagnostics))))
     signal?.addEventListener('abort', abort, { once: true })
     if (signal?.aborted) { abort(); return }
@@ -47,7 +47,7 @@ export function requestLocalModel(connection: OracleConnection, payload: unknown
   })
 }
 function connectionError(diagnostics: string): string {
-  if (/resolve hostname/i.test(diagnostics)) return 'The model computer could not be found. Check the address in the global assistant connection.'
+  if (/resolve hostname/i.test(diagnostics)) return 'The model computer could not be found. Check the model address in Preferences under Assistant models.'
   if (/permission denied|authentication|host key/i.test(diagnostics)) return 'The model connection was refused. Check the VPN route and your existing SSH access.'
   if (/refused|HTTPError|URLError/i.test(diagnostics)) return 'The model service on aw is unavailable. Reference search still works.'
   return 'Could not reach the local model. Check that aw and its model service are running.'

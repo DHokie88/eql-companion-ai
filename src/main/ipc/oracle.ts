@@ -1,23 +1,11 @@
 import { app, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
-import Store from 'electron-store'
-import { DEFAULT_ORACLE_CONNECTION, ORACLE_IPC, migrateOracleConnection, oracleConnection, oracleQuestion, oracleSourceUrl, type CommunityQuery, type OracleConnection, type OracleStatus } from '../../shared/oracle'
+import { ORACLE_IPC, oracleQuestion, oracleSourceUrl, type CommunityQuery } from '../../shared/oracle'
 import { closeOracleWorker, communityFeed, searchReferences } from '../oracle/client'
+import { connection } from '../oracle/connection'
 import { completionText, requestLocalModel } from '../oracle/provider'
 import { groundedAnswer, oracleMessages, sourcesAnswer } from '../oracle/prompt'
 import { registerOracleRefresh } from '../oracle/refresh'
 
-let connectionStore: Store<{ connection: OracleConnection; qwen4MigrationDone?: boolean }> | undefined
-function settings(): Store<{ connection: OracleConnection; qwen4MigrationDone?: boolean }> {
-  return connectionStore ??= new Store({ name: 'oracle-connection', defaults: { connection: DEFAULT_ORACLE_CONNECTION } })
-}
-function connection(): OracleConnection {
-  const stored = oracleConnection(settings().get('connection'))
-  if (settings().get('qwen4MigrationDone')) return stored
-  const current = migrateOracleConnection(stored)
-  if (current.model !== stored.model) settings().set('connection', current)
-  settings().set('qwen4MigrationDone', true)
-  return current
-}
 const active = new Map<number, { id: string; abort: AbortController }>()
 function mainFrame(event: IpcMainInvokeEvent): void {
   if (event.senderFrame !== event.sender.mainFrame) throw new Error('Assistant requests must come from the main window')
@@ -59,14 +47,7 @@ async function ask(event: IpcMainInvokeEvent, input: unknown): Promise<import('.
     }
   } finally { active.delete(sender); event.sender.removeListener('destroyed', cancel) }
 }
-async function testConnection(): Promise<OracleStatus> {
-  const c = connection()
-  try {
-    const response = await requestLocalModel(c, { probe: true }) as { data?: { id: string }[] }
-    const available = response.data?.some(m => m.id === c.model) ?? false
-    return { connection: c, available, message: available ? `${c.model} is ready on ${c.host}.` : `The computer responded, but ${c.model} is not loaded.` }
-  } catch (error) { return { connection: c, available: false, message: error instanceof Error ? error.message : 'Could not reach the local model.' } }
-}
+
 export function registerOracleIpc(): void {
   registerOracleRefresh(connection)
   ipcMain.handle(ORACLE_IPC.feed, (event, input: unknown) => { mainFrame(event); return communityFeed(feedQuery(input)) })
@@ -76,15 +57,8 @@ export function registerOracleIpc(): void {
     const job = active.get(event.sender.id)
     if (job && job.id === id) job.abort.abort()
   })
-  ipcMain.handle(ORACLE_IPC.status, (event): OracleStatus => { mainFrame(event); return { connection: connection(), message: 'Shared local model for all EQ Oracle question boxes. Use Test connection to check availability.' } })
-  ipcMain.handle(ORACLE_IPC.configure, (event, input: unknown): OracleStatus => {
-    mainFrame(event)
-    const c = oracleConnection(input)
-    settings().set('connection', c)
-    settings().set('qwen4MigrationDone', true)
-    return { connection: c, message: 'Global assistant connection saved.' }
-  })
-  ipcMain.handle(ORACLE_IPC.test, event => { mainFrame(event); return testConnection() })
+  // The status/configure/test trio is gone (phase 4, owner 2026-12-17): one saved connection became
+  // a list of models, and managing + probing them lives in ipc/oracleModels.ts behind the picker.
   ipcMain.handle(ORACLE_IPC.open, async (event, input: unknown) => {
     mainFrame(event)
     const url = oracleSourceUrl(input)

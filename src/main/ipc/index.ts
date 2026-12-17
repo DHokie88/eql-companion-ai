@@ -16,6 +16,11 @@ import { registerLoadoutsIpc } from './loadouts'
 
 import { registerAlertsIpc } from './alerts'
 import { registerOracleIpc } from './oracle'
+// The Ask EQ Oracle chat: multi-turn conversations, persisted (../oracle/conversations.ts), beside
+// the one-shot question box it grew out of. Same domain, own leaf - see ipc/oracleChat.ts.
+import { registerOracleChatIpc } from './oracleChat'
+// The assistant model list behind the Oracle tab's picker: managed in Preferences, chosen in the tab.
+import { registerOracleModelsIpc } from './oracleModels'
 import { registerBuffAllowIpc } from './buffAllow'
 import { registerBuffTrustIpc } from './buffTrust'
 import { registerResistIpc } from './resist'
@@ -132,6 +137,8 @@ import { registerGameFileHealthIpc } from './gameFileHealth'
 export function registerIpc(): void {
   registerLoadoutsIpc()
   registerOracleIpc()
+  registerOracleChatIpc()
+  registerOracleModelsIpc()
   registerCharacterIpc()
   // UNGATED SINCE JOS-327. This line read `if (UNRELEASED) …` from JOS-45 until the owner released
   // the Character tab as the gear area's last face; the channel is an ordinary one now. The flag

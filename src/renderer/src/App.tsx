@@ -252,7 +252,7 @@ function ViewContent({
   }
   // The log-free tabs render ABOVE the no-characters gate; their branches live in
   // renderReferenceTab (a module function) because ViewContent measures at its ceiling.
-  const reference = renderReferenceTab(view, viewKey, routing)
+  const reference = renderReferenceTab(view, viewKey, routing, prefs)
   if (reference !== null) return reference
   if (!hasCharacters) return <NoLogsEmptyState onOpenPreferences={onOpenPreferences} />
   // EVERY SPELL AND QUEST NAME BELOW THIS LINE IS A LINK (JOS-508) — one provider rather than a prop threaded

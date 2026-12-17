@@ -9,17 +9,23 @@
 //
 // The Downtime and Guild tabs were retired into the EQL News hub (owner, 2026-12-17): they are
 // filters inside PatchNotesView now, so among the feed tabs this routes only `patchnotes`.
+//
+// The Oracle tab is routed HERE rather than through OFFLINE_VIEWS (owner, 2026-12-17): its model
+// picker's "Manage models" deep-links into the Assistant preferences section, and that map holds
+// props-less elements, so the tab needs the prefs router handed to it.
 
 import type { JSX } from 'react'
 import { OFFLINE_VIEWS } from '../offlineViews'
+import OracleView from '../features/oracle/OracleView'
 import { SpellRoutes } from '../features/spells/SpellRoutes'
 import PatchNotesView from '../features/patchnotes/PatchNotesView'
-import type { AppRouting } from '../appRouting'
+import type { AppRouting, PrefsRouting } from '../appRouting'
 import type { View } from '../appViews'
 
-export function renderReferenceTab(view: View, viewKey: string, routing: AppRouting): JSX.Element | null {
+export function renderReferenceTab(view: View, viewKey: string, routing: AppRouting, prefs: PrefsRouting): JSX.Element | null {
   const offline = OFFLINE_VIEWS[view]
   if (offline) return offline
+  if (view === 'oracle') return <OracleView onManageModels={() => prefs.openSection('assistant-models')} />
   if (['spells', 'spell'].includes(view)) return <SpellRoutes view={view} viewKey={viewKey} routing={routing} />
   // The EQL News hub reads nothing from the game log, so a fresh machine sees it too: the website
   // cache, the bundled Discord harvest, and the YouTube feed main pulls in the background.

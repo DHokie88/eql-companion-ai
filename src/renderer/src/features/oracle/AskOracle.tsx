@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Chip, CircularProgress, MenuItem, Stack, TextField, Typography } from '@mui/material'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import { Alert, Box, Button, Chip, CircularProgress, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
 import { ORACLE_KINDS, type OracleAnswer, type OracleScope } from '@shared/oracle'
+import { OracleCitations } from './OracleCitations'
+import { scopeLabels } from './oracleUi'
 
-const labels: Record<OracleScope, string> = { all: 'All EQL references', discord: 'Discord', items: 'Items', spells: 'Spells', quests: 'Quests', mobs: 'Mobs', classes: 'Classes', help: 'EQ Oracle help' }
-export function sourceDate(date: string | null): string { return date ? date.slice(0, 10) : 'Date unavailable' }
+// CommunityView and CommunityEntryCard import sourceDate from here; the implementation now lives in
+// oracleUi (shared with the chat citation list), and is re-exported so those imports keep working.
+export { sourceDate } from './oracleUi'
+
+/**
+ * The one-shot question box, still used inside the Community view. The Ask EQ Oracle tab itself is
+ * now the multi-turn chat (OracleChat); this stays for the embedded community question surface, so
+ * it keeps its "each question is independent" contract and its own testids.
+ */
 export function AskOracle({ initialScope = 'all', initialQuestion = '' }: { initialScope?: OracleScope; initialQuestion?: string }): JSX.Element {
   const [question, setQuestion] = useState(initialQuestion)
   const [scope, setScope] = useState<OracleScope>(initialScope)
@@ -38,7 +46,7 @@ export function AskOracle({ initialScope = 'all', initialQuestion = '' }: { init
         onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void ask() } }} />
       <Stack spacing={1} sx={{ minWidth: 185 }}>
         <TextField select size="small" label="Search in" value={scope} disabled={busy} onChange={e => setScope(e.target.value as OracleScope)}>
-          {ORACLE_KINDS.map(k => <MenuItem key={k} value={k}>{labels[k]}</MenuItem>)}
+          {ORACLE_KINDS.map(k => <MenuItem key={k} value={k}>{scopeLabels[k]}</MenuItem>)}
         </TextField>
         <Button variant="contained" disabled={busy || !question.trim()} onClick={() => void ask()} data-testid="oracle-submit">Ask Oracle</Button>
       </Stack>
@@ -50,12 +58,7 @@ export function AskOracle({ initialScope = 'all', initialQuestion = '' }: { init
       <Chip size="small" label={answer.mode === 'ai' ? `Answer · ${answer.model ?? 'local model'}` : 'Reference search'} sx={{ mb: 1 }} />
       <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{answer.answer}</Typography>
       {answer.notice && <Alert severity={answer.mode === 'ai' ? 'info' : 'warning'} sx={{ my: 2 }}>{answer.notice}</Alert>}
-      {answer.citations.map(c => <Accordion key={c.number} disableGutters elevation={0} data-testid="oracle-citation" sx={{ borderTop: 1, borderColor: 'divider' }}>
-        <AccordionSummary expandIcon={<ExpandMoreIcon />}><Stack><Typography variant="subtitle2">[{c.number}] {c.title}</Typography><Typography variant="caption" color="text.secondary">{labels[c.kind]} · {sourceDate(c.date)}</Typography></Stack></AccordionSummary>
-        <AccordionDetails><Typography variant="caption" color="text.secondary">{c.attribution}</Typography><Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', my: 1 }}>{c.text}</Typography>
-          {c.url ? <Button size="small" onClick={() => void window.eq.openOracleSource(c.url ?? '').catch(() => setError('The source link could not be opened.'))}>Open source</Button> : <Typography variant="caption">Source link unavailable</Typography>}
-        </AccordionDetails>
-      </Accordion>)}
+      <OracleCitations citations={answer.citations} onOpenError={setError} />
     </Box>}
   </Stack>
 }

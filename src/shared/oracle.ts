@@ -1,7 +1,8 @@
 /** One application-wide assistant. Source adapters may grow without adding AI connections. */
+// The status/configure/test channels moved to the model list (shared/oracleModels.ts): one saved
+// connection became a picker over many, and the management lives with the models (phase 4).
 export const ORACLE_IPC = {
-  feed: 'oracle:feed', ask: 'oracle:ask', cancel: 'oracle:cancel',
-  status: 'oracle:status', configure: 'oracle:configure', test: 'oracle:test', open: 'oracle:open'
+  feed: 'oracle:feed', ask: 'oracle:ask', cancel: 'oracle:cancel', open: 'oracle:open'
 } as const
 
 export const ORACLE_KINDS = ['all', 'discord', 'items', 'spells', 'quests', 'mobs', 'classes', 'help'] as const
@@ -43,11 +44,6 @@ export const DEFAULT_ORACLE_CONNECTION: OracleConnection = { host: 'aw', address
 export function migrateOracleConnection(input: unknown): OracleConnection {
   const current = oracleConnection(input)
   return current.model === 'qwen38' ? { ...current, model: 'qwen4' } : current
-}
-export interface OracleStatus {
-  connection: OracleConnection
-  message: string
-  available?: boolean
 }
 export type CommunityCategory = 'all' | 'patches' | 'highlights' | 'issues' | 'classes' | 'guides' | 'events'
 export interface CommunityQuery {

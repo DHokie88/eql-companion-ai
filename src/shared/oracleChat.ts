@@ -1,0 +1,153 @@
+/**
+ * Agent chat for Ask EQ Oracle: multi-turn conversations and their saved threads. Kept apart from
+ * ./oracle (the connection, the one-shot question box, the community feed) because the chat is a
+ * distinct concern that grew out of it. These types are shared by main (store + IPC), preload
+ * (bridge) and renderer (view); the validation lives here so one set of rules guards every entry
+ * point rather than being re-implemented - and re-broken - per surface.
+ */
+import { ORACLE_KINDS, type OracleCitation, type OracleScope } from './oracle'
+
+/**
+ * One turn of the conversation. `citations`, `mode`, `model` and `notice` are assistant-side; a
+ * user turn carries text only. The assistant fields mirror OracleAnswer's so a rendered turn and
+ * the old one-shot answer draw from exactly the same data.
+ */
+export interface OracleChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  citations: OracleCitation[]
+  mode?: 'ai' | 'sources'
+  model?: string
+  notice?: string
+  createdAt: number
+}
+
+/**
+ * A thread: the unit the user resumes, renames, archives and deletes. `titleSource` records how
+ * the title got there - 'auto' (a placeholder or AI naming) or 'user' (a manual rename). A user
+ * rename is permanent: automatic titling only ever writes over 'auto', never 'user'. This is the
+ * provenance rule Hermes' session titles follow (set_auto_title refuses to overwrite TitleSource.USER).
+ */
+export interface OracleConversation {
+  id: string
+  title: string
+  titleSource: 'user' | 'auto'
+  scope: OracleScope
+  messages: OracleChatMessage[]
+  createdAt: number
+  updatedAt: number
+  archived: boolean
+}
+
+/**
+ * The list-row projection: everything the conversation list needs without shipping whole threads.
+ * `preview` is the first user message, trimmed, so a row is recognisable at a glance.
+ */
+export interface OracleConversationSummary {
+  id: string
+  title: string
+  scope: OracleScope
+  updatedAt: number
+  archived: boolean
+  messageCount: number
+  preview: string
+}
+
+/** What the renderer sends for one chat turn: a thread id (null starts a new one), the message,
+ *  and the scope for a thread that does not exist yet. */
+export interface OracleChatInput {
+  conversationId: string | null
+  text: string
+  scope?: OracleScope
+}
+
+export const ORACLE_CHAT_IPC = {
+  chat: 'oracle:chat',
+  cancel: 'oracle:chat:cancel',
+  current: 'oracle:chat:current',
+  list: 'oracle:chat:list',
+  get: 'oracle:chat:get',
+  rename: 'oracle:chat:rename',
+  archive: 'oracle:chat:archive',
+  remove: 'oracle:chat:delete',
+  // A main -> renderer push (not an invoke): fires when background AI naming lands a thread title,
+  // so the sidebar and header update without the first answer waiting on the naming call.
+  renamed: 'oracle:chat:renamed'
+} as const
+
+/** The payload of the `renamed` push: which thread got a new title, and the title. */
+export interface ConversationRenamed {
+  conversationId: string
+  title: string
+}
+
+const MAX_MESSAGE = 4000
+const MAX_TITLE = 80
+const ID_RE = /^[a-zA-Z0-9-]{1,80}$/
+
+/** The reference scope a thread searches in. Defaults to 'all' when the caller names none. */
+export function oracleChatScope(value: unknown): OracleScope {
+  const scope = value ?? 'all'
+  if (!ORACLE_KINDS.includes(scope as OracleScope)) throw new Error('Unknown reference source')
+  return scope as OracleScope
+}
+
+/**
+ * One chat turn: an existing thread id (or null to start a new one), the message, and the scope
+ * for a thread that does not exist yet. Same bounded-message rule the one-shot question box uses.
+ */
+export function oracleChatRequest(input: unknown): { conversationId: string | null; text: string; scope: OracleScope } {
+  if (!input || typeof input !== 'object') throw new Error('Enter a message')
+  const q = input as Record<string, unknown>
+  if (q.conversationId !== null && q.conversationId !== undefined && !validId(q.conversationId)) throw new Error('Invalid conversation')
+  if (typeof q.text !== 'string' || !q.text.trim() || q.text.length > MAX_MESSAGE) {
+    throw new Error(`Enter a message of up to ${MAX_MESSAGE} characters`)
+  }
+  return {
+    conversationId: typeof q.conversationId === 'string' ? q.conversationId : null,
+    text: q.text.trim(),
+    scope: oracleChatScope(q.scope)
+  }
+}
+
+/** A conversation id, for the get / rename / archive / delete handlers. */
+export function oracleConversationId(input: unknown): string {
+  if (!validId(input)) throw new Error('Invalid conversation')
+  return input as string
+}
+
+/** A user-chosen thread title. Bounded and trimmed; empty is rejected so a rename cannot blank one. */
+export function oracleConversationTitle(input: unknown): string {
+  if (typeof input !== 'string' || !input.trim() || input.length > MAX_TITLE) {
+    throw new Error(`The title is limited to ${MAX_TITLE} characters`)
+  }
+  return input.trim()
+}
+
+const TITLE_INVISIBLE_RE = /[\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/
+
+// A code-point test rather than a regex, so eslint's no-control-regex stays quiet. Whitespace
+// controls (tab, newline, CR) survive so the \s+ collapse turns them into single spaces instead of
+// deleting a word boundary.
+function isControlChar(ch: string): boolean {
+  if (ch === '\t' || ch === '\n' || ch === '\r') return false
+  const cp = ch.codePointAt(0) ?? 0
+  return cp <= 0x1f || cp === 0x7f
+}
+
+/**
+ * The stored form of a title: drop control characters and zero-width / bidi / object-replacement
+ * code points, collapse whitespace runs, trim, and cap the length. Borrowed from Hermes'
+ * sanitize_title so a thread name is always one clean line. It lives here - pure and shared - rather
+ * than in the store, so it is unit-testable without Electron.
+ */
+export function sanitizeTitle(title: string): string {
+  const kept = Array.from(title).filter(ch => !isControlChar(ch) && !TITLE_INVISIBLE_RE.test(ch))
+  const cleaned = kept.join('').replace(/\s+/g, ' ').trim()
+  return cleaned.length > MAX_TITLE ? cleaned.slice(0, MAX_TITLE).trim() : cleaned
+}
+
+function validId(value: unknown): boolean {
+  return typeof value === 'string' && ID_RE.test(value)
+}

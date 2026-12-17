@@ -1,0 +1,126 @@
+import { randomUUID } from 'node:crypto'
+import { ipcMain, type IpcMainInvokeEvent } from 'electron'
+import type { OracleAnswer, OracleCitation } from '../../shared/oracle'
+import {
+  ORACLE_CHAT_IPC, oracleChatRequest, oracleConversationId, oracleConversationTitle,
+  type OracleChatMessage, type OracleConversation, type OracleConversationSummary
+} from '../../shared/oracleChat'
+import { searchReferences } from '../oracle/client'
+import { connection } from '../oracle/connection'
+import * as conversations from '../oracle/conversations'
+import { completionText, requestLocalModel } from '../oracle/provider'
+import { groundedAnswer, oracleChatMessages, sourcesAnswer } from '../oracle/prompt'
+import { generateTitle } from '../oracle/titleNaming'
+import { sendToMain } from '../windows'
+
+// One in-flight answer per window, mirroring the one-shot ask handler: a second question while one
+// is running is refused, and cancel aborts the running one. Keyed by the sender (webContents) id.
+const active = new Map<number, AbortController>()
+function mainFrame(event: IpcMainInvokeEvent): void {
+  if (event.senderFrame !== event.sender.mainFrame) throw new Error('Assistant requests must come from the main window')
+}
+function assistantMessage(answer: OracleAnswer): OracleChatMessage {
+  return { id: randomUUID(), role: 'assistant', text: answer.answer, citations: answer.citations, mode: answer.mode, model: answer.model, notice: answer.notice, createdAt: Date.now() }
+}
+
+// Retrieve-then-answer for one turn. Kept separate from chat() so each stays well under the
+// complexity ceiling: the search/cancel flow here and the thread bookkeeping there.
+async function answerFor(history: OracleChatMessage[], question: string, citations: OracleCitation[], abort: AbortController): Promise<OracleAnswer> {
+  if (!citations.length) return sourcesAnswer([])
+  try {
+    const c = connection()
+    const response = await requestLocalModel(c, {
+      body: { model: c.model, messages: oracleChatMessages(history, question, citations), temperature: 0.15, max_tokens: 1200, chat_template_kwargs: { enable_thinking: false } }
+    }, abort.signal)
+    if (abort.signal.aborted) throw new Error('Answer cancelled.')
+    return groundedAnswer(completionText(response), citations, c.model)
+  } catch (error) {
+    if (abort.signal.aborted) throw new Error('Answer cancelled.')
+    return sourcesAnswer(citations, error instanceof Error ? error.message : 'The local model is unavailable.')
+  }
+}
+
+// Name a thread in the background after its first exchange. Best-effort and non-blocking: the chat
+// handler fires this with `void` and returns the answer immediately. A generated title is applied
+// only while the thread is still auto-titled, then pushed to the renderer so the sidebar updates.
+async function nameThread(conv: OracleConversation): Promise<void> {
+  try {
+    const title = await generateTitle(conv.messages, connection())
+    if (!title) return
+    const updated = conversations.applyAutoTitle(conv.id, title)
+    if (updated) sendToMain(ORACLE_CHAT_IPC.renamed, { conversationId: conv.id, title: updated.title })
+  } catch {
+    /* naming is best-effort; the placeholder title stands */
+  }
+}
+
+async function chat(event: IpcMainInvokeEvent, input: unknown): Promise<OracleConversation> {
+  mainFrame(event)
+  const req = oracleChatRequest(input)
+  const sender = event.sender.id
+  if (active.has(sender)) throw new Error('Wait for the current answer or cancel it first')
+  const abort = new AbortController()
+  const cancel = (): void => abort.abort()
+  active.set(sender, abort)
+  event.sender.once('destroyed', cancel)
+  try {
+    const existing = req.conversationId ? conversations.getConversation(req.conversationId) : undefined
+    const history = existing?.messages ?? []
+    const citations = await searchReferences(req.text, req.scope)
+    if (abort.signal.aborted) throw new Error('Answer cancelled.')
+    const assistant = await answerFor(history, req.text, citations, abort)
+    // The thread is created only after a successful answer (critic, 2026-12-17): a cancelled or
+    // failed turn must not leave an empty "New conversation" row that latestConversation() could
+    // then auto-resume. The header's scope picker is authoritative for this turn, so the thread
+    // reflects the scope it actually searched in.
+    const conv = existing ?? conversations.createConversation(req.scope)
+    conv.scope = req.scope
+    const userMessage: OracleChatMessage = { id: randomUUID(), role: 'user', text: req.text, citations: [], createdAt: Date.now() }
+    const saved = conversations.appendMessages(conv, [userMessage, assistantMessage(assistant)])
+    // Phase 3: after the first real exchange (two messages), name the thread in the background so the
+    // answer is never delayed for it. Only while auto-titled - a user rename is never overwritten.
+    if (saved.titleSource !== 'user' && saved.messages.length === 2) void nameThread(saved)
+    return saved
+  } finally {
+    active.delete(sender)
+    event.sender.removeListener('destroyed', cancel)
+  }
+}
+
+function asObject(input: unknown): Record<string, unknown> {
+  return (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
+}
+
+export function registerOracleChatIpc(): void {
+  ipcMain.handle(ORACLE_CHAT_IPC.chat, chat)
+  ipcMain.handle(ORACLE_CHAT_IPC.cancel, (event: IpcMainInvokeEvent): void => { mainFrame(event); active.get(event.sender.id)?.abort() })
+  ipcMain.handle(ORACLE_CHAT_IPC.current, (event: IpcMainInvokeEvent): OracleConversation | null => {
+    mainFrame(event)
+    return conversations.latestConversation() ?? null
+  })
+  // Conversation management (phase 2): the sidebar list, and resume / rename / archive / delete.
+  // There is no "create" channel (critic, 2026-12-17): the first successful send creates the
+  // thread, so a cancelled or failed turn can never leave an empty row behind.
+  ipcMain.handle(ORACLE_CHAT_IPC.list, (event: IpcMainInvokeEvent): OracleConversationSummary[] => {
+    mainFrame(event)
+    return conversations.listConversations()
+  })
+  ipcMain.handle(ORACLE_CHAT_IPC.get, (event: IpcMainInvokeEvent, input: unknown): OracleConversation | null => {
+    mainFrame(event)
+    return conversations.getConversation(oracleConversationId(input)) ?? null
+  })
+  ipcMain.handle(ORACLE_CHAT_IPC.rename, (event: IpcMainInvokeEvent, input: unknown): OracleConversation | null => {
+    mainFrame(event)
+    const o = asObject(input)
+    return conversations.renameConversation(oracleConversationId(o.id), oracleConversationTitle(o.title)) ?? null
+  })
+  ipcMain.handle(ORACLE_CHAT_IPC.archive, (event: IpcMainInvokeEvent, input: unknown): OracleConversation | null => {
+    mainFrame(event)
+    const o = asObject(input)
+    return conversations.setArchived(oracleConversationId(o.id), o.archived === true) ?? null
+  })
+  ipcMain.handle(ORACLE_CHAT_IPC.remove, (event: IpcMainInvokeEvent, input: unknown): boolean => {
+    mainFrame(event)
+    return conversations.deleteConversation(oracleConversationId(input))
+  })
+}
