@@ -14,8 +14,8 @@ import type { OracleChatTurnResult, OracleConversation, OracleConversationSummar
  * alone returns a promise so the chat pane can restore the draft when a turn fails.
  *
  * Turn ownership (critic, 2026-12-17): every render-driving decision keys off ONE chat identity -
- * the thread id, or for the unsaved chat screen a per-instance counter that advances whenever the
- * pane becomes unsaved. The pending echo and the completion adoption both compare that same
+ * the thread id, or for the unsaved chat screen an identity from a counter that advances whenever
+ * the pane becomes unsaved and NEVER resets, so no unsaved identity is ever reused. The pending echo and the completion adoption both compare that same
  * identity, so a question only ever renders in the chat instance it was asked from, and a late
  * reply can never take over a pane the user has moved to - including a second unsaved chat, which
  * a thread-id comparison alone cannot tell apart because both are null. The identity is STATE (not
@@ -78,13 +78,18 @@ export function useOracleChat(): UseOracleChat {
   // late reply completes. Only applySelection ever changes either, so they cannot drift.
   const [selection, setSelection] = useState<ChatIdentity>({ threadId: null, instance: 0 })
   const selectionRef = useRef(selection)
+  // Unsaved-chat identities are allocated from this counter, and it NEVER resets: selecting a
+  // saved thread must not rewind it, or a later unsaved pane would reuse an identity that an
+  // in-flight turn already carries (critic, 2026-12-17 - the saved-thread detour).
+  const unsavedCounterRef = useRef(0)
 
   const applySelection = useCallback((conv: OracleConversation | null): void => {
-    // Becoming unsaved is a NEW chat instance: the counter advances so neither a stale echo nor a
-    // late reply from the previous instance can be adopted by it.
+    // Becoming unsaved allocates the NEXT identity from the monotonic counter, so neither a stale
+    // echo nor a late reply from any previous unsaved instance can be adopted by it - and no
+    // unsaved identity is ever reused, whatever the selection did in between.
     const next: ChatIdentity = conv
       ? { threadId: conv.id, instance: -1 }
-      : { threadId: null, instance: selectionRef.current.instance + 1 }
+      : { threadId: null, instance: (unsavedCounterRef.current += 1) }
     selectionRef.current = next
     setSelection(next)
     setConversation(conv)

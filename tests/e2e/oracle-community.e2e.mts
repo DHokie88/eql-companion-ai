@@ -115,12 +115,15 @@ try {
   assert.equal(await page.locator('[data-testid="oracle-msg-assistant"]').nth(3).locator('[data-testid="oracle-citation"]').count(), 0)
   assert.match(await page.locator('[data-testid="oracle-msg-assistant"]').nth(3).innerText(), /could not find enough matching evidence/i)
   assert.equal(await page.locator('[data-testid="oracle-msg-user"]').count(), 4)
-  // Deferred-reply ownership (critic's regression): send from an unsaved chat, then open a SECOND
-  // unsaved chat while it answers. The second pane stays blank both before and after the reply -
-  // the first question never migrates into it, and the completed chat remains in the sidebar.
+  // Deferred-reply ownership (critic's regression, with the saved-thread detour): send from an
+  // unsaved chat, VISIT A SAVED THREAD while it answers, then open a second unsaved chat. The
+  // second pane stays blank on both sides of completion - unsaved identities are never reused,
+  // so the first chat's echo and its late reply cannot land there - and the completed chat
+  // remains in the sidebar.
   await page.locator('[data-testid="oracle-new-chat"]').click()
   await page.locator('[data-testid="oracle-chat-input"]').fill('What does Journeyman Boots give?')
   await page.locator('[data-testid="oracle-chat-send"]').click()
+  await page.locator('[data-testid="oracle-conversation-row"]').first().click()
   await page.locator('[data-testid="oracle-new-chat"]').click()
   assert.equal(await page.locator('[data-testid="oracle-msg-user"]').count(), 0)
   assert.equal(await page.locator('[data-testid="oracle-msg-assistant"]').count(), 0)
@@ -184,5 +187,5 @@ try {
   const artifacts = join(ROOT, 'tests/e2e/artifacts/oracle-community')
   mkdirSync(artifacts, { recursive: true })
   await page.screenshot({ path: join(artifacts, 'oracle.png'), fullPage: false })
-  console.log('PASS: models migration, seeded sidebar with archive hide, picker switch, card management, chat fallback, pronoun follow-ups, anchored genuine miss, deferred-reply ownership, sidebar rename/delete, no-character access')
+  console.log('PASS: models migration, seeded sidebar with archive hide, picker switch, card management, chat fallback, pronoun follow-ups, anchored genuine miss, deferred-reply ownership with saved-thread detour, sidebar rename/delete, no-character access')
 } finally { await launched.close(); await removeUserData(profile) }
