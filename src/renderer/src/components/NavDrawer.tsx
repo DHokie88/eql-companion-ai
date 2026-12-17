@@ -227,9 +227,9 @@ export default function NavDrawer({
       }}
     >
       <RootRows view={view} onSelect={onSelect} />
+        {message && <Typography role="status" variant="caption" sx={{ display: 'block', px: 2, color: 'warning.main' }}>{message}</Typography>}
       <List dense sx={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
         {sidebar.favorites.map((id) => <FeatureRow key={id} id={id} favorite favorites={sidebar.favorites} view={view} onSelect={onSelect} pin={pin} />)}
-        {message && <Typography role="status" variant="caption" sx={{ display: 'block', px: 2, color: 'warning.main' }}>{message}</Typography>}
         {SECTIONS.map((section) => {
           const active = section.views.map(rowFor).find((row) => selected(row, view))
           const expanded = sidebar.expanded[section.id]
