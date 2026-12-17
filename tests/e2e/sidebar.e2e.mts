@@ -27,7 +27,7 @@ async function main(): Promise<void> {
       await page.click('[data-testid="tab-build"]')
       const items = page.getByRole('button', { name: /^ITEMS & GEAR/ })
       await items.click()
-      assert.match(await items.innerText(), /Gear/)
+      assert.match(await items.innerText(), /· GEAR$/)
       await items.click()
       await page.getByRole('button', { name: 'Pin Gear to favorites' }).click()
       await page.getByRole('button', { name: 'Pin Bazaar to favorites' }).click()
