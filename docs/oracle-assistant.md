@@ -7,11 +7,10 @@ and each can be renamed, archived or deleted. The assistant searches items,
 spells, quests, mobs, classes, Discord and a small application help entry. (The
 Community tab keeps its one-shot question box; there each question is independent.)
 
-The composer under the chat is ONE box: the question input, with the **model picker**
-and the send button in the same surface - one control line. The "who to ask" scope
-picker lives in the sidebar beside the New chat button (owner, 2026-12-17: "the new
-chat button shoud go to 50-60% of width and then a drop down beside it"), which keeps
-the composer's bottom row to model + send. The model
+The composer under the chat is ONE clean row: the question input takes the center with the
+**model picker** and send button on the right (owner, 2026-12-17: "the input line clean one line
+centers - like the posted example from hermes"). The "who to ask" scope picker lives in the
+sidebar beside the New chat button. The model
 picker chooses which saved model answers, and its dropdown ends with a manage-models
 action (the way the Hermes app's model menu does) that opens Preferences, Assistant:
 models are added, retyped, tested and removed there. The assistant names each thread

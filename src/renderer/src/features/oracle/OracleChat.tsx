@@ -28,13 +28,13 @@ export interface OracleChatProps {
 
 /**
  * The chat pane: the thread title on top, the message column in the middle, and ONE composer box
- * pinned to the bottom (owner, 2026-12-17 - "clean and combined in one box", the way the Hermes
- * app does it): the borderless question input on top, and inside the same rounded container the
- * model picker (manage-models lives at the bottom of its dropdown) and the send button beneath.
- * The control row stays ONE line because the "who to ask" scope picker moved up to the sidebar
- * beside the New chat button (owner, 2026-12-17). Everything arrives from OracleView's
- * useOracleChat - this component owns only the draft, the one piece of pure typing state - so the
- * sidebar list and this pane never drift apart.
+ * pinned to the bottom (owner, 2026-12-17 - "clean and combined in one box", then "the input line
+ * clean one line centers - like the posted example from hermes"): ONE clean row - the borderless
+ * question input takes the center, the model picker (manage-models lives at the bottom of its
+ * dropdown) and the send button ride the right. The "who to ask" scope picker lives in the sidebar
+ * beside the New chat button. Everything arrives from OracleView's useOracleChat - this component
+ * owns only the draft, the one piece of pure typing state - so the sidebar list and this pane never
+ * drift apart.
  *
  * The thread, its title and the composer share ONE content geometry (contentColumnSx): every text
  * edge lines up, and the message list spans the FULL pane width inside it so its faint scrollbar
@@ -92,8 +92,11 @@ export function OracleChat({ conversation, busy, pending, error, onError, onSend
     {notice && !error && <Box sx={contentColumnSx}>
       <Alert severity="info" variant="outlined" onClose={onClearNotice} data-testid="oracle-branch-notice">{notice}</Alert>
     </Box>}
-      {/* ONE composer box: the input on top, every control beneath it in the same rounded surface -
-          no detached button, no separate picker strip (owner's review of the live app, 2026-12-17). */}
+      {/* ONE composer box, ONE clean row (owner, 2026-12-17: "I want the input line clean one line
+          centers - like the posted example from hermes"): the borderless input takes the center,
+          the model picker and send button ride the right, nothing beneath. The scope picker moved
+          to the sidebar earlier this round; the reference's + / mic / effort controls have no
+          honest EQO equivalent yet and are not faked. */}
       <Paper variant="outlined" sx={{
         ...contentEdgeColumnSx,
         borderRadius: 2, px: 1.5, py: 1,
@@ -116,22 +119,20 @@ export function OracleChat({ conversation, busy, pending, error, onError, onSend
         },
         '&:focus-within::after': { opacity: 0.85 }
       }}>
-        <TextField multiline minRows={1} maxRows={6} fullWidth variant="standard"
-          placeholder="Ask EQ Oracle…" value={draft}
-          onChange={e => setDraft(e.target.value)}
-          sx={{
-            '& .MuiInput-underline:before': { borderBottom: 'none' },
-            '& .MuiInput-underline:after': { borderBottom: 'none' },
-            '& .MuiInput-underline:hover:not(.Mui-disabled):before': { borderBottom: 'none' },
-            '& input::placeholder': { color: 'text.secondary', opacity: 1 }
-          }}
-          slotProps={{ htmlInput: { maxLength: 4000, 'data-testid': 'oracle-chat-input', 'aria-label': 'Ask EQ Oracle a question' } }}
-          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit() } }} />
         {busy && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.25 }}>An answer is in progress - sending resumes when it lands.</Typography>}
-        {/* Model + send only - the "who to ask" scope picker moved to the sidebar beside New chat
-            (owner, 2026-12-17), so this row stays one line like the reference app's. */}
-        <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }} useFlexGap>
-          <Box sx={{ flex: 1 }} />
+        <Stack direction="row" spacing={1} alignItems="center" useFlexGap>
+          <TextField multiline minRows={1} maxRows={6} fullWidth variant="standard"
+            placeholder="Ask EQ Oracle…" value={draft}
+            onChange={e => setDraft(e.target.value)}
+            sx={{
+              flex: 1, minWidth: 0,
+              '& .MuiInput-underline:before': { borderBottom: 'none' },
+              '& .MuiInput-underline:after': { borderBottom: 'none' },
+              '& .MuiInput-underline:hover:not(.Mui-disabled):before': { borderBottom: 'none' },
+              '& input::placeholder': { color: 'text.secondary', opacity: 1 }
+            }}
+            slotProps={{ htmlInput: { maxLength: 4000, 'data-testid': 'oracle-chat-input', 'aria-label': 'Ask EQ Oracle a question' } }}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit() } }} />
           <ModelPicker onManageModels={onManageModels} />
           <Button variant="contained" onClick={() => void submit()} disabled={busy || !draft.trim()} aria-label="Send"
             data-testid="oracle-chat-send"
