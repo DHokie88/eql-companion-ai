@@ -86,15 +86,16 @@ const scrollbars = {
   '*::-webkit-scrollbar-button': {
     display: 'none',
   },
-  // Only the document scroller reserves a gutter unconditionally. Applying
-  // `scrollbar-gutter: stable` via `*` was considered and REJECTED: it makes
-  // every `overflow:auto` box reserve 12px even when nothing overflows, which
-  // silently steals width from panels that never scroll. The classic scrollbar
-  // above already reserves its own gutter the moment it appears, which is the
-  // property that actually fixes the overlap.
-  'html, body': {
-    scrollbarGutter: 'stable',
-  },
+  // NO document-scroller gutter reservation (2026-12-17, owner: "scroll bar isn't out on window
+  // edge like yours"). This file used to pin `html, body { scrollbarGutter: 'stable' }`, reserving
+  // the 12px classic-scrollbar gutter on EVERY tab for a document scrollbar that can never appear:
+  // the App root is `height: 100vh` with `overflow: hidden`, so the document never overflows, and
+  // every MUI popup is fixed-positioned. Measured on the owner's machine (CDP): the stable gutter
+  // held the html content box at 1865.6px of a 1878px window, keeping the oracle tab's flush
+  // message-list scrollbar 12.4px off the window edge; a live `scrollbarGutter: auto` override put
+  // the list's right edge at exactly 1878. Removing the reservation reclaims the strip app-wide.
+  // If the document ever did overflow, its scrollbar would appear the ordinary way - there is no
+  // layout-shift case here for a stable gutter to protect.
 }
 
 /**
