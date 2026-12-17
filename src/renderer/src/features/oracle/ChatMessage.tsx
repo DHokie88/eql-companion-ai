@@ -1,6 +1,9 @@
 import { useEffect, type JSX, type RefObject } from 'react'
 import { Box, Button, Chip, CircularProgress, Stack, Typography } from '@mui/material'
+import { type CSSObject } from '@mui/material/styles'
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import type { OracleChatMessage } from '@shared/oracleChat'
 import { OracleCitations } from './OracleCitations'
 
@@ -9,6 +12,48 @@ import { OracleCitations } from './OracleCitations'
 export function UserMessage({ text, index }: { text: string; index: number }): JSX.Element {
   return <Box data-testid="oracle-msg-user" data-msg-index={index} sx={{ alignSelf: 'flex-end', maxWidth: '85%', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 2, px: 1.5, py: 1 }}>
     <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{text}</Typography>
+  </Box>
+}
+
+/**
+ * The typographic bridge for rendered markdown: the tokens the model actually writes - headings,
+ * bold, lists, code, quotes, tables - get the hierarchy the plain-text dump lacked. (Owner's
+ * side-by-side review, 2026-12-17: literal `##` and `**` leaking into prose was "the single
+ * biggest tell of an unfinished UI".) Gold lives on the accents only: quote bars and links.
+ */
+const markdownBodySx: CSSObject = {
+  fontSize: '0.875rem',
+  lineHeight: 1.65,
+  overflowWrap: 'anywhere',
+  '& p': { margin: '0 0 10px', '&:last-child': { marginBottom: 0 } },
+  '& h1, & h2, & h3, & h4, & h5, & h6': { fontWeight: 700, lineHeight: 1.3, margin: '18px 0 8px', '&:first-child': { marginTop: 0 } },
+  '& h1': { fontSize: '1.25rem' },
+  '& h2': { fontSize: '1.125rem' },
+  '& h3': { fontSize: '1rem' },
+  '& h4, & h5, & h6': { fontSize: '0.9375rem' },
+  '& strong': { fontWeight: 700 },
+  '& ul, & ol': { margin: '0 0 10px', paddingLeft: '22px' },
+  '& ul': { listStyle: 'disc' },
+  '& ol': { listStyle: 'decimal' },
+  '& li': { marginBottom: '4px' },
+  '& code': { fontFamily: 'ui-monospace, SFMono-Regular, monospace', fontSize: '0.8125rem', bgcolor: 'action.hover', px: 0.5, borderRadius: 0.5 },
+  '& pre': { bgcolor: 'action.hover', p: 1.25, borderRadius: 1, overflowX: 'auto', margin: '0 0 10px', '& code': { bgcolor: 'transparent', p: 0 } },
+  '& blockquote': { borderLeft: '3px solid', borderColor: 'primary.main', pl: 1.5, py: 0.25, margin: '0 0 10px', color: 'text.secondary' },
+  '& a': { color: 'primary.main', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } },
+  '& table': { borderCollapse: 'collapse', width: '100%', margin: '0 0 10px', fontSize: '0.8125rem' },
+  '& th, & td': { border: '1px solid', borderColor: 'divider', px: 1, py: 0.5, textAlign: 'left' },
+  '& th': { bgcolor: 'action.hover', fontWeight: 600 },
+  '& hr': { border: 'none', borderTop: '1px solid', borderColor: 'divider', margin: '14px 0' }
+}
+
+/**
+ * One assistant answer rendered as the markdown the model actually writes. react-markdown builds
+ * React elements - no dangerouslySetInnerHTML, no raw HTML ever - the repo's standing rule for
+ * untrusted rich text (PatchNoteBody's law, applied to model output).
+ */
+function AssistantText({ text }: { text: string }): JSX.Element {
+  return <Box data-testid="oracle-msg-text" sx={markdownBodySx}>
+    <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
   </Box>
 }
 
@@ -25,7 +70,7 @@ export function AssistantMessage({ message, onOpenError, index }: { message: Ora
       <AutoAwesomeIcon fontSize="small" color="primary" />
       <Chip size="small" variant="outlined" label={message.mode === 'ai' ? `Answer · ${message.model ?? 'local model'}` : 'Reference search'} />
     </Stack>
-    <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.text}</Typography>
+    <AssistantText text={message.text} />
     {message.notice && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>{message.notice}</Typography>}
     {message.citations.length > 0 && <Box sx={{ mt: 0.5 }}><OracleCitations citations={message.citations} onOpenError={onOpenError} /></Box>}
   </Box>
