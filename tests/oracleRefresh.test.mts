@@ -73,9 +73,9 @@ test('deadline stops polling; shutdown aborts a request and discards late comple
 test('malformed status and unsafe SSH host input are rejected; commands are fixed', () => {
   assert.equal(oracleRefreshStatus(result('complete')).lastCheckedAt, checked)
   for (const value of [null, {}, { ...result('running'), state: 'unknown' }, { ...result('complete'), lastCheckedAt: 'never' }, { ...result('running'), completedAt: 'invalid' }]) assert.throws(() => oracleRefreshStatus(value))
-  assert.throws(() => refreshArgs({ host: 'aw;whoami', address: '', model: 'qwen38' }, 'request', true))
-  const args = refreshArgs({ host: 'aw', address: '192.168.0.106', model: 'qwen38' }, 'request', true)
+  assert.throws(() => refreshArgs({ host: 'aw;whoami', address: '', model: 'qwen4' }, 'request', true))
+  const args = refreshArgs({ host: 'aw', address: '192.168.0.106', model: 'qwen4' }, 'request', true)
   assert.equal(args.at(-1), 'python3 /home/andrew/eqo/reference/retired-discord-refresh/refresh_control.py request --force')
   assert.ok(args.includes('StrictHostKeyChecking=yes'))
-  assert.equal(refreshArgs({ host: 'aw', address: '', model: 'qwen38' }, 'status', true).at(-1), 'python3 /home/andrew/eqo/reference/retired-discord-refresh/refresh_control.py status')
+  assert.equal(refreshArgs({ host: 'aw', address: '', model: 'qwen4' }, 'status', true).at(-1), 'python3 /home/andrew/eqo/reference/retired-discord-refresh/refresh_control.py status')
 })

@@ -26,7 +26,7 @@ function modelsStore(): Store<ModelsShape> {
 /**
  * The pre-picker single connection, if this install has one. Unreadable legacy data is ignored
  * rather than blocking the list: the defaults (or a freshly added model) are the sane answer to an
- * old file that no longer parses. qwen38 upgrades to qwen4 on the way in, as it always did.
+ * old file that no longer parses. A stored former-default model name is upgraded on the way in.
  */
 function legacyConnection(): OracleConnection | null {
   try {

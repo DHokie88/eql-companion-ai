@@ -12,9 +12,9 @@ const install = join(profile, 'empty-game')
 mkdirSync(join(install, 'Logs'), { recursive: true })
 // An empty install has no character log for auto-discovery; use the normal saved folder setting.
 writeFileSync(join(profile, 'everquest-companion-progress.json'), JSON.stringify({ eqInstallDir: install }))
-// The LEGACY single-connection store, as a pre-picker install leaves it: qwen38, which the models
-// migration must upgrade to qwen4 when it seeds the list the picker and Settings now read.
-writeFileSync(join(profile, 'oracle-connection.json'), JSON.stringify({ connection: { host: 'aw', address: '127.0.0.1', model: 'qwen38' } }))
+// The LEGACY single-connection store, as a pre-picker install leaves it: the models migration
+// seeds the list the picker and Settings now read from it, on first launch.
+writeFileSync(join(profile, 'oracle-connection.json'), JSON.stringify({ connection: { host: 'aw', address: '127.0.0.1', model: 'qwen4' } }))
 const reference = join(install, 'reference/discord')
 await runtimeFixture(reference)
 await updateRuntimeCheck(reference, '2026-10-24T12:45:28Z')
@@ -24,7 +24,7 @@ try {
   // Registered FIRST, before any evaluate: renderer errors during initial load count too (critic).
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  // MIGRATION: the legacy qwen38 connection seeds the model list, upgraded to qwen4 and active.
+  // MIGRATION: the legacy connection seeds the model list as the first, active model.
   const migrated = await page.evaluate(() => window.eq.listOracleModels())
   assert.equal(migrated.models.length, 1)
   assert.deepEqual({ host: migrated.models[0].host, address: migrated.models[0].address, model: migrated.models[0].model },

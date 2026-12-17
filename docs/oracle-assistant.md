@@ -14,17 +14,16 @@ retyped, tested and removed there. Each model is a computer alias, an optional
 address override and a model name; the default is `aw` / `qwen4`.
 
 A pre-picker install’s single connection migrates into the model list once, on the
-first launch after the update (`qwen38` upgrades to `qwen4`, preserving the SSH
-alias and address override). The model list lives in `oracle-models.json` and the
-threads in `oracle-conversations.json`, both outside the repository, beside the
-`oracle-connection.json` they were seeded from (kept, never written again). The
-migration is marked consumed in the store itself: deleting every model in
-Preferences deletes them for good, and a restart never re-seeds a deleted list.
-The connection uses existing SSH authentication and strict known-host checks. It
-sends bounded reference excerpts and the question to the model on aw’s loopback
-port 8002. A manually selected `qwen38` uses port 8001 after a coordinated
-rollback. No cloud AI key is needed. Andrew’s VPN may require the verified LAN
-address override; no VPN or SSH configuration is changed by EQO.
+first launch after the update (preserving the SSH alias and address override). The
+model list lives in `oracle-models.json` and the threads in `oracle-conversations.json`,
+both outside the repository, beside the `oracle-connection.json` they were seeded
+from (kept, never written again). The migration is marked consumed in the store
+itself: deleting every model in Preferences deletes them for good, and a restart
+never re-seeds a deleted list. The connection uses existing SSH authentication and
+strict known-host checks. It sends bounded reference excerpts and the question to
+the model on aw’s loopback port 8002. No cloud AI key is needed. Andrew’s VPN may
+require the verified LAN address override; no VPN or SSH configuration is changed
+by EQO.
 
 The model is a reference assistant, with no tools or write privileges. It does
 not receive live character, combat, inventory, private chat or log files. The
