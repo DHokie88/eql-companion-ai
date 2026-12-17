@@ -157,7 +157,9 @@ export const VIEW_LABELS: Record<View, string> = {
 // Every member of `View` this BUILD can actually render. A view missing here is silently
 // bounced to the default on the next launch, so the two lists are edited together — always.
 const KNOWN_VIEWS: View[] = [
-  'community',
+  // 'community' ("New in EQL") was retired from the nav (owner, 2026-12-17) and dropped here, so a
+  // launch that remembers it bounces to DEFAULT_VIEW. Like `triage` further down, it stays in the
+  // `View` union, `VIEW_LABELS` and `OFFLINE_VIEWS` — the feature is dormant, not deleted.
   'oracle',
   'overview',
   'combat',

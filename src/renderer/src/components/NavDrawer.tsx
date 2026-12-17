@@ -12,7 +12,6 @@ import {
 import { RacesMark } from './railIcons'
 import TokenIcon from '@mui/icons-material/Token'
 import SettingsIcon from '@mui/icons-material/Settings'
-import NewspaperIcon from '@mui/icons-material/Newspaper'
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
 import ShieldMoonIcon from '@mui/icons-material/ShieldMoon'
 import BarChartIcon from '@mui/icons-material/BarChart'
@@ -101,7 +100,11 @@ const BETA = (
 // DESTINATION, and clicking it takes you somewhere real.
 const ROWS: NavRow[] = [
   { view: 'overview', icon: <SpaceDashboardIcon /> },
-  { view: 'community', icon: <NewspaperIcon /> },
+  // EQL NEWS takes the slot the "New in EQL" community tab left (owner, 2026-12-17). The community
+  // tab is retired from the nav; `community` stays in the View union and VIEW_LABELS but is out of
+  // KNOWN_VIEWS (appViews.ts), so a launch that remembers it bounces to Overview. The feature's code
+  // is dormant, not deleted — it is still registered in OFFLINE_VIEWS.
+  { view: 'patchnotes', icon: <ArticleIcon />, badge: <PatchNotesBadge /> },
   { view: 'oracle', icon: <AutoAwesomeIcon /> },
   { view: 'combat', icon: <BarChartIcon /> },
   { view: 'mobs', icon: <PetsIcon /> },
@@ -138,7 +141,6 @@ const ROWS: NavRow[] = [
   // Respawn clocks (JOS-194) sit beside Buffs because both tabs are the same shape of answer —
   // a list of things counting down — and a player checking one is usually checking the other.
   { view: 'timers', icon: <TimerIcon /> },
-  { view: 'patchnotes', icon: <ArticleIcon />, badge: <PatchNotesBadge /> },
   { view: 'worth', icon: <AutoAwesomeIcon /> }
 ]
 

@@ -15,8 +15,10 @@ try {
   const page = await mainWindow(launched.app)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.getByTestId('nav-community').click()
-  await page.getByTestId('community-view').waitFor()
+  // The community tab was retired (owner, 2026-12-17); this spec only needs an offline tab to park
+  // the refresh notice on before it navigates to Oracle, so it starts on EQL News instead.
+  await page.getByTestId('nav-patchnotes').click()
+  await page.getByTestId('patchnotes-view').waitFor()
   const status = await page.evaluate(() => window.eq.getOracleRefreshStatus())
   assert.equal(status.state, 'idle', 'isolated tests cannot trigger live harvesting')
   await page.evaluate(() => {
