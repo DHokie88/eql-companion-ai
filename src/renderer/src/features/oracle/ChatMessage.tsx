@@ -32,15 +32,22 @@ export function AssistantMessage({ message, onOpenError }: { message: OracleChat
 
 /**
  * The scrolling message column: empty hint, the thread, and the waiting row with its Stop button.
- * Owns the auto-scroll (a bottom sentinel scrolled into view whenever the thread grows) so the
- * newest turn is always in sight without OracleChat threading a ref through.
+ * Owns the auto-scroll (the list's OWN scrollTop pinned to its bottom whenever the thread grows) so
+ * the newest turn is always in sight - and so the pin can never yank an ancestor scroller the way
+ * scrollIntoView does (owner report, 2026-12-17).
  */
 export function MessageList({ messages, busy, onCancel, onOpenError }: {
   messages: OracleChatMessage[]; busy: boolean; onCancel: () => void; onOpenError: (message: string) => void
 }): JSX.Element {
-  const bottomRef = useRef<HTMLDivElement>(null)
-  useEffect(() => { bottomRef.current?.scrollIntoView({ block: 'end' }) }, [messages.length])
-  return <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: 2 }} data-testid="oracle-messages">
+  const listRef = useRef<HTMLDivElement>(null)
+  // Scroll THIS list only. scrollIntoView would walk every scrollable ancestor and yank the shell
+  // (owner report, 2026-12-17: "the whole screen scrolls") - an answer landing could shift the
+  // entire view whenever any ancestor scroller had overflow, and the shift then persisted.
+  useEffect(() => {
+    const el = listRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [messages.length])
+  return <Box ref={listRef} sx={{ flex: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: 2 }} data-testid="oracle-messages">
     {messages.length === 0 && !busy && <Typography color="text.secondary" sx={{ mt: 1 }}>Ask about EQL. Answers use saved references and cite the evidence. Your live character, inventory and combat state are not included.</Typography>}
     {messages.map(m => m.role === 'user'
       ? <UserMessage key={m.id} text={m.text} />
@@ -50,6 +57,5 @@ export function MessageList({ messages, busy, onCancel, onOpenError }: {
       <Typography variant="body2" color="text.secondary">Searching references and asking the local model…</Typography>
       <Button size="small" onClick={onCancel}>Stop</Button>
     </Stack>}
-    <div ref={bottomRef} />
   </Box>
 }
