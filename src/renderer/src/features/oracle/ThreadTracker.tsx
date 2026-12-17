@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type JSX, type RefObject } from 'react'
 import { Box, ButtonBase, IconButton } from '@mui/material'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import type { OracleChatMessage } from '@shared/oracleChat'
-import { clampScrollTop, isAtBottom, scrollProgress, tickTops, thumbGeometry, visibleRatio } from './threadTracker'
+import { clampScrollTop, isAtBottom, scrollProgress, tickTops, thumbGeometry, visibleRatio } from './threadTrackerMath'
 
 const TRACK_TOP = 4
 const TRACK_BOTTOM = 30

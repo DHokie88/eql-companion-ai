@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   clampScrollTop, isAtBottom, scrollProgress, thumbGeometry, tickTops, visibleRatio
-} from '../src/renderer/src/features/oracle/threadTracker'
+} from '../src/renderer/src/features/oracle/threadTrackerMath'
 
 test('scrollProgress: 0 at the top, 1 at the bottom, half in between, fits-all is 1, clamped', () => {
   assert.equal(scrollProgress(0, 1000, 500), 0)
