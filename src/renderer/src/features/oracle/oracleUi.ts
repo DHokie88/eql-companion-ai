@@ -66,6 +66,11 @@ export const contentColumnSx: CSSObject = {
   width: '100%',
   maxWidth: 1200,
   mx: 'auto',
+  // MUI Stack resets children's margins, which kills mx:auto for FLEX-ITEM children - measured on
+  // the owner's machine (2026-12-17): the composer sat 17px off the pane's left with 156px of dead
+  // space on the right while the block-context message column centered fine. alignSelf centers
+  // flex items deterministically and is ignored harmlessly in block contexts.
+  alignSelf: 'center',
   pl: '40px',
   pr: '40px'
 }
@@ -75,5 +80,6 @@ export const contentColumnSx: CSSObject = {
 export const contentEdgeColumnSx: CSSObject = {
   width: '100%',
   maxWidth: 1120,
-  mx: 'auto'
+  mx: 'auto',
+  alignSelf: 'center'
 }
