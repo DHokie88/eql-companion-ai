@@ -100,6 +100,7 @@ import { ClassComboSetting } from '../profiles/ClassComboPanel'
 import { UpdateSetting, VersionSetting, useUpdateStatus, type SectionInputs } from './UpdateSetting'
 import { buildStrategiesSection } from './BuildStrategiesSetting'
 import { wikiDatasetSection } from './WikiDatasetSetting'
+import { newToolsSection } from './NewToolsSetting'
 // The Game section (install folder + Luclin models) names itself beside its cards. See ./GameSection.tsx.
 import { gameSection } from './GameSection'
 // Combat: whose damage the meters show (JOS-115) + where the pet's sits. Its own file with its own
@@ -396,6 +397,7 @@ function buildSections({ version, status, onSendFeedback, onWhatsNew }: SectionI
         }
       ]
     },
+    newToolsSection(),
     wikiDatasetSection(),
     buildStrategiesSection(),
     spellColumnPresetSection(),
