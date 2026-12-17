@@ -175,6 +175,15 @@ export function branchSlice(messages: readonly OracleChatMessage[], upTo: number
   return messages.slice(0, upTo + 1)
 }
 
+/**
+ * The whole thread as plain text for the action bar's COPY FULL THREAD: a readable You/Oracle
+ * transcript, one blank line between turns, citations left out (the text IS the answer). Pure and
+ * shared so the format is unit-testable, the way combat's copy serializers are.
+ */
+export function threadTranscript(messages: readonly OracleChatMessage[]): string {
+  return messages.map(m => `${m.role === 'user' ? 'You' : 'Oracle'}: ${m.text}`).join('\n\n')
+}
+
 const TITLE_INVISIBLE_RE = /[\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/
 
 // A code-point test rather than a regex, so eslint's no-control-regex stays quiet. Whitespace

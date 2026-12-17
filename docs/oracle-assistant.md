@@ -32,12 +32,15 @@ conversation. No track line, no thumb capsule, no base accent, no down-arrow pil
 arrow? why? you don't have one"). The text keeps a 40px side margin, so it never rides under the
 bars.
 
-Every answer carries a per-message action bar (owner, 2026-12-17 - "after each answer you have this
-- I want a similar bar with similar options"): the timestamp, then READ ALOUD (the system voice,
-markdown stripped), COPY (the app's one clipboard hop), REGENERATE (re-answers that answer in place,
-replacing it and anything after it), and BRANCH (a new thread forked at that answer, selected
+Every answer carries a per-message action bar, RIGHT-JUSTIFIED to the text column's right edge
+(owner, 2026-12-17: "the bar should be on thr right justify like yours is"): the timestamp, then
+READ ALOUD (the system voice, markdown stripped), COPY ANSWER and COPY FULL THREAD (the app's one
+clipboard hop; the thread copies as a You/Oracle transcript), REGENERATE (re-answers that answer in
+place, replacing it and anything after it), and BRANCH (a new thread forked at that answer, selected
 immediately). Regenerate runs as a turn: it shares the busy guard and the Stop button. Both edits
-are main-side (Ruling 4) over pure, unit-tested helpers (regenerationTarget / branchSlice).
+are main-side (Ruling 4) over pure, unit-tested helpers (regenerationTarget / branchSlice). The
+reference app's emoji-reaction picker was deliberately NOT copied - the owner: "I don't have a
+'phone home' and way to track or handle good or bad responses so it's not needed."
 
 Answers render as the markdown the model writes - headings, bold, lists, tables, code and
 gold-quoted blockquotes - through react-markdown, which builds React elements and never renders

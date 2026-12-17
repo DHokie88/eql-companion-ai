@@ -4,7 +4,7 @@
 // rules are pinned here without Electron - the IPC handlers only wire them to the store.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { branchSlice, oracleTurnPointRequest, regenerationTarget, type OracleChatMessage } from '../src/shared/oracleChat.ts'
+import { branchSlice, oracleTurnPointRequest, regenerationTarget, threadTranscript, type OracleChatMessage } from '../src/shared/oracleChat.ts'
 
 const msg = (role: 'user' | 'assistant', text: string): OracleChatMessage => ({ id: `${role}-${text}`, role, text, citations: [], createdAt: 0 })
 const thread = (): OracleChatMessage[] => [msg('user', 'q1'), msg('assistant', 'a1'), msg('user', 'q2'), msg('assistant', 'a2')]
@@ -37,6 +37,13 @@ test('branchSlice: the thread up to and including the answer; null for any other
   assert.equal(branchSlice(thread(), 4), null)
   assert.equal(branchSlice(thread(), -1), null)
   assert.equal(branchSlice([msg('user', 'q1')], 0), null)
+})
+
+// --- threadTranscript (the action bar's copy-full-thread) ----------------------------------------
+test('threadTranscript: a You/Oracle transcript with a blank line between turns', () => {
+  assert.equal(threadTranscript(thread()), 'You: q1\n\nOracle: a1\n\nYou: q2\n\nOracle: a2')
+  assert.equal(threadTranscript([]), '')
+  assert.equal(threadTranscript([msg('user', 'q1')]), 'You: q1')
 })
 
 // --- oracleTurnPointRequest --------------------------------------------------------------------
