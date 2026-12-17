@@ -26,6 +26,10 @@ text box lines up with the bars - NOT the conversation" - the Hermes app aligns 
 the conversation). The message list carries no native scrollbar - the tracker is its scroll UI -
 and the thread rail's own scrollbar stays faint and gold-tinted.
 
+Answers render as the markdown the model writes - headings, bold, lists, tables, code and
+gold-quoted blockquotes - through react-markdown, which builds React elements and never renders
+raw HTML (the repo's standing rule for untrusted rich text).
+
 Behavior worth knowing: a short follow-up ("And what about that?") that carries
 no searchable terms of its own is resolved against the thread’s recent questions,
 so conversation context carries across dependent turns; a question that carries

@@ -1,5 +1,6 @@
 import type { JSX } from 'react'
 import { Accordion, AccordionDetails, AccordionSummary, Button, Stack, Typography } from '@mui/material'
+import { alpha } from '@mui/material/styles'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import type { OracleCitation } from '@shared/oracle'
 import { scopeLabels, sourceDate } from './oracleUi'
@@ -11,7 +12,16 @@ import { scopeLabels, sourceDate } from './oracleUi'
  */
 export function OracleCitations({ citations, onOpenError }: { citations: OracleCitation[]; onOpenError: (message: string) => void }): JSX.Element {
   return <>
-    {citations.map(c => <Accordion key={c.number} disableGutters elevation={0} data-testid="oracle-citation" sx={{ borderTop: 1, borderColor: 'divider' }}>
+    {citations.map(c => <Accordion key={c.number} disableGutters elevation={0} data-testid="oracle-citation" sx={{
+      // The owner's harsh review named the flat hairline rows "utilitarian... no elevation, no
+      // rounded-card polish, bare chevrons". Cards now: rounded, bordered, a gold hover affordance,
+      // and a solid gold border while expanded.
+      mb: 0.5, border: '1px solid', borderColor: 'divider', borderRadius: 1.5,
+      transition: 'border-color 120ms ease',
+      '&:hover': { borderColor: (theme) => alpha(theme.palette.primary.main, 0.55) },
+      '&.Mui-expanded': { borderColor: 'primary.main' },
+      '&:last-child': { mb: 0 }
+    }}>
       <AccordionSummary expandIcon={<ExpandMoreIcon />}>
         <Stack>
           <Typography variant="subtitle2">[{c.number}] {c.title}</Typography>
