@@ -24,10 +24,20 @@ The title, the messages and the composer share one centered content geometry, an
 spans the full pane width inside it: the faint scrollbar sits flush at the window edge (the tab's
 right padding is 0 for exactly this - owner, 2026-12-17: "scroll bar isn't out on window edge like
 yours") and the ticker is pinned near the edge, OUTSIDE the text column. The ticker is the Hermes
-system exactly (owner: "the tick system still isn't the same as yours"): uniform faint ticks - one
-per message - with a single longer, brighter mark riding the viewport position. No track line, no
-thumb capsule, no base accent, no down-arrow pill ("that odd down arrow? why? you don't have
-one"). The text keeps a 40px side margin, so it never rides under the bars.
+system exactly (owner: "the tick system still isn't the same as yours... they are massively
+spaced. See how yours are nice and tight"): a fixed-spacing RULER of faint ticks ~12px apart,
+longer major marks every fifth, and a single brightest mark riding the viewport position - not one
+sparse mark per message. Each tick's row is the hover/click target and seeks to its position of the
+conversation. No track line, no thumb capsule, no base accent, no down-arrow pill ("that odd down
+arrow? why? you don't have one"). The text keeps a 40px side margin, so it never rides under the
+bars.
+
+Every answer carries a per-message action bar (owner, 2026-12-17 - "after each answer you have this
+- I want a similar bar with similar options"): the timestamp, then READ ALOUD (the system voice,
+markdown stripped), COPY (the app's one clipboard hop), REGENERATE (re-answers that answer in place,
+replacing it and anything after it), and BRANCH (a new thread forked at that answer, selected
+immediately). Regenerate runs as a turn: it shares the busy guard and the Stop button. Both edits
+are main-side (Ruling 4) over pure, unit-tested helpers (regenerationTarget / branchSlice).
 
 Answers render as the markdown the model writes - headings, bold, lists, tables, code and
 gold-quoted blockquotes - through react-markdown, which builds React elements and never renders

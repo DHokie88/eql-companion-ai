@@ -19,6 +19,8 @@ export interface OracleChatProps {
   onError: (message: string) => void
   onSend: (text: string) => Promise<boolean>
   onCancel: () => void
+  onRegenerate: (upTo: number) => void
+  onBranch: (upTo: number) => void
   onManageModels: () => void
 }
 
@@ -43,7 +45,7 @@ export interface OracleChatProps {
  * the thread already contains the question and the echo is replaced in the same render. A failed
  * send restores the draft only while the composer is still empty, never over text typed meanwhile.
  */
-export function OracleChat({ conversation, scope, onScopeChange, busy, pending, error, onError, onSend, onCancel, onManageModels }: OracleChatProps): JSX.Element {
+export function OracleChat({ conversation, scope, onScopeChange, busy, pending, error, onError, onSend, onCancel, onRegenerate, onBranch, onManageModels }: OracleChatProps): JSX.Element {
   const [draft, setDraft] = useState('')
   // Screen-reader announcement for the moment an answer lands, so completion does not have to be
   // read out of the transcript (the repo's aria-live pattern, in a visually hidden region).
@@ -76,7 +78,7 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
       <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 320 }}>{conversation.title}</Typography>
     </Box>}
     <Box sx={{ flex: 1, minHeight: 0, display: 'flex', position: 'relative' }}>
-      <MessageList messages={messages} busy={busy} onCancel={onCancel} onOpenError={onError} listRef={listRef} />
+      <MessageList messages={messages} busy={busy} onCancel={onCancel} onOpenError={onError} onRegenerate={onRegenerate} onBranch={onBranch} listRef={listRef} />
       <ThreadTracker listRef={listRef} messages={messages} />
     </Box>
     {error && <Box sx={contentColumnSx}>

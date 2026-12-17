@@ -57,6 +57,8 @@ export default function OracleView({ onManageModels }: { onManageModels: () => v
           onError={chat.setError}
           onSend={chat.send}
           onCancel={chat.cancel}
+          onRegenerate={chat.regenerate}
+          onBranch={chat.branch}
           onManageModels={onManageModels}
         />
       </Box>

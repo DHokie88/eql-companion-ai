@@ -57,6 +57,31 @@ export const quietPillSx: CSSObject = {
 }
 
 /**
+ * The per-answer action bar (owner, 2026-12-17 - "after each answer you have this - I want a
+ * similar bar with similar options"): quiet icon buttons in the reference app's idiom - faint at
+ * rest, gold on hover.
+ */
+export const footerIconSx: CSSObject = {
+  color: 'text.secondary',
+  p: 0.5,
+  '&:hover': { color: 'primary.main', bgcolor: 'action.hover' }
+}
+
+/** The action bar's timestamp - "4:39 PM", the reference app's own format. */
+export function messageTime(createdAt: number): string {
+  return new Date(createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+}
+
+/** The answer as speech: markdown stripped to what a voice should actually say. */
+export function speakableText(text: string): string {
+  return text
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[#*_`~>|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
  * The oracle pane's ONE content geometry (owner, 2026-12-17 - "See how your scroll bar is on the
  * OUTSIDE of the ticker near window edge? See how the ticker is out there as well?"): the title,
  * the message column and the composer all ride this centered box so every text edge lines up, and

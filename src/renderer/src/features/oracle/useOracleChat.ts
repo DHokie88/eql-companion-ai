@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { OracleScope } from '@shared/oracle'
 import type { OracleChatTurnResult, OracleConversation, OracleConversationSummary } from '@shared/oracleChat'
 
@@ -35,6 +35,10 @@ export interface UseOracleChat {
   setError: (message: string) => void
   send: (text: string) => Promise<boolean>
   cancel: () => void
+  /** The per-answer action bar: regenerate re-answers ONE answer in place (a turn, so it shares
+   *  the busy guard and the cancel); branch forks a NEW thread at one answer and selects it. */
+  regenerate: (upTo: number) => void
+  branch: (upTo: number) => void
   newChat: () => void
   select: (id: string) => void
   rename: (id: string, title: string) => void
@@ -64,6 +68,44 @@ function derivePendingEcho(pending: (ChatIdentity & { text: string }) | null, se
 function adoptCompletedTurn(result: OracleChatTurnResult, sentFrom: ChatIdentity, selected: ChatIdentity, apply: (conv: OracleConversation | null) => void): void {
   if (!result.conversation || !sameChat(sentFrom, selected)) return
   apply(result.conversation)
+}
+
+/**
+ * The per-answer action bar's two thread edits (owner, 2026-12-17 - "after each answer you have
+ * this - I want a similar bar with similar options"), split out of useOracleChat at the function's
+ * line ceiling: regenerate re-answers one answer in place - the main-side edit replaces it and
+ * everything after it - so it runs as a turn (busy guard, cancel support, updated thread adopted in
+ * place); branch forks a NEW thread at one answer and selects it, and the sidebar refresh shows the
+ * fork beside its parent. Both are main-side (Ruling 4); the pure helpers they ride are unit-tested
+ * (regenerationTarget / branchSlice).
+ */
+function useOracleTurnActions(opts: {
+  selectionRef: RefObject<ChatIdentity | null>
+  busy: boolean
+  setBusy: (busy: boolean) => void
+  setError: (message: string) => void
+  applySelection: (conv: OracleConversation | null) => void
+  refreshList: () => Promise<void>
+  setScope: (scope: OracleScope) => void
+}): { regenerate: (upTo: number) => void; branch: (upTo: number) => void } {
+  const { selectionRef, busy, setBusy, setError, applySelection, refreshList, setScope } = opts
+  const regenerate = useCallback((upTo: number): void => {
+    const threadId = selectionRef.current?.threadId ?? null
+    if (!threadId || busy) return
+    setBusy(true); setError('')
+    void window.eq.regenerateOracleTurn(threadId, upTo)
+      .then(conv => { if (conv) applySelection(conv); void refreshList() })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'The answer could not be regenerated.'))
+      .finally(() => setBusy(false))
+  }, [busy, refreshList, applySelection, selectionRef, setBusy, setError])
+  const branch = useCallback((upTo: number): void => {
+    const threadId = selectionRef.current?.threadId ?? null
+    if (!threadId) return
+    void window.eq.branchOracleConversation(threadId, upTo)
+      .then(conv => { if (conv) { applySelection(conv); setScope(conv.scope); setError('') } void refreshList() })
+      .catch(() => setError('Could not branch that conversation.'))
+  }, [refreshList, applySelection, selectionRef, setScope, setError])
+  return { regenerate, branch }
 }
 
 export function useOracleChat(): UseOracleChat {
@@ -150,6 +192,7 @@ export function useOracleChat(): UseOracleChat {
   }, [busy, scope, refreshList, applySelection])
 
   const cancel = useCallback((): void => { void window.eq.cancelOracleChat().catch(() => setError('Could not cancel the answer.')) }, [])
+  const { regenerate, branch } = useOracleTurnActions({ selectionRef, busy, setBusy, setError, applySelection, refreshList, setScope })
   const newChat = useCallback((): void => { applySelection(null); setError('') }, [applySelection])
 
   const select = useCallback((id: string): void => {
@@ -181,5 +224,5 @@ export function useOracleChat(): UseOracleChat {
   const archive = useCallback((id: string): void => forget(id, true), [forget])
   const remove = useCallback((id: string): void => forget(id, false), [forget])
 
-  return { conversation, conversations, scope, setScope, busy, pending: derivePendingEcho(pending, selection), pruned, error, setError, send, cancel, newChat, select, rename, archive, remove }
+  return { conversation, conversations, scope, setScope, busy, pending: derivePendingEcho(pending, selection), pruned, error, setError, send, cancel, regenerate, branch, newChat, select, rename, archive, remove }
 }

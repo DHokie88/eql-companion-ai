@@ -1,12 +1,19 @@
-import { useEffect, type JSX, type RefObject } from 'react'
-import { Box, Button, Chip, CircularProgress, Stack, Typography } from '@mui/material'
+import { useEffect, useRef, useState, type JSX, type RefObject } from 'react'
+import { Box, Button, Chip, CircularProgress, IconButton, Stack, Tooltip, Typography } from '@mui/material'
 import { alpha, type CSSObject, type Theme } from '@mui/material/styles'
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
+import AutorenewIcon from '@mui/icons-material/Autorenew'
+import CallSplitIcon from '@mui/icons-material/CallSplit'
+import CheckIcon from '@mui/icons-material/Check'
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
+import VolumeOffIcon from '@mui/icons-material/VolumeOff'
+import VolumeUpIcon from '@mui/icons-material/VolumeUp'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { OracleChatMessage } from '@shared/oracleChat'
+import { copyText } from '../../lib/clipboard'
 import { OracleCitations } from './OracleCitations'
-import { contentColumnSx, faintScrollbarSx } from './oracleUi'
+import { contentColumnSx, faintScrollbarSx, footerIconSx, messageTime, speakableText } from './oracleUi'
 
 /** One user turn: a right-aligned bubble, the way every modern chatbot draws the person asking.
  *  TONAL gold, not a solid slab (owner's harsh review, 2026-12-17: gold in five places "stops
@@ -63,13 +70,69 @@ function AssistantText({ text }: { text: string }): JSX.Element {
 }
 
 /**
+ * The action bar's read-aloud: the system voice reads the answer (markdown stripped), one
+ * utterance at a time - starting a new read cancels any previous one, and leaving the list
+ * cancels ours. The icon flips to the stop state while speaking.
+ */
+function ReadAloudButton({ text }: { text: string }): JSX.Element {
+  const [speaking, setSpeaking] = useState(false)
+  useEffect(() => () => { window.speechSynthesis.cancel() }, [])
+  const toggle = (): void => {
+    window.speechSynthesis.cancel()
+    if (speaking) { setSpeaking(false); return }
+    const utterance = new SpeechSynthesisUtterance(speakableText(text))
+    utterance.onend = () => setSpeaking(false)
+    utterance.onerror = () => setSpeaking(false)
+    window.speechSynthesis.speak(utterance)
+    setSpeaking(true)
+  }
+  const label = speaking ? 'Stop reading' : 'Read aloud'
+  return <Tooltip title={label}>
+    <IconButton size="small" onClick={toggle} sx={footerIconSx} aria-label={label} data-testid="oracle-msg-read-aloud">
+      {speaking ? <VolumeOffIcon fontSize="small" /> : <VolumeUpIcon fontSize="small" />}
+    </IconButton>
+  </Tooltip>
+}
+
+/**
+ * The action bar's copy: the app's ONE clipboard hop (lib/clipboard - main writes it, so the
+ * renderer's denied clipboard permission never matters). A check confirms a successful copy; a
+ * failure says so in the same slot instead of pretending.
+ */
+function CopyAnswerButton({ text }: { text: string }): JSX.Element {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const timerRef = useRef(0)
+  useEffect(() => () => { window.clearTimeout(timerRef.current) }, [])
+  const copy = (): void => {
+    void copyText(text).then(ok => {
+      setState(ok ? 'copied' : 'failed')
+      window.clearTimeout(timerRef.current)
+      timerRef.current = window.setTimeout(() => setState('idle'), 1600)
+    })
+  }
+  const label = state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : 'Copy answer'
+  return <Tooltip title={label}>
+    <IconButton size="small" onClick={copy} sx={state === 'failed' ? { ...footerIconSx, color: 'error.main' } : footerIconSx} aria-label="Copy answer" data-testid="oracle-msg-copy">
+      {state === 'copied' ? <CheckIcon fontSize="small" /> : <ContentCopyIcon fontSize="small" />}
+    </IconButton>
+  </Tooltip>
+}
+
+/**
  * One assistant turn: a mode chip (which model answered, or that this is reference-only), the text,
  * the standing disclaimer when present, then the citations. Kept apart from OracleChat so the chat
  * component stays well under the complexity ceiling. Width comes from the shared content column,
  * not a per-message cap, so text, citations and the composer box share one set of edges (owner
- * alignment review, 2026-12-17).
+ * alignment review, 2026-12-17). Below them rides the PER-ANSWER BAR (owner, 2026-12-17:
+ * "after each answer you have this - I want a similar bar with similar options"): the timestamp
+ * plus the reference app's actions - read aloud, copy, regenerate, branch to a new chat from here.
  */
-export function AssistantMessage({ message, onOpenError, index }: { message: OracleChatMessage; onOpenError: (message: string) => void; index: number }): JSX.Element {
+export function AssistantMessage({ message, onOpenError, index, onRegenerate, onBranch, busy }: {
+  message: OracleChatMessage; onOpenError: (message: string) => void; index: number; busy: boolean
+  /** The action bar's thread edits: regenerate re-answers this answer in place (replacing it and
+   *  anything after), branch forks a new thread at it. Both are main-side edits (Ruling 4). */
+  onRegenerate: (index: number) => void; onBranch: (index: number) => void
+}): JSX.Element {
   return <Box data-testid="oracle-msg-assistant" data-msg-index={index} sx={{ alignSelf: 'flex-start' }}>
     <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
       <AutoAwesomeIcon fontSize="small" color="primary" />
@@ -78,6 +141,21 @@ export function AssistantMessage({ message, onOpenError, index }: { message: Ora
     <AssistantText text={message.text} />
     {message.notice && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>{message.notice}</Typography>}
     {message.citations.length > 0 && <Box sx={{ mt: 0.5 }}><OracleCitations citations={message.citations} onOpenError={onOpenError} /></Box>}
+    <Stack direction="row" spacing={0.25} alignItems="center" sx={{ mt: 0.75 }} data-testid="oracle-message-actions">
+      <Typography variant="caption" sx={{ fontSize: '0.6875rem', color: 'text.secondary', mr: 0.75 }}>{messageTime(message.createdAt)}</Typography>
+      <ReadAloudButton text={message.text} />
+      <CopyAnswerButton text={message.text} />
+      <Tooltip title="Regenerate this answer">
+        <IconButton size="small" disabled={busy} onClick={() => onRegenerate(index)} sx={footerIconSx} aria-label="Regenerate this answer" data-testid="oracle-msg-regenerate">
+          <AutorenewIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      <Tooltip title="New chat from here">
+        <IconButton size="small" onClick={() => onBranch(index)} sx={footerIconSx} aria-label="New chat from here" data-testid="oracle-msg-branch">
+          <CallSplitIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+    </Stack>
   </Box>
 }
 
@@ -87,8 +165,9 @@ export function AssistantMessage({ message, onOpenError, index }: { message: Ora
  * the newest turn is always in sight - and so the pin can never yank an ancestor scroller the way
  * scrollIntoView does (owner report, 2026-12-17).
  */
-export function MessageList({ messages, busy, onCancel, onOpenError, listRef }: {
+export function MessageList({ messages, busy, onCancel, onOpenError, onRegenerate, onBranch, listRef }: {
   messages: OracleChatMessage[]; busy: boolean; onCancel: () => void; onOpenError: (message: string) => void
+  onRegenerate: (index: number) => void; onBranch: (index: number) => void
   /** The list element, owned by OracleChat so the ThreadTracker can measure and jump within it -
    *  every jump is this list's OWN scrollTo; no ancestor scroller is ever touched. */
   listRef: RefObject<HTMLDivElement | null>
@@ -110,7 +189,7 @@ export function MessageList({ messages, busy, onCancel, onOpenError, listRef }: 
       {messages.length === 0 && !busy && <Typography color="text.secondary" sx={{ mt: 1 }}>Ask about EQL. Answers use saved references and cite the evidence. Your live character, inventory and combat state are not included.</Typography>}
       {messages.map((m, index) => m.role === 'user'
         ? <UserMessage key={m.id} text={m.text} index={index} />
-        : <AssistantMessage key={m.id} message={m} onOpenError={onOpenError} index={index} />)}
+        : <AssistantMessage key={m.id} message={m} onOpenError={onOpenError} index={index} busy={busy} onRegenerate={onRegenerate} onBranch={onBranch} />)}
       {busy && <Stack direction="row" spacing={1} alignItems="center" role="status" data-testid="oracle-chat-waiting">
         <CircularProgress size={16} />
         <Typography variant="body2" color="text.secondary">Searching references and asking the local model…</Typography>
