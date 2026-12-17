@@ -1,4 +1,4 @@
-import type { JSX } from 'react'
+import { useState, type JSX } from 'react'
 import {
   Box,
   Chip,
@@ -8,7 +8,14 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  IconButton,
+  Button,
+  Typography,
 } from '@mui/material'
+import StarIcon from '@mui/icons-material/Star'
+import StarBorderIcon from '@mui/icons-material/StarBorder'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { RacesMark } from './railIcons'
 import TokenIcon from '@mui/icons-material/Token'
 import SettingsIcon from '@mui/icons-material/Settings'
@@ -39,6 +46,7 @@ import UpdateChip from './UpdateChip'
 import { PatchNotesBadge } from '../features/patchnotes/PatchNotesNotice'
 import { OWNER_TOOLS } from '../devFlags'
 import type { PrefsRouting } from '../appRouting'
+import { SECTIONS, loadSidebar, saveSidebar, toggleFavorite, toggleSection } from '../sidebarState'
 import { GEAR_AREA_VIEWS, VIEW_LABELS, loadGearTab, type View } from '../appViews'
 
 export const DRAWER_WIDTH = 220
@@ -65,72 +73,40 @@ interface NavRow {
   opens?: () => View
 }
 
-// Row ORDER is the nav's order. Overview leads: it is the at-a-glance landing surface.
-//
-// LOOT SITS BESIDE MOBS (owner decision, 2026-08-04) and everything else keeps its place. The
-// two tabs answer halves of one question — what drops it, and what did I get — and they link
-// into each other constantly (a mob page's drop rows open an item, the Overview's drop rows open
-// the loot detail). Loot's old home at the bottom of the list put five unrelated tabs between
-// them.
-//
-// AND ONE ROW IS NOT ONE VIEW ANY MORE (JOS-324, owner ruling 2026-08-13). The drawer's old law —
-// exactly one row per view, no exceptions — held right up until three of the rows turned out to be
-// three faces of a single question: what should I be wearing (Gear), what am I farming for
-// (Exaltations) and what am I wearing right now (the dev-only Character sheet). Two of them sat
-// consecutively here and the third hung off the bottom behind a flag, and nothing in a vertical
-// list said any of them had anything to do with the others. They are now ONE row — Gear — over an
-// in-area tab bar (components/GearAreaTabs.tsx) that also carries the fourth face the list had no
-// room to grow, a Wish list. The row reads `selected` while any of the four is on screen, and it
-// opens the one you last used. The law that survives is the one that mattered: a row is a
-// DESTINATION, and clicking it takes you somewhere real.
+// Stable view IDs are shared by navigation, persistence and deep links.
 const ROWS: NavRow[] = [
   { view: 'overview', icon: <SpaceDashboardIcon /> },
-  // The "New in EQL" community tab was retired from the nav (owner, 2026-12-17); `community` stays
-  // in the View union and VIEW_LABELS but is out of KNOWN_VIEWS (appViews.ts), so a launch that
-  // remembers it bounces to Overview. Its code is dormant, not deleted — still in OFFLINE_VIEWS.
-  // EQL News moved to the foot of the list the same day (see beside New tools at the bottom).
-  // The Downtime and Guild tabs were retired into EQL News the same day (owner, 2026-12-17):
-  // they are filters inside that tab now, not nav rows of their own.
-  { view: 'oracle', icon: <AutoAwesomeIcon /> },
-  { view: 'combat', icon: <BarChartIcon /> },
-  { view: 'mobs', icon: <PetsIcon /> },
-  { view: 'loot', icon: <ReceiptLongIcon /> },
-  { view: 'bazaar', icon: <TrendingUpIcon /> },
-  { view: 'items', icon: <ReceiptLongIcon /> },
-  { view: 'epics', icon: <EmojiEventsIcon /> },
-  { view: 'quests', icon: <AssignmentIcon /> },
-  { view: 'zoneloot', icon: <TravelExploreIcon /> },
-  // THE GEAR AREA follows Loot for the same reason Loot follows Mobs: it is the far side of one
-  // question — what drops it, what did I get, and then what should I wear, farm for and want. It
-  // reads the same committed corpus and links back into the same Loot drill-down. The row keeps
-  // Gear's icon and Gear's testid (`nav-gear`); the beta chip came off (owner, 2026-12-17). The
-  // tabs behind it are named by `VIEW_LABELS`, the one place any of this app's tabs is named.
-  {
-    view: 'gear',
-    icon: <CheckroomIcon />,
-    area: GEAR_AREA_VIEWS,
-    opens: loadGearTab,
-  },
-  { view: 'maps', icon: <MapIcon /> },
-  { view: 'travel', icon: <TravelExploreIcon /> },
-  { view: 'bosses', icon: <EmojiEventsIcon /> },
-  { view: 'posky', icon: <ShieldMoonIcon /> },
-  { view: 'races', icon: <RacesMark /> },
-  { view: 'motes', icon: <TokenIcon /> },
-  { view: 'aa', icon: <AutoAwesomeIcon /> },
-  { view: 'alerts', icon: <NotificationsActiveIcon /> },
-  { view: 'leveling', icon: <TrendingUpIcon /> },
-  { view: 'levelguide', icon: <TravelExploreIcon /> },
-  { view: 'spells', icon: <MenuBookIcon /> },
-  { view: 'buffs', icon: <AutoFixHighIcon /> },
-  // Respawn clocks (JOS-194) sit beside Buffs because both tabs are the same shape of answer —
-  // a list of things counting down — and a player checking one is usually checking the other.
-  { view: 'timers', icon: <TimerIcon /> },
-  // EQL NEWS (owner, 2026-12-17): the spot the owner pointed at — between Timers and New tools at
-  // the foot of the list. It keeps its unread badge; the community tab's old top slot is gone.
   { view: 'patchnotes', icon: <ArticleIcon />, badge: <PatchNotesBadge /> },
-  { view: 'worth', icon: <AutoAwesomeIcon /> }
+  { view: 'oracle', icon: <AutoAwesomeIcon /> },
+  { view: 'alerts', icon: <NotificationsActiveIcon /> },
+  { view: 'buffs', icon: <AutoFixHighIcon /> },
+  { view: 'combat', icon: <BarChartIcon /> },
+  { view: 'timers', icon: <TimerIcon /> },
+  { view: 'aa', icon: <AutoAwesomeIcon /> },
+  { view: 'levelguide', icon: <TravelExploreIcon /> },
+  { view: 'leveling', icon: <TrendingUpIcon /> },
+  { view: 'races', icon: <RacesMark /> },
+  { view: 'spells', icon: <MenuBookIcon /> },
+  { view: 'bazaar', icon: <TrendingUpIcon /> },
+  { view: 'gear', icon: <CheckroomIcon />, area: GEAR_AREA_VIEWS, opens: loadGearTab },
+  { view: 'items', icon: <ReceiptLongIcon /> },
+  { view: 'loot', icon: <ReceiptLongIcon /> },
+  { view: 'motes', icon: <TokenIcon /> },
+  { view: 'zoneloot', icon: <TravelExploreIcon /> },
+  { view: 'quests', icon: <AssignmentIcon /> },
+  { view: 'epics', icon: <EmojiEventsIcon /> },
+  { view: 'posky', icon: <ShieldMoonIcon /> },
+  { view: 'maps', icon: <MapIcon /> },
+  { view: 'mobs', icon: <PetsIcon /> },
+  { view: 'bosses', icon: <EmojiEventsIcon /> },
+  { view: 'travel', icon: <TravelExploreIcon /> },
 ]
+const rowFor = (id: View): NavRow => {
+  const row = ROWS.find((entry) => entry.view === id)
+  if (!row) throw new Error(`Missing sidebar row: ${id}`)
+  return row
+}
+const selected = (row: NavRow, view: View): boolean => row.area ? row.area.includes(view) : view === row.view || (view === 'spell' && row.view === 'spells')
 
 /** Bottom-aligned, outside ROWS — it is not a feature view and never moves. */
 const PREFERENCES: NavRow = { view: 'preferences', icon: <SettingsIcon /> }
@@ -140,15 +116,19 @@ function NavRowButton({
   row,
   view,
   onSelect,
+  favorite = false,
 }: {
   row: NavRow
   view: View
   onSelect: (v: View) => void
+  favorite?: boolean
 }): JSX.Element {
   return (
     <ListItemButton
-      data-testid={`nav-${row.view}`}
-      selected={row.area ? row.area.includes(view) : view === row.view}
+      data-testid={`${favorite ? 'favorite' : 'nav'}-${row.view}`}
+      component="button"
+      type="button"
+      selected={selected(row, view)}
       onClick={() => onSelect(row.opens ? row.opens() : row.view)}
     >
       <ListItemIcon>{row.icon}</ListItemIcon>
@@ -156,6 +136,21 @@ function NavRowButton({
       {row.badge}
     </ListItemButton>
   )
+}
+
+function FeatureRow({ id, favorite = false, favorites, view, onSelect, pin }: {
+  id: View; favorite?: boolean; favorites: View[]; view: View; onSelect: (v: View) => void; pin: (v: View) => void
+}): JSX.Element {
+  const row = rowFor(id)
+  const pinned = favorites.includes(id)
+  return <Box sx={{ display: 'flex', alignItems: 'center' }}>
+    <Box sx={{ flex: '1 1 auto', minWidth: 0, '& .MuiListItemButton-root': { width: '100%', textAlign: 'left' } }}>
+      <NavRowButton row={row} view={view} onSelect={onSelect} favorite={favorite} />
+    </Box>
+    <IconButton size="small" aria-label={`${pinned ? 'Unpin' : 'Pin'} ${VIEW_LABELS[id]} ${pinned ? 'from' : 'to'} favorites`} onClick={() => pin(id)} sx={{ mr: 0.5 }}>
+      {pinned ? <StarIcon fontSize="small" /> : <StarBorderIcon fontSize="small" />}
+    </IconButton>
+  </Box>
 }
 
 /**
@@ -189,6 +184,14 @@ export default function NavDrawer({
    *  than taking one opaque callback per section a future row might want. */
   prefs: PrefsRouting
 }): JSX.Element {
+  const [sidebar, setSidebar] = useState(loadSidebar); const [message, setMessage] = useState('')
+  const update = (next: typeof sidebar): void => { setSidebar(next); saveSidebar(next) }
+  const pin = (id: View): void => {
+    const next = toggleFavorite(sidebar, id)
+    if (next === sidebar) { setMessage('You can pin up to three favorites. Unpin one first.'); return }
+    setMessage('')
+    update(next)
+  }
   return (
     <Drawer
       variant="permanent"
@@ -213,20 +216,27 @@ export default function NavDrawer({
         // screen, so a maximized window shows every row without scrolling and a small one scrolls
         // less. The list still fills the full height - density, not dead space, is the fix.
         '& .MuiListItemButton-root': { minHeight: 40 },
+        '& .Mui-focusVisible': { outline: '2px solid', outlineColor: 'warning.main', outlineOffset: '-2px' },
       }}
     >
       <List dense sx={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
-        {ROWS.map((row) => (
-          <NavRowButton key={row.view} row={row} view={view} onSelect={onSelect} />
-        ))}
-        {/* UNRELEASED (JOS-45) USED TO HAVE A ROW HERE, and JOS-324 moved it INTO the gear area:
-            the character sheet is now the area's last TAB, gated by the same `UNRELEASED` flag in
-            the same way (appViews.ts drops `character` from `KNOWN_VIEWS` in a build without it,
-            and `GEAR_AREA_VIEWS` is derived from that list, so the tab is absent from the bar and
-            the view is absent from the bundle). The gate itself is untouched and still measured —
-            `tests/e2e/character-sheet.e2e.mts` now asserts the TAB is absent in a production-shaped
-            build, which is a stronger reading than the old row check because the bar it looks at is
-            demonstrably mounted at the time. JOS-327 graduates it by deleting the flag. */}
+        {(['overview', 'patchnotes', 'oracle'] as const).map((id) => <NavRowButton key={id} row={rowFor(id)} view={view} onSelect={onSelect} />)}
+        {sidebar.favorites.map((id) => <FeatureRow key={id} id={id} favorite favorites={sidebar.favorites} view={view} onSelect={onSelect} pin={pin} />)}
+        {message && <Typography role="status" variant="caption" sx={{ display: 'block', px: 2, color: 'warning.main' }}>{message}</Typography>}
+        {SECTIONS.map((section) => {
+          const active = section.views.map(rowFor).find((row) => selected(row, view))
+          const expanded = sidebar.expanded[section.id]
+          return <Box key={section.id}>
+            <Button fullWidth aria-expanded={expanded} aria-controls={`sidebar-${section.id}`} onClick={() => update(toggleSection(sidebar, section.id))}
+              sx={{ justifyContent: 'space-between', color: 'warning.main', px: 2, fontSize: 11, fontWeight: 700 }}>
+              <span>{section.label}{!expanded && active ? ` · ${VIEW_LABELS[active.view]}` : ''}</span>
+              {expanded ? <ExpandMoreIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
+            </Button>
+            <Box id={`sidebar-${section.id}`} hidden={!expanded}>
+              {section.views.map((id) => <FeatureRow key={id} id={id} favorites={sidebar.favorites} view={view} onSelect={onSelect} pin={pin} />)}
+            </Box>
+          </Box>
+        })}
         {/* OWNER-ONLY: the feedback-triage tab. `OWNER_TOOLS` (JOS-72) is `DEV_TOOLS` AND the
             `EQ_OWNER_TOOLS=1` opt-in, so this row is absent from a fresh checkout's `npm run
             dev` as well as from every build — the tab reads the owner's AWS backlog, and a

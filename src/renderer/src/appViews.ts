@@ -121,10 +121,10 @@ export const VIEW_LABELS: Record<View, string> = {
   leveling: 'Leveling',
   levelguide: 'Level Guide',
   spells: 'Spells',
-  loot: 'Loot',
+  loot: 'Loot History',
   bazaar: 'Bazaar',
-  items: 'Items',
-  quests: 'Quests',
+  items: 'Item Search',
+  quests: 'All Quests',
   epics: 'Epics',
   // Two words, as a player says it. The nav rail sets it uppercase itself.
   zoneloot: 'Zone Loot',
