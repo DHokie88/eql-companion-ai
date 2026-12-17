@@ -67,8 +67,11 @@ export default function MainColumn({
       {isGearAreaView(view) && <GearAreaTabs view={view} onSelect={onSelect} />}
       {/* position: relative anchors the oracle view's ABSOLUTE FILL (owner report, 2026-12-17:
           the tab's heading scrolled out of the shell and a phantom scrollbar sat at the window
-          edge). Every other view stays in flow and scrolls this box exactly as before. */}
-      <Box data-testid="app-content" sx={{ flexGrow: 1, overflow: 'auto', p: 2, position: 'relative' }}>
+          edge). Every other view stays in flow and scrolls this box exactly as before. The oracle
+          view's RIGHT padding is 0 so its message list's faint scrollbar sits flush at the window
+          edge (owner, 2026-12-17: "scroll bar isn't out on window edge like yours" - measured:
+          the shell's 16px side padding held it ~16px in even with the tab's own padding removed). */}
+      <Box data-testid="app-content" sx={{ flexGrow: 1, overflow: 'auto', position: 'relative', p: view === 'oracle' ? '16px 0 16px 16px' : 2 }}>
         {/* THE VIEWCONTENT SEAM (JOS-513). `children` IS `App`'s `ViewContent`, so this is that
             seam measured from one component up — which is what lets the render meter mount without
             touching App.tsx at all. The id is the mounted view, so the panel's per-surface row is
