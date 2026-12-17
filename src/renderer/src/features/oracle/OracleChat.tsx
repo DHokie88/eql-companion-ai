@@ -64,6 +64,7 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
     <Stack direction="row" spacing={1} alignItems="flex-end">
       <TextField multiline minRows={1} maxRows={5} fullWidth placeholder="Ask EQ Oracle… (Enter to send, Shift+Enter for a new line)" value={draft}
         onChange={e => setDraft(e.target.value)}
+        helperText={busy ? 'An answer is in progress - sending resumes when it lands.' : ' '}
         slotProps={{ htmlInput: { maxLength: 4000, 'data-testid': 'oracle-chat-input', 'aria-label': 'Ask EQ Oracle a question' } }}
         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit() } }} />
       <Button variant="contained" endIcon={<SendIcon />} disabled={busy || !draft.trim()} onClick={() => void submit()} data-testid="oracle-chat-send">Send</Button>

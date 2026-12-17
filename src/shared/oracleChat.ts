@@ -182,19 +182,21 @@ export function orderedEvictions(threads: { id: string; archived: boolean; updat
 }
 
 /**
- * Resolve a follow-up before retrieval. A question that carries its own topic searches itself; a
- * pronoun follow-up ("And what about it?") has no searchable terms of its own, so it rides on the
- * last user question in the thread - the reference its pronouns point at. Returns '' when there is
- * no earlier question to ride on. The caller searches the follow-up text first and only widens
- * with this when that retrieval came back empty, so a self-contained question never loses
- * precision and the scope is never widened past the one the user picked.
+ * Resolve dependent follow-ups before retrieval. A follow-up that carries no searchable terms of
+ * its own ("And what about that?" after "And what about it?") rides the thread's recent user
+ * questions - newest first, bounded - so a pronoun chain keeps the anchored subject instead of
+ * losing it after one turn. Returns the widened queries to try, in order; the caller stops at the
+ * first that retrieves, and the scope is never widened past the one the user picked. A search
+ * miss alone is never permission to attach earlier evidence: a self-contained question that
+ * misses is a genuine miss (critic, 2026-12-17).
  */
-export function followupQuery(text: string, history: OracleChatMessage[]): string {
-  for (let i = history.length - 1; i >= 0; i--) {
+export function followupCandidates(text: string, history: OracleChatMessage[], limit = 3): string[] {
+  const questions: string[] = []
+  for (let i = history.length - 1; i >= 0 && questions.length < limit; i--) {
     const m = history[i]
-    if (m?.role === 'user') return `${m.text} ${text}`
+    if (m?.role === 'user' && m.text.trim()) questions.push(m.text)
   }
-  return ''
+  return questions.map(q => `${q} ${text}`)
 }
 
 function validId(value: unknown): boolean {

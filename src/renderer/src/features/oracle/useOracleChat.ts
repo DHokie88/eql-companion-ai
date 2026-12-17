@@ -25,6 +25,8 @@ export interface UseOracleChat {
   scope: OracleScope
   setScope: (scope: OracleScope) => void
   busy: boolean
+  /** The question being answered, shown only in the transcript it was asked from (or the unsaved
+   *  chat instance it started) - never in a thread the user navigated to meanwhile. */
   pending: string | null
   pruned: number
   error: string
@@ -54,12 +56,19 @@ export function useOracleChat(): UseOracleChat {
   const [conversations, setConversations] = useState<OracleConversationSummary[]>([])
   const [scope, setScope] = useState<OracleScope>('all')
   const [busy, setBusy] = useState(false)
-  const [pending, setPending] = useState<string | null>(null)
+  // The pending echo, keyed to the chat instance it was asked from: the originating thread, or
+  // the unsaved-chat instance counter when the question started a new one. An echoed question
+  // only ever shows in the transcript it belongs to - never one the user navigated to meanwhile
+  // (critic, 2026-12-17).
+  const [pending, setPending] = useState<{ threadId: string | null; instance: number; text: string } | null>(null)
   const [pruned, setPruned] = useState(0)
   const [error, setError] = useState('')
   // The thread the user is actually looking at, kept beside the state so a completing turn can
   // tell whether the selection moved while its answer was in flight.
   const selectionRef = useRef<string | null>(null)
+  // Identifies the current unsaved-chat instance, so an echo keyed to "the new chat screen" does
+  // not follow the user onto a different one.
+  const instanceRef = useRef(0)
 
   const applySelection = useCallback((conv: OracleConversation | null): void => {
     selectionRef.current = conv?.id ?? null
@@ -101,7 +110,7 @@ export function useOracleChat(): UseOracleChat {
   const send = useCallback(async (text: string): Promise<boolean> => {
     if (busy || !text.trim()) return false
     const sentFrom = conversation?.id ?? null
-    setBusy(true); setError(''); setPending(text.trim())
+    setBusy(true); setError(''); setPending({ threadId: sentFrom, instance: instanceRef.current, text: text.trim() })
     try {
       const result = await window.eq.chatOracle({ conversationId: sentFrom, text: text.trim(), scope })
       if (result.prunedCount > 0) setPruned(result.prunedCount)
@@ -121,7 +130,7 @@ export function useOracleChat(): UseOracleChat {
   }, [busy, conversation, scope, refreshList, applySelection])
 
   const cancel = useCallback((): void => { void window.eq.cancelOracleChat().catch(() => setError('Could not cancel the answer.')) }, [])
-  const newChat = useCallback((): void => { applySelection(null); setError('') }, [applySelection])
+  const newChat = useCallback((): void => { instanceRef.current += 1; applySelection(null); setError('') }, [applySelection])
 
   const select = useCallback((id: string): void => {
     void window.eq.getConversation(id)
@@ -152,5 +161,12 @@ export function useOracleChat(): UseOracleChat {
   const archive = useCallback((id: string): void => forget(id, true), [forget])
   const remove = useCallback((id: string): void => forget(id, false), [forget])
 
-  return { conversation, conversations, scope, setScope, busy, pending, pruned, error, setError, send, cancel, newChat, select, rename, archive, remove }
+  // The echo the current selection is allowed to show: it belongs to this thread, or (when the
+  // question started a new one) to this very unsaved-chat instance.
+  const pendingEcho = pending !== null
+    && pending.threadId === (conversation?.id ?? null)
+    && (pending.threadId !== null || pending.instance === instanceRef.current)
+    ? pending.text : null
+
+  return { conversation, conversations, scope, setScope, busy, pending: pendingEcho, pruned, error, setError, send, cancel, newChat, select, rename, archive, remove }
 }

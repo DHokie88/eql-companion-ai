@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import type { OracleAnswer, OracleCitation, OracleScope } from '../../shared/oracle'
 import {
-  ORACLE_CHAT_IPC, followupQuery, oracleChatRequest, oracleConversationId, oracleConversationTitle,
+  ORACLE_CHAT_IPC, followupCandidates, oracleChatRequest, oracleConversationId, oracleConversationTitle,
   type OracleChatMessage, type OracleChatTurnResult, type OracleConversation, type OracleConversationSummary
 } from '../../shared/oracleChat'
 import { searchReferences } from '../oracle/client'
+import { terms } from '../oracle/search'
 import { connection } from '../oracle/connection'
 import * as conversations from '../oracle/conversations'
 import { completionText, requestLocalModel } from '../oracle/provider'
@@ -40,17 +41,25 @@ async function answerFor(history: OracleChatMessage[], question: string, citatio
   }
 }
 
+// How many of the thread's recent user questions a term-less follow-up may ride, newest first.
+const FOLLOWUP_LOOKBACK = 3
+
 /**
- * Retrieve this turn's citations. The question searches itself; a follow-up that carries no
- * searchable terms of its own ("And what about it?") widens to the last question in the thread, so
- * it keeps its context instead of falling to the no-evidence gate (critic, 2026-12-17). The widening
- * stays inside the scope the user picked, and citation numbering stays turn-local by construction.
+ * Retrieve this turn's citations. The question searches itself; a follow-up that carries NO
+ * searchable terms of its own ("And what about that?" after "And what about it?") widens to the
+ * thread's recent user questions, bounded, stopping at the first hit - so a pronoun chain keeps
+ * the anchored subject (critic, 2026-12-17). A self-contained question that misses is a genuine
+ * miss: a search miss alone is never permission to attach earlier evidence, and the widening
+ * stays inside the scope the user picked. Citation numbering stays turn-local by construction.
  */
 async function retrieveCitations(question: string, scope: OracleScope, history: OracleChatMessage[]): Promise<OracleCitation[]> {
   const direct = await searchReferences(question, scope)
-  if (direct.length || !history.length) return direct
-  const widened = followupQuery(question, history)
-  return widened ? searchReferences(widened, scope) : direct
+  if (direct.length || !history.length || terms(question).length) return direct
+  for (const widened of followupCandidates(question, history, FOLLOWUP_LOOKBACK)) {
+    const results = await searchReferences(widened, scope)
+    if (results.length) return results
+  }
+  return direct
 }
 
 // Name a thread in the background after its first exchange. Best-effort and non-blocking: the chat

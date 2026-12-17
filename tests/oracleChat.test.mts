@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  followupQuery, oracleChatRequest, oracleChatScope, oracleConversationId, oracleConversationTitle,
+  followupCandidates, oracleChatRequest, oracleChatScope, oracleConversationId, oracleConversationTitle,
   orderedEvictions, ORACLE_MAX_CONVERSATIONS, sanitizeTitle,
   type OracleChatMessage
 } from '../src/shared/oracleChat.ts'
@@ -107,17 +107,21 @@ test('oracleMessages (one-shot) is unchanged: system + question with citations',
 })
 
 // --- follow-up retrieval resolution (critic, 2026-12-17) --------------------------------------
-test('followupQuery rides the last user question so a pronoun follow-up keeps its context', () => {
-  const history = [msg('user', 'What does Pillar of Fire do?'), msg('assistant', 'It deals fire damage.')]
-  assert.equal(followupQuery('And what about it?', history), 'What does Pillar of Fire do? And what about it?')
+test('followupCandidates rides the thread\'s recent user questions, newest first', () => {
+  const history = [msg('user', 'What does Pillar of Fire do?'), msg('assistant', 'It deals fire damage.'), msg('user', 'And what about it?'), msg('assistant', 'b')]
+  assert.deepEqual(followupCandidates('And what about that?', history), [
+    'And what about it? And what about that?',
+    'What does Pillar of Fire do? And what about that?'
+  ])
 })
-test('followupQuery uses the most recent user question and ignores assistant-only history', () => {
-  const history = [msg('user', 'old question'), msg('assistant', 'a'), msg('user', 'new question'), msg('assistant', 'b')]
-  assert.equal(followupQuery('why?', history), 'new question why?')
-  assert.equal(followupQuery('And what about it?', [msg('assistant', 'answer only')]), '')
+test('followupCandidates ignores assistant-only history and is empty without user turns', () => {
+  assert.deepEqual(followupCandidates('why?', [msg('assistant', 'answer only')]), [])
+  assert.deepEqual(followupCandidates('what about it?', []), [])
 })
-test('followupQuery returns empty when there is no history at all', () => {
-  assert.equal(followupQuery('What does Pillar of Fire do?', []), '')
+test('followupCandidates is bounded', () => {
+  const history = Array.from({ length: 10 }, (_, i) => msg('user', `q${i}`))
+  assert.equal(followupCandidates('now', history).length, 3)
+  assert.equal(followupCandidates('now', history)[0], 'q9 now')
 })
 
 // --- retention with a declared order (critic, 2026-12-17) ---------------------------------------

@@ -91,14 +91,29 @@ try {
   assert.ok(await page.locator('[data-testid="oracle-msg-assistant"]').first().locator('[data-testid="oracle-citation"]').count() > 0)
   const thread = await page.locator('[data-testid="oracle-messages"]').innerText()
   assert.match(thread, /Pillar of Fire/)
-  // A no-evidence question must not invent an answer, or contact the model. The thread continues:
-  // both turns live in one conversation, and only the second one is citation-free.
+  // Dependent follow-ups (critic's sequences, deterministic against the broken model host): a
+  // pronoun-only question carries no terms of its own, so retrieval widens to the thread's recent
+  // questions and the answer keeps the anchored subject's citations.
+  await page.locator('[data-testid="oracle-chat-input"]').fill('And what about it?')
+  await page.locator('[data-testid="oracle-chat-send"]').click()
+  await page.locator('[data-testid="oracle-msg-assistant"]').nth(1).waitFor({ timeout: 70_000 })
+  assert.ok(await page.locator('[data-testid="oracle-msg-assistant"]').nth(1).locator('[data-testid="oracle-citation"]').count() > 0)
+  // A second pronoun-only question: the newest question has no terms either, so the bounded walk
+  // reaches the anchored one - the subject survives across dependent turns.
+  await page.locator('[data-testid="oracle-chat-input"]').fill('And what about that?')
+  await page.locator('[data-testid="oracle-chat-send"]').click()
+  await page.locator('[data-testid="oracle-msg-assistant"]').nth(2).waitFor({ timeout: 70_000 })
+  assert.ok(await page.locator('[data-testid="oracle-msg-assistant"]').nth(2).locator('[data-testid="oracle-citation"]').count() > 0)
+  assert.equal(await page.locator('[data-testid="oracle-msg-user"]').count(), 3)
+  // A genuine miss does not inherit the thread's evidence: a self-contained question with no match
+  // answers honestly, contacts no model, and lives in a fresh thread of its own (critic).
+  await page.locator('[data-testid="oracle-new-chat"]').click()
   await page.locator('[data-testid="oracle-chat-input"]').fill('unfindablezzzxxyz')
   await page.locator('[data-testid="oracle-chat-send"]').click()
   await page.getByText(/I could not find enough matching evidence/).waitFor()
-  assert.equal(await page.locator('[data-testid="oracle-msg-user"]').count(), 2)
-  assert.equal(await page.locator('[data-testid="oracle-msg-assistant"]').count(), 2)
-  assert.equal(await page.locator('[data-testid="oracle-msg-assistant"]').nth(1).locator('[data-testid="oracle-citation"]').count(), 0)
+  assert.equal(await page.locator('[data-testid="oracle-msg-user"]').count(), 1)
+  assert.equal(await page.locator('[data-testid="oracle-msg-assistant"]').count(), 1)
+  assert.equal(await page.locator('[data-testid="oracle-msg-assistant"]').first().locator('[data-testid="oracle-citation"]').count(), 0)
   // Phase 2 sidebar verbs on the real thread: rename in place, then delete behind the confirm.
   await page.locator('[data-testid="oracle-conversation-menu"]').first().click()
   await page.getByRole('menuitem', { name: 'Rename' }).click()
@@ -111,7 +126,10 @@ try {
   await page.getByRole('menuitem', { name: 'Delete' }).click()
   await page.getByText(/permanently removed/).waitFor()
   await page.locator('[data-testid="oracle-delete-confirm"]').click()
-  await page.locator('[data-testid="oracle-conversation-row"]').first().waitFor({ state: 'detached' })
+  // The deleted row is gone and exactly one thread remains: an unscoped .first() would now match
+  // the survivor, which is still attached (critic).
+  await page.locator('[data-testid="oracle-conversation-row"]', { hasText: 'Renamed thread' }).waitFor({ state: 'detached' })
+  assert.equal(await page.locator('[data-testid="oracle-conversation-row"]').count(), 1)
   const address = process.env.EQ_ORACLE_LIVE_ADDRESS
   if (address) {
     // The live path: retype the broken model to the real address, test it, and answer for real.
@@ -126,19 +144,25 @@ try {
       const t = await window.eq.testOracleModel(active.id)
       if (!t.available) throw new Error(t.message)
     }, address)
+    // Every bubble probe is keyed to the assistant COUNT rising: .last() can already match the
+    // previous answer before a new bubble exists (critic).
+    const beforeFirst = await page.locator('[data-testid="oracle-msg-assistant"]').count()
     await page.locator('[data-testid="oracle-chat-input"]').fill('What does Pillar of Fire do?')
     await page.locator('[data-testid="oracle-chat-send"]').click()
-    const last = page.locator('[data-testid="oracle-msg-assistant"]').last()
-    await last.getByText('Answer · qwen4', { exact: true }).waitFor({ timeout: 70_000 })
-    assert.ok(await last.locator('[data-testid="oracle-citation"]').count() > 0)
-    await last.locator('[data-testid="oracle-citation"]').first().click()
+    const firstLive = page.locator('[data-testid="oracle-msg-assistant"]').nth(beforeFirst)
+    await firstLive.waitFor()
+    await firstLive.getByText('Answer · qwen4', { exact: true }).waitFor({ timeout: 70_000 })
+    assert.ok(await firstLive.locator('[data-testid="oracle-citation"]').count() > 0)
+    await firstLive.locator('[data-testid="oracle-citation"]').first().click()
     await page.getByRole('button', { name: 'Open source', exact: true }).first().waitFor()
-    // The follow-up that cannot succeed on its own text: retrieval widens to the thread's last
-    // question, so the context carries and the answer is grounded, not a no-evidence fallback
+    // The follow-up that cannot succeed on its own text: retrieval widens to the thread's recent
+    // questions, so the context carries and the answer is grounded, not a no-evidence fallback
     // (critic's exact probe).
+    const beforeFollow = await page.locator('[data-testid="oracle-msg-assistant"]').count()
     await page.locator('[data-testid="oracle-chat-input"]').fill('And what about it?')
     await page.locator('[data-testid="oracle-chat-send"]').click()
-    const follow = page.locator('[data-testid="oracle-msg-assistant"]').last()
+    const follow = page.locator('[data-testid="oracle-msg-assistant"]').nth(beforeFollow)
+    await follow.waitFor()
     await follow.getByText('Answer · qwen4', { exact: true }).waitFor({ timeout: 70_000 })
     assert.ok(await follow.locator('[data-testid="oracle-citation"]').count() > 0)
     console.log('PASS: picker + settings, live qwen4 answered through catalog citations, contextual follow-up')
@@ -147,5 +171,5 @@ try {
   const artifacts = join(ROOT, 'tests/e2e/artifacts/oracle-community')
   mkdirSync(artifacts, { recursive: true })
   await page.screenshot({ path: join(artifacts, 'oracle.png'), fullPage: false })
-  console.log('PASS: models migration, seeded sidebar with archive hide, picker switch, card management, chat fallback, multi-turn, sidebar rename/delete, no-character access')
+  console.log('PASS: models migration, seeded sidebar with archive hide, picker switch, card management, chat fallback, pronoun follow-ups, genuine miss, sidebar rename/delete, no-character access')
 } finally { await launched.close(); await removeUserData(profile) }

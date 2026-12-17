@@ -13,10 +13,12 @@ never replaced. **Manage models** opens Preferences, Assistant: models are added
 retyped, tested and removed there. Each model is a computer alias, an optional
 address override and a model name; the default is `aw` / `qwen4`.
 
-Behavior worth knowing: a short follow-up ("And what about it?") is resolved
-against the thread’s last question when retrieving, so conversation context
-carries. Switching to another tab while an answer is generating cancels that
-turn and discards the pending question - it is not saved anywhere. The thread
+Behavior worth knowing: a short follow-up ("And what about that?") that carries
+no searchable terms of its own is resolved against the thread’s recent questions,
+so conversation context carries across dependent turns; a question that carries
+its own terms and finds nothing is an honest miss and never inherits the thread’s
+earlier evidence. Switching to another tab while an answer is generating cancels
+that turn and discards the pending question - it is not saved anywhere. The thread
 list keeps the 200 most recent conversations; over the cap, archived threads
 are removed first and then the oldest open ones, and the sidebar says when that
 happens. Deleting a thread while one of its answers is generating discards that

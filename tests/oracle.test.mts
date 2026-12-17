@@ -2,11 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { catalogSources } from '../src/main/oracle/catalog.ts'
 import { discordIndex } from '../src/main/oracle/discord.ts'
-import { OracleIndex } from '../src/main/oracle/search.ts'
+import { OracleIndex, terms } from '../src/main/oracle/search.ts'
 import { groundedAnswer, oracleMessages, sourcesAnswer } from '../src/main/oracle/prompt.ts'
 import { providerArgs, requestLocalModel } from '../src/main/oracle/provider.ts'
 import { migrateOracleConnection, oracleConnection, oracleQuestion, oracleSourceUrl, type OracleCitation } from '../src/shared/oracle.ts'
-import { followupQuery, type OracleChatMessage } from '../src/shared/oracleChat.ts'
+import { followupCandidates, type OracleChatMessage } from '../src/shared/oracleChat.ts'
 import { allProblems, createDiscordLoader, loadDataset, loadManifest, validateEnvelope, datasetNames } from '../src/main/discordReferenceLoader.ts'
 
 test('the full imported Discord package validates and matches manifest counts', async () => {
@@ -96,11 +96,31 @@ test('a pronoun follow-up keeps its context through the widened query (critic re
   const follow = 'And what about it?'
   assert.ok(index.search(first, 'spells').length > 0, 'the first question retrieves on its own')
   assert.deepEqual(index.search(follow, 'spells'), [], 'the follow-up alone carries no searchable terms')
+  assert.deepEqual(terms(follow), [], 'a pronoun-only follow-up has no terms to search with')
   const history: OracleChatMessage[] = [
     { id: 'u1', role: 'user', text: first, citations: [], createdAt: 0 },
     { id: 'a1', role: 'assistant', text: 'It deals fire damage over time.', citations: [], createdAt: 0 }
   ]
-  const results = index.search(followupQuery(follow, history), 'spells')
+  const candidates = followupCandidates(follow, history)
+  assert.equal(candidates.length, 1)
+  const results = index.search(candidates[0], 'spells')
   assert.ok(results.some(s => s.title.includes('Pillar of Fire')), 'the widened query retrieves the thread subject')
   assert.ok(results.every(s => s.kind === 'spells'), 'the widening stays inside the chosen scope')
+})
+test('a chained pronoun follow-up recovers the anchored subject through the bounded walk', async () => {
+  const index = new OracleIndex(await catalogSources())
+  assert.ok(terms('unfindablezzzxxyz').length > 0, 'a self-contained miss carries its own (unmatchable) terms - widening never applies to it')
+  const history: OracleChatMessage[] = [
+    { id: 'u1', role: 'user', text: 'What does Pillar of Fire do?', citations: [], createdAt: 0 },
+    { id: 'a1', role: 'assistant', text: 'It deals fire damage over time.', citations: [], createdAt: 0 },
+    { id: 'u2', role: 'user', text: 'And what about it?', citations: [], createdAt: 0 },
+    { id: 'a2', role: 'assistant', text: 'It is a fire damage over time effect.', citations: [], createdAt: 0 }
+  ]
+  const candidates = followupCandidates('And what about that?', history)
+  assert.deepEqual(candidates, [
+    'And what about it? And what about that?',
+    'What does Pillar of Fire do? And what about that?'
+  ], 'newest first, bounded')
+  assert.deepEqual(index.search(candidates[0], 'spells'), [], 'the term-less newer question still retrieves nothing alone')
+  assert.ok(index.search(candidates[1], 'spells').some(s => s.title.includes('Pillar of Fire')), 'the bounded walk recovers the anchored subject')
 })
