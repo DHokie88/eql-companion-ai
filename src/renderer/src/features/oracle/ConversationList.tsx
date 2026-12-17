@@ -5,6 +5,7 @@ import {
 } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add'
+import CallSplitIcon from '@mui/icons-material/CallSplit'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline'
 import ArchiveIcon from '@mui/icons-material/Archive'
@@ -48,7 +49,15 @@ function ConversationRow({ convo, active, onSelect, onRename, onArchive, onDelet
         <ButtonBase disableRipple onClick={onSelect} aria-current={active ? 'true' : undefined} aria-label={`Open conversation: ${convo.title}`}
           sx={{ flex: 1, minWidth: 0, p: 0, borderRadius: 1, textAlign: 'left', display: 'block' }}>
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" noWrap sx={{ fontWeight: active ? 600 : 400, display: 'block' }}>{convo.title}</Typography>
+            {/* The "(branch)" title suffix can truncate in a narrow row, so a forked thread also
+                carries a small gold fork glyph - the marker survives any title length (owner,
+                2026-12-17: four identical rows made "which thread am I in" unanswerable). */}
+            <Stack direction="row" alignItems="center" spacing={0.5} sx={{ minWidth: 0 }}>
+              {convo.title.endsWith('(branch)') && (
+                <CallSplitIcon sx={{ fontSize: 14, color: 'primary.main', flexShrink: 0 }} aria-label="Branched thread" />
+              )}
+              <Typography variant="body2" noWrap sx={{ fontWeight: active ? 600 : 400, minWidth: 0 }}>{convo.title}</Typography>
+            </Stack>
             <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{convo.preview || scopeLabels[convo.scope]}</Typography>
           </Box>
         </ButtonBase>

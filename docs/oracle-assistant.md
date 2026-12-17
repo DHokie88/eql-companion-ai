@@ -38,7 +38,8 @@ READ ALOUD (the system voice, markdown stripped), COPY ANSWER and COPY FULL THRE
 clipboard hop; the thread copies as a You/Oracle transcript), REGENERATE (re-answers that answer in
 place, replacing it and anything after it), and BRANCH (a new thread forked at that answer, selected
 immediately, titled "<source> (branch)" so the sidebar can never mistake a fork for its parent
-(four identical rows made "which thread am I in" unanswerable - owner, 2026-12-17), with a transient
+(four identical rows made "which thread am I in" unanswerable - owner, 2026-12-17; a small gold
+fork glyph marks branched rows so the marker survives title truncation), with a transient
 "Branched - you are in the new thread" notice because the fork of the LAST answer is
 content-identical to the thread you were on: owner, 2026-12-17, "it doesn't take you to that
 branch, it should"). Regenerate runs as a turn: it shares the busy guard and the Stop button. Both edits
