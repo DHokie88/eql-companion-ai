@@ -13,6 +13,10 @@ async function main(): Promise<void> {
     try {
       await page.waitForSelector('[data-testid="nav-overview"]', { timeout: 60000 })
       if (await page.locator('[data-testid="telemetry-notice-off"]').count()) await page.click('[data-testid="telemetry-notice-off"]')
+      const overviewTop = (await page.locator('[data-testid="nav-overview"]').boundingBox())?.y
+      await page.locator('#sidebar-live').evaluate((el) => { const list = el.closest('ul'); if (list) list.scrollTop = list.scrollHeight })
+      assert.equal((await page.locator('[data-testid="nav-overview"]').boundingBox())?.y, overviewTop)
+      await page.locator('#sidebar-live').evaluate((el) => { const list = el.closest('ul'); if (list) list.scrollTop = 0 })
       const live = page.getByRole('button', { name: /^LIVE TOOLS/ })
       const character = page.getByRole('button', { name: /^CHARACTER/ })
       await live.click()
