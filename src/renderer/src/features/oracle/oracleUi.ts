@@ -22,20 +22,21 @@ export function sourceDate(date: string | null): string {
 }
 
 /**
- * The faint Chromium scrollbar treatment: an 8px column, a transparent track, and a near-invisible
+ * The faint Chromium scrollbar treatment: a 12px column, a transparent track, and a near-invisible
  * gold-tinted thumb that brightens on hover. The owner, 2026-12-17, holding the Hermes app next to
  * EQO: its conversation scrollbar is "almost invisible and out of the way" while EQO's solid gray
- * pill competed with the tracker rail for the owner's eye. The conversation thread rail gets this
- * treatment, in the owner's color scheme. (The MESSAGE list hides its scrollbar outright - the
- * thread tracker is its scroll UI - so text and composer share one right edge.) Spread into any
+ * pill competed with the tracker rail for the owner's eye. The conversation thread rail and the
+ * message list get this treatment, in the owner's color scheme. Verdict after the edge round:
+ * "the scroll bar fade - bold on hover is perfect - it needs to be a little wider like yours is
+ * though" - hence 12px, the house SCROLLBAR_SIZE, up from the first 8px attempt. Spread into any
  * scroll container's sx.
  */
 export const faintScrollbarSx: CSSObject = {
-  '&::-webkit-scrollbar': { width: 8 },
+  '&::-webkit-scrollbar': { width: 12 },
   '&::-webkit-scrollbar-track': { background: 'transparent' },
   '&::-webkit-scrollbar-thumb': {
     backgroundColor: (theme: Theme) => alpha(theme.palette.primary.main, 0.18),
-    borderRadius: 4,
+    borderRadius: 6,
     '&:hover': { backgroundColor: (theme: Theme) => alpha(theme.palette.primary.main, 0.35) }
   }
 }

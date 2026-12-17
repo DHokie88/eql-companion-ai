@@ -58,7 +58,10 @@ function useThreadMetrics(listRef: RefObject<HTMLDivElement | null>, count: numb
  * message - with a single longer, brighter mark riding the viewport position. No track line
  * ("the tick bar isn't ticks"), no thumb capsule, no base accent, no jump-to-latest pill. Ticks
  * jump through the list's OWN scrollTo; the ticker only exists once the thread actually
- * overflows, so short threads stay clean.
+ * overflows, so short threads stay clean. Each tick's hit area is a full ROW of the rail - the
+ * 6x2 dash itself is air for a mouse (owner, 2026-12-17: the ticks "don't brighten on hover...
+ * nor do they work - you can't click them") - and the dash brightens on hover like the reference
+ * app's.
  */
 export function ThreadTracker({ listRef, messages }: { listRef: RefObject<HTMLDivElement | null>; messages: OracleChatMessage[] }): JSX.Element | null {
   const metrics = useThreadMetrics(listRef, messages.length)
@@ -76,6 +79,9 @@ export function ThreadTracker({ listRef, messages }: { listRef: RefObject<HTMLDi
   const showTracker = metrics.overflowing && messages.length > 0
   const count = messages.length
   const tops = tickTops(count, Math.max(0, railH - RAIL_PAD * 2))
+  // The hover/click row height: tiles the rail without overlap when the thread is dense, caps at
+  // 14px when it is sparse - the dash alone is a 6x2 target, which is air for a mouse.
+  const rowH = Math.max(4, Math.min(14, Math.floor((railH - RAIL_PAD * 2) / Math.max(1, count))))
   // The position mark: the tick nearest the viewport's progress through the thread. Hermes marks
   // position with a longer, brighter tick among the uniform ones - no separate capsule.
   const activeIndex = Math.round(metrics.progress * (count - 1))
@@ -92,10 +98,21 @@ export function ThreadTracker({ listRef, messages }: { listRef: RefObject<HTMLDi
       sx={{
         pointerEvents: 'auto',
         position: 'absolute', left: '50%', top: RAIL_PAD + (tops[i] ?? 0), transform: 'translate(-50%, -50%)',
-        width: i === activeIndex ? 12 : 6, height: 2, borderRadius: 1,
-        bgcolor: (theme) => alpha(theme.palette.primary.main, i === activeIndex ? 0.45 : 0.15),
-        transition: 'width 120ms ease, background-color 120ms ease',
-        '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.7), width: 12 }
-      }} />)}
+        width: RAIL_WIDTH, height: rowH, borderRadius: 2,
+        bgcolor: 'transparent',
+        transition: 'background-color 120ms ease',
+        '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1) },
+        '& .eqo-tick-dash': {
+          width: i === activeIndex ? 12 : 6, height: 2, borderRadius: 1,
+          bgcolor: (theme) => alpha(theme.palette.primary.main, i === activeIndex ? 0.45 : 0.15),
+          transition: 'width 120ms ease, background-color 120ms ease'
+        },
+        '&:hover .eqo-tick-dash': {
+          width: 10,
+          bgcolor: (theme) => alpha(theme.palette.primary.main, 0.7)
+        }
+      }}>
+      <Box component="span" className="eqo-tick-dash" sx={{ display: 'block' }} />
+    </ButtonBase>)}
   </Box>
 }
