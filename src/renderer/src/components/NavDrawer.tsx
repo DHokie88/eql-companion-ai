@@ -166,6 +166,11 @@ function NavRowButton({
  * Frameless: the drawer is a normal in-flow child (no fixed OS bar above it), so it fills
  * the space under the title bar — `position: relative` + `height: 100%` keeps it inside
  * the flex row.
+ *
+ * Fill-and-scroll (owner ruling, 2026-12-17 - "use the window space and only scroll if you need
+ * it for a smaller window"): the paper is an EXPLICIT flex column, the row list fills the window
+ * between the title bar and the pinned footer, and the rows are dense - so the nav uses the
+ * window's height and a scrollbar appears only when destinations genuinely overflow it.
  */
 export default function NavDrawer({
   view,
@@ -197,10 +202,20 @@ export default function NavDrawer({
           height: '100%',
           borderTop: 'none',
           overflow: 'hidden',
+          // Explicit, not leaned-on from MUI's paper defaults (owner, 2026-12-17 - "use the window
+          // space and only scroll if you need it for a smaller window"): the column layout is what
+          // lets the row list fill the window between the title bar and the pinned footer, so the
+          // list scrolls ONLY when the destinations genuinely do not fit.
+          display: 'flex',
+          flexDirection: 'column',
         },
+        // Denser rows (owner, same review): the shorter minimum buys ~20% more destinations per
+        // screen, so a maximized window shows every row without scrolling and a small one scrolls
+        // less. The list still fills the full height - density, not dead space, is the fix.
+        '& .MuiListItemButton-root': { minHeight: 40 },
       }}
     >
-      <List sx={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
+      <List dense sx={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
         {ROWS.map((row) => (
           <NavRowButton key={row.view} row={row} view={view} onSelect={onSelect} />
         ))}
@@ -246,7 +261,7 @@ export default function NavDrawer({
       {/* Bottom-aligned Preferences (Task #55) — replaces the old update-channel block. */}
       <Box sx={{ mt: 'auto', flexShrink: 0 }}>
         <Divider />
-        <List disablePadding>
+        <List dense disablePadding>
           {/* Send feedback (Task #65): a dialog, so it is a plain action row — no `selected`
               state to own, because nothing in the nav stays "on" while it is open. */}
           <ListItemButton data-testid="nav-feedback" onClick={onSendFeedback}>
