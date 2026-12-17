@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import { Alert, Box, Button, MenuItem, Paper, Select, Stack, TextField, Typography } from '@mui/material'
+import { alpha } from '@mui/material/styles'
 import SendIcon from '@mui/icons-material/Send'
 import { ORACLE_KINDS, type OracleScope } from '@shared/oracle'
 import type { OracleChatMessage, OracleConversation } from '@shared/oracleChat'
-import { scopeLabels } from './oracleUi'
+import { scopeLabels, quietPillSx } from './oracleUi'
 import { MessageList } from './ChatMessage'
 import { ModelPicker } from './ModelPicker'
 import { ThreadTracker, TRACKER_GUTTER } from './ThreadTracker'
@@ -82,27 +83,45 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
       {error && <Alert severity="error" onClose={() => onError('')} sx={{ mr: `${TRACKER_GUTTER}px` }}>{error}</Alert>}
       {/* ONE composer box: the input on top, every control beneath it in the same rounded surface -
           no detached button, no separate picker strip (owner's review of the live app, 2026-12-17). */}
-      <Paper variant="outlined" sx={{ borderRadius: 2, px: 1.5, py: 1, mr: `${TRACKER_GUTTER}px`, '&:focus-within': { borderColor: 'primary.main' } }}>
+      <Paper variant="outlined" sx={{
+        borderRadius: 2, px: 1.5, py: 1, mr: `${TRACKER_GUTTER}px`,
+        '&:focus-within': { borderColor: 'primary.main' },
+        // The reference app's signature touch: a gradient hairline under the composer that
+        // brightens on focus - "active / ready" (owner, 2026-12-17). EQO spends its gold here
+        // instead of on loud controls.
+        '&::after': {
+          content: '""', position: 'absolute', left: 12, right: 12, bottom: -3, height: 2, borderRadius: 2,
+          opacity: 0.45, transition: 'opacity 150ms ease',
+          background: (theme) => {
+            const main = theme.palette.primary.main
+            const light = theme.palette.primary.light ?? main
+            return `linear-gradient(90deg, transparent, ${alpha(main, 0.6)} 25%, ${light} 50%, ${alpha(main, 0.6)} 75%, transparent)`
+          }
+        },
+        '&:focus-within::after': { opacity: 0.85 }
+      }}>
         <TextField multiline minRows={1} maxRows={6} fullWidth variant="standard"
-          placeholder="Ask EQ Oracle… (Enter to send, Shift+Enter for a new line)" value={draft}
+          placeholder="Ask EQ Oracle…" value={draft}
           onChange={e => setDraft(e.target.value)}
           sx={{
             '& .MuiInput-underline:before': { borderBottom: 'none' },
             '& .MuiInput-underline:after': { borderBottom: 'none' },
-            '& .MuiInput-underline:hover:not(.Mui-disabled):before': { borderBottom: 'none' }
+            '& .MuiInput-underline:hover:not(.Mui-disabled):before': { borderBottom: 'none' },
+            '& input::placeholder': { color: 'text.secondary', opacity: 1 }
           }}
           slotProps={{ htmlInput: { maxLength: 4000, 'data-testid': 'oracle-chat-input', 'aria-label': 'Ask EQ Oracle a question' } }}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit() } }} />
         {busy && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.25 }}>An answer is in progress - sending resumes when it lands.</Typography>}
         <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }} useFlexGap>
           <Select size="small" value={scope} onChange={e => onScopeChange(e.target.value as OracleScope)} disabled={busy}
-            inputProps={{ 'aria-label': 'Search in' }} data-testid="oracle-scope-select" sx={{ minWidth: 150 }}>
+            inputProps={{ 'aria-label': 'Search in' }} data-testid="oracle-scope-select" sx={{ minWidth: 150, ...quietPillSx }}>
             {ORACLE_KINDS.map(k => <MenuItem key={k} value={k}>{scopeLabels[k]}</MenuItem>)}
           </Select>
           <Box sx={{ flex: 1 }} />
           <ModelPicker onManageModels={onManageModels} />
           <Button variant="contained" onClick={() => void submit()} disabled={busy || !draft.trim()} aria-label="Send"
-            data-testid="oracle-chat-send" sx={{ minWidth: 0, width: 34, height: 34, borderRadius: '50%', p: 0, flexShrink: 0 }}>
+            data-testid="oracle-chat-send"
+            sx={{ minWidth: 0, width: 34, height: 34, borderRadius: '50%', p: 0, flexShrink: 0, '&.Mui-disabled': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.35), color: (theme) => alpha(theme.palette.primary.contrastText, 0.7) } }}>
             <SendIcon fontSize="small" />
           </Button>
         </Stack>

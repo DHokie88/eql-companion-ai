@@ -2,6 +2,7 @@ import { useEffect, useState, type JSX } from 'react'
 import { MenuItem, Select, Stack, Typography } from '@mui/material'
 import { DEFAULT_ORACLE_CONNECTION } from '@shared/oracle'
 import type { OracleModelConfig, OracleModelList } from '@shared/oracleModels'
+import { quietPillSx } from './oracleUi'
 
 /** The dropdown's action row: not a model, so the selection handler ignores it and the item's own
  *  onClick takes the user to the Settings section (owner, 2026-12-17 - manage lives IN the
@@ -63,7 +64,7 @@ export function ModelPicker({ onManageModels }: { onManageModels: () => void }):
   const selected = activeModel?.id ?? ''
   return <Stack direction="column" spacing={0.25} alignItems="flex-end" data-testid="oracle-model-picker">
     <Select size="small" value={selected} onChange={e => void choose(e.target.value)} data-testid="oracle-model-select"
-      inputProps={{ 'aria-label': 'Assistant model' }} displayEmpty renderValue={() => modelDisplay(list, models, selected)} sx={{ minWidth: 130 }}>
+      inputProps={{ 'aria-label': 'Assistant model' }} displayEmpty renderValue={() => modelDisplay(list, models, selected)} sx={{ minWidth: 130, ...quietPillSx }}>
       {models.map(m => <MenuItem key={m.id} value={m.id}>{m.label}</MenuItem>)}
       <MenuItem divider={models.length > 0} value={MANAGE_ACTION} onClick={() => onManageModels()}>Manage models…</MenuItem>
     </Select>

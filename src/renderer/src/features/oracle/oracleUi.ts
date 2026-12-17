@@ -39,3 +39,18 @@ export const faintScrollbarSx: CSSObject = {
     '&:hover': { backgroundColor: (theme: Theme) => alpha(theme.palette.primary.main, 0.35) }
   }
 }
+
+/**
+ * The quiet pill treatment for the composer's selects (owner's side-by-side review, 2026-12-17:
+ * "raw bordered selects" versus the reference app's "quiet text-pills - low chrome, confident").
+ * Soft rounded fill, no border, brightens on hover - a designed chip, not a widget.
+ */
+export const quietPillSx: CSSObject = {
+  '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
+  '& .MuiOutlinedInput-root': {
+    bgcolor: 'action.hover',
+    borderRadius: '999px',
+    transition: 'background-color 120ms ease',
+    '&:hover': { bgcolor: 'action.selected' }
+  }
+}
