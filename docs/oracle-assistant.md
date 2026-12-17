@@ -15,6 +15,11 @@ models are added, retyped, tested and removed there. The assistant names each th
 after its first exchange - a name you set yourself is never replaced. Each model is a
 computer alias, an optional address override and a model name; the default is `aw` / `qwen4`.
 
+A long thread carries a **thread tracker** rail at its right edge (owner request, 2026-12-17):
+one tick per message - yours wider than the answers' - a thumb for your position, a faint accent
+at the base that brightens at the latest turn, and a jump-to-latest pill once you scroll away from
+it. Ticks jump within the thread itself; the tracker never moves the page.
+
 Behavior worth knowing: a short follow-up ("And what about that?") that carries
 no searchable terms of its own is resolved against the thread’s recent questions,
 so conversation context carries across dependent turns; a question that carries

@@ -6,6 +6,7 @@ import type { OracleChatMessage, OracleConversation } from '@shared/oracleChat'
 import { scopeLabels } from './oracleUi'
 import { MessageList } from './ChatMessage'
 import { ModelPicker } from './ModelPicker'
+import { ThreadTracker } from './ThreadTracker'
 
 export interface OracleChatProps {
   conversation: OracleConversation | null
@@ -46,6 +47,9 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
   // read out of the transcript (the repo's aria-live pattern, in a visually hidden region).
   const [announcement, setAnnouncement] = useState('')
   const wasBusy = useRef(false)
+  // The message list's element, shared with the ThreadTracker so its ticks and thumb read and move
+  // THIS list only (owner feature request, 2026-12-17 - a thread tracker bar like Hermes').
+  const listRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (wasBusy.current && !busy) setAnnouncement(error ? 'The answer could not be generated.' : 'Answer received.')
     wasBusy.current = busy
@@ -67,7 +71,10 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
         pane reads as one document, the way the Hermes app's conversation does. */}
     <Stack direction="column" spacing={1} sx={{ flex: 1, minHeight: 0, width: '100%', maxWidth: 1200, mx: 'auto' }}>
       {conversation && <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 320 }}>{conversation.title}</Typography>}
-      <MessageList messages={messages} busy={busy} onCancel={onCancel} onOpenError={onError} />
+      <Stack direction="row" spacing={0.5} sx={{ flex: 1, minHeight: 0 }}>
+        <MessageList messages={messages} busy={busy} onCancel={onCancel} onOpenError={onError} listRef={listRef} />
+        <ThreadTracker listRef={listRef} messages={messages} />
+      </Stack>
       {error && <Alert severity="error" onClose={() => onError('')}>{error}</Alert>}
       {/* ONE composer box: the input on top, every control beneath it in the same rounded surface -
           no detached button, no separate picker strip (owner's review of the live app, 2026-12-17). */}

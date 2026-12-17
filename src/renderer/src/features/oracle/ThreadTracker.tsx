@@ -1,0 +1,103 @@
+import { useEffect, useRef, useState, type JSX, type RefObject } from 'react'
+import { Box, ButtonBase, IconButton } from '@mui/material'
+import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
+import type { OracleChatMessage } from '@shared/oracleChat'
+import { clampScrollTop, isAtBottom, scrollProgress, tickTops, thumbGeometry, visibleRatio } from './threadTracker'
+
+const TRACK_TOP = 4
+const TRACK_BOTTOM = 30
+const AT_BOTTOM_PX = 24
+
+interface ThreadMetrics {
+  progress: number
+  atBottom: boolean
+  overflowing: boolean
+  ratio: number
+}
+
+/**
+ * Reads the list's scroll state - rAF-coalesced, passive, and ONLY about this list: a scroll
+ * listener plus a ResizeObserver (content grows, the window resizes). No ancestor is read or
+ * written; the tracker is a passenger on the thread, never a driver of the shell (the owner's
+ * whole-screen-scroll report, 2026-12-17, is why that line matters).
+ */
+function useThreadMetrics(listRef: RefObject<HTMLDivElement | null>, count: number): ThreadMetrics {
+  const [metrics, setMetrics] = useState<ThreadMetrics>({ progress: 1, atBottom: true, overflowing: false, ratio: 1 })
+  useEffect(() => {
+    const el = listRef.current
+    if (!el) return
+    let frame = 0
+    const read = (): void => {
+      frame = 0
+      setMetrics({
+        progress: scrollProgress(el.scrollTop, el.scrollHeight, el.clientHeight),
+        atBottom: isAtBottom(el.scrollTop, el.scrollHeight, el.clientHeight, AT_BOTTOM_PX),
+        overflowing: el.scrollHeight - el.clientHeight > 8,
+        ratio: visibleRatio(el.scrollHeight, el.clientHeight)
+      })
+    }
+    const schedule = (): void => { if (!frame) frame = requestAnimationFrame(read) }
+    el.addEventListener('scroll', schedule, { passive: true })
+    const observer = new ResizeObserver(schedule)
+    observer.observe(el)
+    schedule()
+    return () => {
+      el.removeEventListener('scroll', schedule)
+      observer.disconnect()
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [listRef, count])
+  return metrics
+}
+
+/**
+ * The thread tracker bar (owner request, 2026-12-17 - "a progress / thread tracker bar like you
+ * have"): a slim ruler pinned to the right of the message column - one tick per message (yours
+ * wider than the answers'), a thumb on the left edge showing where the viewport sits, a faint
+ * accent at the base that brightens at the latest turn, and a jump-to-latest pill whenever the
+ * thread has moved away from it. Ticks jump through the list's OWN scrollTo; the rail only exists
+ * once the thread actually overflows, so short threads stay clean.
+ */
+export function ThreadTracker({ listRef, messages }: { listRef: RefObject<HTMLDivElement | null>; messages: OracleChatMessage[] }): JSX.Element | null {
+  const metrics = useThreadMetrics(listRef, messages.length)
+  const railRef = useRef<HTMLDivElement>(null)
+  const [railH, setRailH] = useState(0)
+  useEffect(() => {
+    const el = railRef.current
+    if (!el) return
+    const observer = new ResizeObserver(entries => setRailH(entries[0].contentRect.height))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [metrics.overflowing])
+  if (!metrics.overflowing || messages.length === 0) return null
+  const count = messages.length
+  const trackH = Math.max(0, railH - TRACK_TOP - TRACK_BOTTOM)
+  const tops = tickTops(count, trackH)
+  const thumb = thumbGeometry(metrics.progress, metrics.ratio, trackH)
+  const jumpTo = (index: number): void => {
+    const list = listRef.current
+    const el = list?.querySelector<HTMLElement>(`[data-msg-index="${index}"]`)
+    if (!list || !el) return
+    list.scrollTo({ top: clampScrollTop(el.offsetTop - 12, list.scrollHeight - list.clientHeight), behavior: 'smooth' })
+  }
+  return <Box ref={railRef} sx={{ width: 18, flexShrink: 0, position: 'relative' }} data-testid="oracle-thread-tracker">
+    <Box sx={{ position: 'absolute', top: TRACK_TOP, bottom: TRACK_BOTTOM, left: '50%', width: '1px', transform: 'translateX(-50%)', bgcolor: 'divider' }} />
+    {railH > 0 && messages.map((m, i) => <ButtonBase key={m.id} onClick={() => jumpTo(i)} data-testid="oracle-tracker-tick"
+      aria-label={`Jump to message ${i + 1} of ${count}: ${m.role === 'user' ? 'your question' : 'assistant answer'}`}
+      title={`${m.role === 'user' ? 'You' : 'Oracle'} - message ${i + 1} of ${count}`}
+      sx={{
+        position: 'absolute', left: '50%', top: TRACK_TOP + (tops[i] ?? 0), transform: 'translate(-50%, -50%)',
+        width: m.role === 'user' ? 10 : 6, height: 2, borderRadius: 1,
+        bgcolor: m.role === 'user' ? 'text.secondary' : 'text.disabled',
+        transition: 'width 120ms ease, background-color 120ms ease',
+        '&:hover': { bgcolor: 'primary.main', width: 14 }
+      }} />)}
+    {railH > 0 && <Box sx={{ position: 'absolute', left: 1, top: TRACK_TOP + thumb.top, width: 3, height: thumb.height, borderRadius: 2, bgcolor: 'primary.main', opacity: 0.6 }} data-testid="oracle-tracker-position" />}
+    <Box sx={{ position: 'absolute', left: 4, right: 4, bottom: 2, height: 2, borderRadius: 1, bgcolor: 'primary.main', opacity: metrics.atBottom ? 0.55 : 0.18 }} data-testid="oracle-tracker-base" />
+    {!metrics.atBottom && <IconButton size="small" onClick={() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })}
+      aria-label="Jump to latest" title="Jump to latest" data-testid="oracle-scroll-bottom"
+      sx={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', bgcolor: 'action.hover', p: 0.5, '&:hover': { bgcolor: 'action.selected' } }}>
+      <ArrowDownwardIcon fontSize="small" />
+    </IconButton>}
+  </Box>
+}
