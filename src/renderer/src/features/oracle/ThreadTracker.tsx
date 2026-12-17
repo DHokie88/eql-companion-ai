@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX, type RefObject } from 'react'
 import { Box, ButtonBase, IconButton } from '@mui/material'
+import { alpha } from '@mui/material/styles'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import type { OracleChatMessage } from '@shared/oracleChat'
 import { clampScrollTop, isAtBottom, scrollProgress, tickTops, thumbGeometry, visibleRatio } from './threadTrackerMath'
@@ -56,7 +57,9 @@ function useThreadMetrics(listRef: RefObject<HTMLDivElement | null>, count: numb
  * wider than the answers'), a thumb on the left edge showing where the viewport sits, a faint
  * accent at the base that brightens at the latest turn, and a jump-to-latest pill whenever the
  * thread has moved away from it. Ticks jump through the list's OWN scrollTo; the rail only exists
- * once the thread actually overflows, so short threads stay clean.
+ * once the thread actually overflows, so short threads stay clean. Restyled the same day to the
+ * Hermes look the owner pointed at: a faint ruler of low-opacity gold-tinted marks, a translucent
+ * thumb, a softened base accent and pill - out of the way, in the owner's color scheme.
  */
 export function ThreadTracker({ listRef, messages }: { listRef: RefObject<HTMLDivElement | null>; messages: OracleChatMessage[] }): JSX.Element | null {
   const metrics = useThreadMetrics(listRef, messages.length)
@@ -81,22 +84,22 @@ export function ThreadTracker({ listRef, messages }: { listRef: RefObject<HTMLDi
     list.scrollTo({ top: clampScrollTop(el.offsetTop - 12, list.scrollHeight - list.clientHeight), behavior: 'smooth' })
   }
   return <Box ref={railRef} sx={{ width: 18, flexShrink: 0, position: 'relative' }} data-testid="oracle-thread-tracker">
-    <Box sx={{ position: 'absolute', top: TRACK_TOP, bottom: TRACK_BOTTOM, left: '50%', width: '1px', transform: 'translateX(-50%)', bgcolor: 'divider' }} />
+    <Box sx={{ position: 'absolute', top: TRACK_TOP, bottom: TRACK_BOTTOM, left: '50%', width: '1px', transform: 'translateX(-50%)', bgcolor: 'divider', opacity: 0.5 }} />
     {railH > 0 && messages.map((m, i) => <ButtonBase key={m.id} onClick={() => jumpTo(i)} data-testid="oracle-tracker-tick"
       aria-label={`Jump to message ${i + 1} of ${count}: ${m.role === 'user' ? 'your question' : 'assistant answer'}`}
       title={`${m.role === 'user' ? 'You' : 'Oracle'} - message ${i + 1} of ${count}`}
       sx={{
         position: 'absolute', left: '50%', top: TRACK_TOP + (tops[i] ?? 0), transform: 'translate(-50%, -50%)',
-        width: m.role === 'user' ? 10 : 6, height: 2, borderRadius: 1,
-        bgcolor: m.role === 'user' ? 'text.secondary' : 'text.disabled',
+        width: m.role === 'user' ? 8 : 5, height: 2, borderRadius: 1,
+        bgcolor: (theme) => alpha(theme.palette.primary.main, m.role === 'user' ? 0.4 : 0.18),
         transition: 'width 120ms ease, background-color 120ms ease',
-        '&:hover': { bgcolor: 'primary.main', width: 14 }
+        '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.85), width: 12 }
       }} />)}
-    {railH > 0 && <Box sx={{ position: 'absolute', left: 1, top: TRACK_TOP + thumb.top, width: 3, height: thumb.height, borderRadius: 2, bgcolor: 'primary.main', opacity: 0.6 }} data-testid="oracle-tracker-position" />}
-    <Box sx={{ position: 'absolute', left: 4, right: 4, bottom: 2, height: 2, borderRadius: 1, bgcolor: 'primary.main', opacity: metrics.atBottom ? 0.55 : 0.18 }} data-testid="oracle-tracker-base" />
+    {railH > 0 && <Box sx={{ position: 'absolute', left: 1, top: TRACK_TOP + thumb.top, width: 3, height: thumb.height, borderRadius: 2, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.4) }} data-testid="oracle-tracker-position" />}
+    <Box sx={{ position: 'absolute', left: 4, right: 4, bottom: 2, height: 2, borderRadius: 1, bgcolor: (theme) => alpha(theme.palette.primary.main, metrics.atBottom ? 0.35 : 0.12) }} data-testid="oracle-tracker-base" />
     {!metrics.atBottom && <IconButton size="small" onClick={() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })}
       aria-label="Jump to latest" title="Jump to latest" data-testid="oracle-scroll-bottom"
-      sx={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', bgcolor: 'action.hover', p: 0.5, '&:hover': { bgcolor: 'action.selected' } }}>
+      sx={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', p: 0.5, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.15), color: (theme) => alpha(theme.palette.primary.main, 0.9), '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.3) } }}>
       <ArrowDownwardIcon fontSize="small" />
     </IconButton>}
   </Box>

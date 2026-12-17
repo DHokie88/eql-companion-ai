@@ -1,3 +1,4 @@
+import { alpha, type CSSObject, type Theme } from '@mui/material/styles'
 import type { OracleScope } from '@shared/oracle'
 
 /**
@@ -18,4 +19,21 @@ export const scopeLabels: Record<OracleScope, string> = {
 
 export function sourceDate(date: string | null): string {
   return date ? date.slice(0, 10) : 'Date unavailable'
+}
+
+/**
+ * The faint Chromium scrollbar treatment: an 8px column, a transparent track, and a near-invisible
+ * gold-tinted thumb that brightens on hover. The owner, 2026-12-17, holding the Hermes app next to
+ * EQO: its conversation scrollbar is "almost invisible and out of the way" while EQO's solid gray
+ * pill competed with the tracker rail for the owner's eye. The message list and the thread rail get
+ * the same treatment here, in the owner's color scheme. Spread into any scroll container's sx.
+ */
+export const faintScrollbarSx: CSSObject = {
+  '&::-webkit-scrollbar': { width: 8 },
+  '&::-webkit-scrollbar-track': { background: 'transparent' },
+  '&::-webkit-scrollbar-thumb': {
+    backgroundColor: (theme: Theme) => alpha(theme.palette.primary.main, 0.18),
+    borderRadius: 4,
+    '&:hover': { backgroundColor: (theme: Theme) => alpha(theme.palette.primary.main, 0.35) }
+  }
 }
