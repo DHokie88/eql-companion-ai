@@ -282,7 +282,7 @@ export default function NavDrawer({
         <List dense disablePadding>
           {/* Send feedback (Task #65): a dialog, so it is a plain action row — no `selected`
               state to own, because nothing in the nav stays "on" while it is open. */}
-          <ListItemButton data-testid="nav-feedback" onClick={onSendFeedback}>
+          <ListItemButton component="button" type="button" sx={{ width: '100%', textAlign: 'left' }} data-testid="nav-feedback" onClick={onSendFeedback}>
             <ListItemIcon>
               <FeedbackIcon />
             </ListItemIcon>
