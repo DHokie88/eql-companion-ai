@@ -19,12 +19,13 @@ export const scopeLabels: Record<OracleScope, string> = {
 
 /**
  * Compact CLOSED-state labels for the sidebar's "who to ask" picker: the narrow row beside the
- * New chat button (owner, 2026-12-17 - "the new chat button shoud go to 50-60% of width and then
- * a drop down beside it") cannot fit "All EQL references", so the select shows the short form
- * while the menu keeps the full scopeLabels.
+ * New chat button cannot fit "All EQL references" (it truncated to "EQL refer..." in the 127px
+ * slot), so the default scope shows "ALL" in the pill while the menu keeps the full scopeLabels -
+ * the owner's naming (2026-12-17: "name the top/default 'ALL' for base display purpose then it can
+ * say 'All EQL references' in the drop down").
  */
 export const scopeShortLabels: Record<OracleScope, string> = {
-  all: 'EQL references',
+  all: 'ALL',
   discord: 'Discord',
   items: 'Items',
   spells: 'Spells',

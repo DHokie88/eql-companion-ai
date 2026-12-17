@@ -41,6 +41,14 @@ function ConversationRow({ convo, active, onSelect, onRename, onArchive, onDelet
   }
 
   return <Paper variant="outlined" onClick={onSelect} data-testid="oracle-conversation-row"
+    onContextMenu={e => {
+      // Right-click = the kebab menu (owner, 2026-12-17: "Right click should = left click the
+      // hamburger menu dots in functionality imo") - the same Menu, same three actions. While the
+      // rename field is open the NATIVE context menu wins: blocking it would kill paste.
+      if (editing) return
+      e.preventDefault()
+      setAnchor(e.currentTarget)
+    }}
     sx={{ p: 1, cursor: 'pointer', borderColor: active ? (theme) => alpha(theme.palette.primary.main, 0.55) : 'divider', bgcolor: active ? 'action.selected' : 'transparent', '&:hover': { bgcolor: active ? 'action.selected' : 'action.hover' } }}>
     {editing ? <TextField size="small" fullWidth autoFocus value={editValue} onClick={e => e.stopPropagation()}
       onChange={e => setEditValue(e.target.value)}
@@ -105,7 +113,12 @@ export function ConversationList({ conversations, activeId, pruned, scope, onSco
         row cannot fit "All EQL references"); the menu keeps the full labels. */}
     <Stack direction="row" spacing={1} alignItems="center" useFlexGap>
       <Button variant="contained" startIcon={<AddIcon />} onClick={onNew} data-testid="oracle-new-chat"
-        sx={{ flex: '1 1 50%', minWidth: 0, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.16), color: 'primary.main', boxShadow: 'none', '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.26) }, '&:active': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.32) } }}>New chat</Button>
+        sx={{ flex: '1 1 50%', minWidth: 0, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.16),
+          // A fraction darker gold than the wash behind it (owner, 2026-12-17: "maybe 'new chat'
+          // text a fraction darker for more contrast"): the palette carries no primary.dark, so
+          // alpha dims the accent instead - the tunable dial if the verdict is "too dim".
+          color: (theme) => alpha(theme.palette.primary.main, 0.85),
+          boxShadow: 'none', '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.26) }, '&:active': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.32) } }}>New chat</Button>
       <Select size="small" value={scope} onChange={e => onScopeChange(e.target.value as OracleScope)} disabled={scopeBusy}
         inputProps={{ 'aria-label': 'Who to ask' }} data-testid="oracle-scope-select"
         renderValue={v => scopeShortLabels[v]}
