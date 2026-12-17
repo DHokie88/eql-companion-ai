@@ -64,7 +64,7 @@ export function ModelPicker({ onManageModels }: { onManageModels: () => void }):
   const selected = activeModel?.id ?? ''
   return <Stack direction="column" spacing={0.25} alignItems="flex-end" data-testid="oracle-model-picker">
       <Stack direction="row" spacing={0.5} alignItems="center">
-        <SmartToyIcon fontSize="small" aria-hidden sx={{ color: 'text.disabled' }} />
+        <SmartToyIcon fontSize="small" aria-hidden sx={{ color: 'text.secondary' }} />
         <Select size="small" value={selected} onChange={e => void choose(e.target.value)} data-testid="oracle-model-select"
           inputProps={{ 'aria-label': 'Assistant model' }} displayEmpty renderValue={() => modelDisplay(list, models, selected)} sx={{ minWidth: 130 }}>
           {models.map(m => <MenuItem key={m.id} value={m.id}>{m.label}</MenuItem>)}

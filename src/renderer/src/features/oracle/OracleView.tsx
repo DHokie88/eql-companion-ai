@@ -1,5 +1,6 @@
 import type { JSX } from 'react'
-import { Box, Typography } from '@mui/material'
+import { Box, Stack, Typography } from '@mui/material'
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
 import { ConversationList } from './ConversationList'
 import { OracleChat } from './OracleChat'
 import { useOracleChat } from './useOracleChat'
@@ -14,8 +15,13 @@ import { useOracleChat } from './useOracleChat'
  */
 export default function OracleView({ onManageModels }: { onManageModels: () => void }): JSX.Element {
   const chat = useOracleChat()
-  return <Box sx={{ p: 2, height: '100%', display: 'flex', flexDirection: 'column', gap: 1 }} data-testid="oracle-view">
-    <Typography variant="h5">Ask EQ Oracle</Typography>
+  return <Box sx={{ p: 2.5, height: '100%', display: 'flex', flexDirection: 'column', gap: 1.5 }} data-testid="oracle-view">
+    {/* The tab's magic wand in the heading - the same sparkle the nav and every answer wear
+        (owner, 2026-12-17: "no cute little magic icon beside ask eq oracle?"). */}
+    <Stack direction="row" spacing={1} alignItems="center">
+      <AutoAwesomeIcon color="primary" />
+      <Typography variant="h5">Ask EQ Oracle</Typography>
+    </Stack>
     <Box sx={{ flex: 1, minHeight: 0, display: 'flex', gap: 1 }}>
       <ConversationList
         conversations={chat.conversations}

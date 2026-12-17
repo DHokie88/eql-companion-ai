@@ -72,12 +72,14 @@ export interface ConversationListProps extends RowActions {
   onNew: () => void
 }
 
-/** The sidebar: a New chat button over the thread list, newest first. */
+/** The sidebar rail: a New chat button over the thread list, newest first. A hairline divider and
+ *  inner padding set the rail apart from the chat pane, so the column reads as deliberate structure
+ *  rather than dead space (owner review of the live app, 2026-12-17). */
 export function ConversationList({ conversations, activeId, pruned, onSelect, onNew, onRename, onArchive, onDelete }: ConversationListProps): JSX.Element {
   const [pendingDelete, setPendingDelete] = useState<OracleConversationSummary | null>(null)
   const askDelete = (id: string): void => setPendingDelete(conversations.find(c => c.id === id) ?? null)
   const confirmDelete = (): void => { if (pendingDelete) onDelete(pendingDelete.id); setPendingDelete(null) }
-  return <Stack direction="column" spacing={1} sx={{ width: 280, flexShrink: 0 }} data-testid="oracle-conversations">
+  return <Stack direction="column" spacing={1} sx={{ width: 280, flexShrink: 0, borderRight: '1px solid', borderColor: 'divider', paddingRight: 2 }} data-testid="oracle-conversations">
     <Button variant="contained" startIcon={<AddIcon />} onClick={onNew} fullWidth data-testid="oracle-new-chat">New chat</Button>
     <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
       {conversations.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>No conversations yet. Ask EQ Oracle a question to start one.</Typography>}
