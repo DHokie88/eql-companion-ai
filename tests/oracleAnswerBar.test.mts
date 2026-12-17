@@ -31,8 +31,12 @@ test('regenerationTarget: null for user turns, orphan answers, and out-of-range 
 
 // --- branchSlice ------------------------------------------------------------------------------
 test('branchSlice: the thread up to and including the answer; null for any other point', () => {
-  assert.deepEqual(branchSlice(thread(), 1).map(m => m.text), ['q1', 'a1'])
-  assert.deepEqual(branchSlice(thread(), 3).map(m => m.text), ['q1', 'a1', 'q2', 'a2'])
+  const atFirst = branchSlice(thread(), 1)
+  const atLast = branchSlice(thread(), 3)
+  assert.ok(atFirst)
+  assert.ok(atLast)
+  assert.deepEqual(atFirst.map(m => m.text), ['q1', 'a1'])
+  assert.deepEqual(atLast.map(m => m.text), ['q1', 'a1', 'q2', 'a2'])
   assert.equal(branchSlice(thread(), 2), null)
   assert.equal(branchSlice(thread(), 4), null)
   assert.equal(branchSlice(thread(), -1), null)
