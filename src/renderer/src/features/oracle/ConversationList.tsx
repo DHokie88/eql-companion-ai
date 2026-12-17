@@ -81,7 +81,7 @@ export function ConversationList({ conversations, activeId, pruned, onSelect, on
   const confirmDelete = (): void => { if (pendingDelete) onDelete(pendingDelete.id); setPendingDelete(null) }
   return <Stack direction="column" spacing={1} sx={{ width: 280, flexShrink: 0, borderRight: '1px solid', borderColor: 'divider', paddingRight: 2 }} data-testid="oracle-conversations">
     <Button variant="contained" startIcon={<AddIcon />} onClick={onNew} fullWidth data-testid="oracle-new-chat">New chat</Button>
-    <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
+    <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: 1 }}>
       {conversations.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>No conversations yet. Ask EQ Oracle a question to start one.</Typography>}
       {conversations.map(c => <ConversationRow key={c.id} convo={c} active={c.id === activeId} onSelect={() => onSelect(c.id)} onRename={onRename} onArchive={onArchive} onDelete={askDelete} />)}
     </Box>

@@ -40,7 +40,7 @@ export function MessageList({ messages, busy, onCancel, onOpenError }: {
 }): JSX.Element {
   const bottomRef = useRef<HTMLDivElement>(null)
   useEffect(() => { bottomRef.current?.scrollIntoView({ block: 'end' }) }, [messages.length])
-  return <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }} data-testid="oracle-messages">
+  return <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: 2 }} data-testid="oracle-messages">
     {messages.length === 0 && !busy && <Typography color="text.secondary" sx={{ mt: 1 }}>Ask about EQL. Answers use saved references and cite the evidence. Your live character, inventory and combat state are not included.</Typography>}
     {messages.map(m => m.role === 'user'
       ? <UserMessage key={m.id} text={m.text} />
