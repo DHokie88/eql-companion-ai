@@ -28,7 +28,9 @@ async function main(): Promise<void> {
     for (const id of ['nav-oracle', 'nav-bazaar', 'nav-zoneloot', 'nav-maps']) {
       check(`${id} is on the rail`, (await countOf(page, `[data-testid="${id}"]`)) === 1)
     }
-    await page.click('[data-testid="nav-worth"]')
+    check('New tools is no longer a sidebar row', (await countOf(page, '[data-testid="nav-worth"]')) === 0)
+    await page.click('[data-testid="nav-preferences"]')
+    await page.click('[data-testid="prefs-rail-new-tools"]')
     await page.waitForSelector('[data-testid="worth-view"]', { timeout: 15_000 })
     const aa = await textOf(page, '[data-testid="worth-aa"]')
     check('the AA planner states a shortfall', aa.includes('shortfall 3'), aa)
