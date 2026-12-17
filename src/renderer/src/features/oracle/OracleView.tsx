@@ -9,9 +9,10 @@ import { useOracleChat } from './useOracleChat'
  * The Ask EQ Oracle tab, laid out like a modern assistant: a conversation sidebar beside the chat
  * pane, so threads are one click away and the current one is always visible. useOracleChat owns the
  * state and hands each piece down, keeping sidebar and pane in sync. The composer under the chat is
- * ONE box (owner, 2026-12-17): the question input with the search-scope picker, the model picker
- * and the send button in the same surface (manage-models lives at the bottom of the model
- * dropdown); the model list is managed in Preferences.
+ * ONE box (owner, 2026-12-17): the question input with the model picker and the send button in the
+ * same surface (manage-models lives at the bottom of the model dropdown); the "who to ask" scope
+ * picker lives in the sidebar beside the New chat button (owner, 2026-12-17), which keeps the
+ * composer's control row to one line. The model list is managed in Preferences.
  *
  * The tab ABSOLUTELY FILLS the shell's content box (owner report, 2026-12-17 - the heading had
  * scrolled out of view and a phantom scrollbar sat at the window edge): `position: absolute` +
@@ -40,6 +41,9 @@ export default function OracleView({ onManageModels }: { onManageModels: () => v
         conversations={chat.conversations}
         activeId={chat.conversation?.id ?? null}
         pruned={chat.pruned}
+        scope={chat.scope}
+        onScopeChange={chat.setScope}
+        scopeBusy={chat.busy}
         onSelect={chat.select}
         onNew={chat.newChat}
         onRename={chat.rename}
@@ -49,8 +53,6 @@ export default function OracleView({ onManageModels }: { onManageModels: () => v
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <OracleChat
           conversation={chat.conversation}
-          scope={chat.scope}
-          onScopeChange={chat.setScope}
           busy={chat.busy}
           pending={chat.pending}
           error={chat.error}

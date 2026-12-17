@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { Alert, Box, Button, MenuItem, Paper, Select, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import SendIcon from '@mui/icons-material/Send'
-import { ORACLE_KINDS, type OracleScope } from '@shared/oracle'
 import type { OracleChatMessage, OracleConversation } from '@shared/oracleChat'
-import { contentColumnSx, contentEdgeColumnSx, quietPillSx, scopeLabels } from './oracleUi'
+import { contentColumnSx, contentEdgeColumnSx } from './oracleUi'
 import { MessageList } from './ChatMessage'
 import { ModelPicker } from './ModelPicker'
 import { ThreadTracker } from './ThreadTracker'
 
 export interface OracleChatProps {
   conversation: OracleConversation | null
-  scope: OracleScope
-  onScopeChange: (scope: OracleScope) => void
   busy: boolean
   pending: string | null
   error: string
@@ -33,10 +30,11 @@ export interface OracleChatProps {
  * The chat pane: the thread title on top, the message column in the middle, and ONE composer box
  * pinned to the bottom (owner, 2026-12-17 - "clean and combined in one box", the way the Hermes
  * app does it): the borderless question input on top, and inside the same rounded container the
- * search-scope picker, the model picker (manage-models lives at the bottom of its dropdown), and
- * the send button beneath. Everything arrives from OracleView's useOracleChat - this component owns
- * only the draft, the one piece of pure typing state - so the sidebar list and this pane never
- * drift apart.
+ * model picker (manage-models lives at the bottom of its dropdown) and the send button beneath.
+ * The control row stays ONE line because the "who to ask" scope picker moved up to the sidebar
+ * beside the New chat button (owner, 2026-12-17). Everything arrives from OracleView's
+ * useOracleChat - this component owns only the draft, the one piece of pure typing state - so the
+ * sidebar list and this pane never drift apart.
  *
  * The thread, its title and the composer share ONE content geometry (contentColumnSx): every text
  * edge lines up, and the message list spans the FULL pane width inside it so its faint scrollbar
@@ -50,7 +48,7 @@ export interface OracleChatProps {
  * the thread already contains the question and the echo is replaced in the same render. A failed
  * send restores the draft only while the composer is still empty, never over text typed meanwhile.
  */
-export function OracleChat({ conversation, scope, onScopeChange, busy, pending, error, onError, onSend, onCancel, onRegenerate, onBranch, notice, onClearNotice, onManageModels }: OracleChatProps): JSX.Element {
+export function OracleChat({ conversation, busy, pending, error, onError, onSend, onCancel, onRegenerate, onBranch, notice, onClearNotice, onManageModels }: OracleChatProps): JSX.Element {
   const [draft, setDraft] = useState('')
   // Screen-reader announcement for the moment an answer lands, so completion does not have to be
   // read out of the transcript (the repo's aria-live pattern, in a visually hidden region).
@@ -130,11 +128,9 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
           slotProps={{ htmlInput: { maxLength: 4000, 'data-testid': 'oracle-chat-input', 'aria-label': 'Ask EQ Oracle a question' } }}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit() } }} />
         {busy && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.25 }}>An answer is in progress - sending resumes when it lands.</Typography>}
+        {/* Model + send only - the "who to ask" scope picker moved to the sidebar beside New chat
+            (owner, 2026-12-17), so this row stays one line like the reference app's. */}
         <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }} useFlexGap>
-          <Select size="small" value={scope} onChange={e => onScopeChange(e.target.value as OracleScope)} disabled={busy}
-            inputProps={{ 'aria-label': 'Search in' }} data-testid="oracle-scope-select" sx={{ minWidth: 150, ...quietPillSx }}>
-            {ORACLE_KINDS.map(k => <MenuItem key={k} value={k}>{scopeLabels[k]}</MenuItem>)}
-          </Select>
           <Box sx={{ flex: 1 }} />
           <ModelPicker onManageModels={onManageModels} />
           <Button variant="contained" onClick={() => void submit()} disabled={busy || !draft.trim()} aria-label="Send"

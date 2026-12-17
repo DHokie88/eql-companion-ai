@@ -1,7 +1,7 @@
 import { useState, type JSX } from 'react'
 import {
   Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton, Menu,
-  MenuItem, Paper, Stack, TextField, Typography
+  MenuItem, Paper, Select, Stack, TextField, Typography
 } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add'
@@ -10,8 +10,9 @@ import MoreVertIcon from '@mui/icons-material/MoreVert'
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline'
 import ArchiveIcon from '@mui/icons-material/Archive'
 import DeleteIcon from '@mui/icons-material/Delete'
+import { ORACLE_KINDS, type OracleScope } from '@shared/oracle'
 import { ORACLE_MAX_CONVERSATIONS, type OracleConversationSummary } from '@shared/oracleChat'
-import { faintScrollbarSx, scopeLabels } from './oracleUi'
+import { faintScrollbarSx, quietPillSx, scopeLabels, scopeShortLabels } from './oracleUi'
 
 interface RowActions {
   onRename: (id: string, title: string) => void
@@ -78,20 +79,40 @@ export interface ConversationListProps extends RowActions {
   activeId: string | null
   /** Retention evictions reported by the last committed turn; the note makes a removal explicit. */
   pruned: number
+  /** The "who to ask" scope picker lives HERE now (owner, 2026-12-17): beside the New chat
+   *  button, which keeps the composer's control row to model + send - one line, like the
+   *  reference app. */
+  scope: OracleScope
+  onScopeChange: (scope: OracleScope) => void
+  scopeBusy: boolean
   onSelect: (id: string) => void
   onNew: () => void
 }
 
-/** The sidebar rail: a New chat button over the thread list, newest first. A hairline divider and
- *  inner padding set the rail apart from the chat pane, so the column reads as deliberate structure
- *  rather than dead space (owner review of the live app, 2026-12-17). */
-export function ConversationList({ conversations, activeId, pruned, onSelect, onNew, onRename, onArchive, onDelete }: ConversationListProps): JSX.Element {
+/** The sidebar rail: the New chat button with the "who to ask" scope picker beside it (owner,
+ *  2026-12-17), over the thread list, newest first. A hairline divider and inner padding set the
+ *  rail apart from the chat pane, so the column reads as deliberate structure rather than dead
+ *  space (owner review of the live app, 2026-12-17). */
+export function ConversationList({ conversations, activeId, pruned, scope, onScopeChange, scopeBusy, onSelect, onNew, onRename, onArchive, onDelete }: ConversationListProps): JSX.Element {
   const [pendingDelete, setPendingDelete] = useState<OracleConversationSummary | null>(null)
   const askDelete = (id: string): void => setPendingDelete(conversations.find(c => c.id === id) ?? null)
   const confirmDelete = (): void => { if (pendingDelete) onDelete(pendingDelete.id); setPendingDelete(null) }
   return <Stack direction="column" spacing={1} sx={{ width: 280, flexShrink: 0, borderRight: '1px solid', borderColor: 'divider', paddingRight: 2 }} data-testid="oracle-conversations">
-    <Button variant="contained" startIcon={<AddIcon />} onClick={onNew} fullWidth data-testid="oracle-new-chat"
-      sx={{ bgcolor: (theme) => alpha(theme.palette.primary.main, 0.16), color: 'primary.main', boxShadow: 'none', '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.26) }, '&:active': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.32) } }}>New chat</Button>
+    {/* "Who to ask" up top (owner, 2026-12-17 - "the new chat button shoud go to 50-60% of width
+        and then a drop down beside it for 'who to ask'"): the New chat button takes half the rail,
+        the scope picker sits beside it, and the composer's control row is then model + send only -
+        one line, like the reference app. The select shows the short closed-state label (the narrow
+        row cannot fit "All EQL references"); the menu keeps the full labels. */}
+    <Stack direction="row" spacing={1} alignItems="center" useFlexGap>
+      <Button variant="contained" startIcon={<AddIcon />} onClick={onNew} data-testid="oracle-new-chat"
+        sx={{ flex: '1 1 50%', minWidth: 0, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.16), color: 'primary.main', boxShadow: 'none', '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.26) }, '&:active': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.32) } }}>New chat</Button>
+      <Select size="small" value={scope} onChange={e => onScopeChange(e.target.value as OracleScope)} disabled={scopeBusy}
+        inputProps={{ 'aria-label': 'Who to ask' }} data-testid="oracle-scope-select"
+        renderValue={v => scopeShortLabels[v]}
+        sx={{ flex: '1 1 50%', minWidth: 0, ...quietPillSx }}>
+        {ORACLE_KINDS.map(k => <MenuItem key={k} value={k}>{scopeLabels[k]}</MenuItem>)}
+      </Select>
+    </Stack>
     <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: 1, ...faintScrollbarSx }}>
       {conversations.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>No conversations yet. Ask EQ Oracle a question to start one.</Typography>}
       {conversations.map(c => <ConversationRow key={c.id} convo={c} active={c.id === activeId} onSelect={() => onSelect(c.id)} onRename={onRename} onArchive={onArchive} onDelete={askDelete} />)}

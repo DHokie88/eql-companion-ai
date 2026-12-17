@@ -17,6 +17,23 @@ export const scopeLabels: Record<OracleScope, string> = {
   help: 'EQ Oracle help'
 }
 
+/**
+ * Compact CLOSED-state labels for the sidebar's "who to ask" picker: the narrow row beside the
+ * New chat button (owner, 2026-12-17 - "the new chat button shoud go to 50-60% of width and then
+ * a drop down beside it") cannot fit "All EQL references", so the select shows the short form
+ * while the menu keeps the full scopeLabels.
+ */
+export const scopeShortLabels: Record<OracleScope, string> = {
+  all: 'EQL references',
+  discord: 'Discord',
+  items: 'Items',
+  spells: 'Spells',
+  quests: 'Quests',
+  mobs: 'Mobs',
+  classes: 'Classes',
+  help: 'Help'
+}
+
 export function sourceDate(date: string | null): string {
   return date ? date.slice(0, 10) : 'Date unavailable'
 }
