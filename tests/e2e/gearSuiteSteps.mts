@@ -155,7 +155,7 @@ async function stepMount(page: Page): Promise<boolean> {
   if (!check('the nav drawer has a Gear row', hasRow)) return false
   // CASE-INSENSITIVE ON PURPOSE. `innerText` reports RENDERED text, and the 2026-09-06 theme
   // rework sets `text-transform: uppercase` on the nav rail's labels (NavDrawer.tsx), so this
-  // reads "GEAR beta". The claim is the row's NAME; its casing belongs to the theme.
+  // reads "GEAR". The claim is the row's NAME; its casing belongs to the theme.
   const label = (await textOf(page, NAV)).replace(/\s+/g, ' ').trim()
   check('…and it is called Gear', /gear/i.test(label), `reads "${label}"`)
   await page.click(NAV, { timeout: 15_000 })

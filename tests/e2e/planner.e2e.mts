@@ -199,7 +199,7 @@ async function stepMount(page: Page): Promise<boolean> {
   if (!check('the nav drawer has a Gear row — the one door to all four gear tabs', hasRow)) return false
   // CASE-INSENSITIVE ON PURPOSE, here and on the tab below. `innerText` reports RENDERED text,
   // and the 2026-09-06 theme rework sets `text-transform: uppercase` on nav rows and tab labels,
-  // so these read "GEAR beta" and "EXALTATIONS". The claim is the NAME, not the letter-casing.
+  // so these read "GEAR" and "EXALTATIONS". The claim is the NAME, not the letter-casing.
   const rowLabel = (await textOf(page, NAV)).replace(/\s+/g, ' ').trim()
   check('…and the row is called Gear, the area rather than the tab', /gear/i.test(rowLabel), `reads "${rowLabel}"`)
   await page.click(NAV, { timeout: 15_000 })

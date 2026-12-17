@@ -65,21 +65,6 @@ interface NavRow {
   opens?: () => View
 }
 
-/* State, not process: this tab is newer than the rest, and the chip says exactly how much.
- * "beta" replaced "in dev" for the release-hardening pass (owner directive 2026-08-13): Timers,
- * Buffs and Exaltations graduated with no chip at all, and Gear — the youngest tab — wears the
- * one remaining caveat. Since JOS-324 that row is the whole gear AREA, and the chip stays on it:
- * two of the four tabs behind it are younger than the chip was, and one of them is a placeholder.
- * A chip comes OFF by deleting the badge from its row, never by softening the word. */
-const BETA = (
-  <Chip
-    size="small"
-    label="beta"
-    variant="outlined"
-    sx={{ height: 18, fontSize: 10, color: 'text.secondary', '& .MuiChip-label': { px: 0.75 } }}
-  />
-)
-
 // Row ORDER is the nav's order. Overview leads: it is the at-a-glance landing surface.
 //
 // LOOT SITS BESIDE MOBS (owner decision, 2026-08-04) and everything else keeps its place. The
@@ -118,12 +103,11 @@ const ROWS: NavRow[] = [
   // THE GEAR AREA follows Loot for the same reason Loot follows Mobs: it is the far side of one
   // question — what drops it, what did I get, and then what should I wear, farm for and want. It
   // reads the same committed corpus and links back into the same Loot drill-down. The row keeps
-  // Gear's icon, Gear's testid (`nav-gear`) and Gear's beta chip; the tabs behind it are named by
-  // `VIEW_LABELS`, the one place any of this app's tabs is named.
+  // Gear's icon and Gear's testid (`nav-gear`); the beta chip came off (owner, 2026-12-17). The
+  // tabs behind it are named by `VIEW_LABELS`, the one place any of this app's tabs is named.
   {
     view: 'gear',
     icon: <CheckroomIcon />,
-    badge: BETA,
     area: GEAR_AREA_VIEWS,
     opens: loadGearTab,
   },
