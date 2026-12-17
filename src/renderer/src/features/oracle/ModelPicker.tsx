@@ -1,5 +1,6 @@
 import { useEffect, useState, type JSX } from 'react'
 import { MenuItem, Select, Stack, Typography } from '@mui/material'
+import SmartToyIcon from '@mui/icons-material/SmartToy'
 import { DEFAULT_ORACLE_CONNECTION } from '@shared/oracle'
 import type { OracleModelConfig, OracleModelList } from '@shared/oracleModels'
 
@@ -62,11 +63,14 @@ export function ModelPicker({ onManageModels }: { onManageModels: () => void }):
   const activeModel = models.find(m => m.id === list?.activeId) ?? models[0]
   const selected = activeModel?.id ?? ''
   return <Stack direction="column" spacing={0.25} alignItems="flex-end" data-testid="oracle-model-picker">
-    <Select size="small" value={selected} onChange={e => void choose(e.target.value)} data-testid="oracle-model-select"
-      inputProps={{ 'aria-label': 'Assistant model' }} displayEmpty renderValue={() => modelDisplay(list, models, selected)} sx={{ minWidth: 130 }}>
-      {models.map(m => <MenuItem key={m.id} value={m.id}>{m.label}</MenuItem>)}
-      <MenuItem divider={models.length > 0} value={MANAGE_ACTION} onClick={() => onManageModels()}>Manage models…</MenuItem>
-    </Select>
-    <PickerHint list={list} models={models} error={error} />
-  </Stack>
+      <Stack direction="row" spacing={0.5} alignItems="center">
+        <SmartToyIcon fontSize="small" aria-hidden sx={{ color: 'text.disabled' }} />
+        <Select size="small" value={selected} onChange={e => void choose(e.target.value)} data-testid="oracle-model-select"
+          inputProps={{ 'aria-label': 'Assistant model' }} displayEmpty renderValue={() => modelDisplay(list, models, selected)} sx={{ minWidth: 130 }}>
+          {models.map(m => <MenuItem key={m.id} value={m.id}>{m.label}</MenuItem>)}
+          <MenuItem divider={models.length > 0} value={MANAGE_ACTION} onClick={() => onManageModels()}>Manage models…</MenuItem>
+        </Select>
+      </Stack>
+      <PickerHint list={list} models={models} error={error} />
+    </Stack>
 }

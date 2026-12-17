@@ -24,7 +24,7 @@ export function AssistantMessage({ message, onOpenError }: { message: OracleChat
     </Stack>
     <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.text}</Typography>
     {message.notice && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>{message.notice}</Typography>}
-    {message.citations.length > 0 && <Box sx={{ mt: 1 }}><OracleCitations citations={message.citations} onOpenError={onOpenError} /></Box>}
+    {message.citations.length > 0 && <Box sx={{ mt: 0.5 }}><OracleCitations citations={message.citations} onOpenError={onOpenError} /></Box>}
   </Box>
 }
 

@@ -42,6 +42,5 @@ export default function OracleView({ onManageModels }: { onManageModels: () => v
         />
       </Box>
     </Box>
-    <Typography variant="caption" color="text.secondary">Sources are bundled snapshots. Answers are AI interpretations, and Discord claims remain unverified. If the model is offline, you can still search and read the matching reference excerpts.</Typography>
   </Box>
 }

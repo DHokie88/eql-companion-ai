@@ -61,7 +61,7 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
     {error && <Alert severity="error" onClose={() => onError('')}>{error}</Alert>}
     {/* ONE composer box: the input on top, every control beneath it in the same rounded surface -
         no detached button, no separate picker strip (owner's review of the live app, 2026-12-17). */}
-    <Paper variant="outlined" sx={{ borderRadius: 2, px: 1.5, py: 0.75, '&:focus-within': { borderColor: 'primary.main' } }}>
+    <Paper variant="outlined" sx={{ borderRadius: 2, px: 1.5, py: 1, '&:focus-within': { borderColor: 'primary.main' } }}>
       <TextField multiline minRows={1} maxRows={6} fullWidth variant="standard"
         placeholder="Ask EQ Oracle… (Enter to send, Shift+Enter for a new line)" value={draft}
         onChange={e => setDraft(e.target.value)}
@@ -73,7 +73,7 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
         slotProps={{ htmlInput: { maxLength: 4000, 'data-testid': 'oracle-chat-input', 'aria-label': 'Ask EQ Oracle a question' } }}
         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit() } }} />
       {busy && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.25 }}>An answer is in progress - sending resumes when it lands.</Typography>}
-      <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.25 }} useFlexGap>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }} useFlexGap>
         <Select size="small" value={scope} onChange={e => onScopeChange(e.target.value as OracleScope)} disabled={busy}
           inputProps={{ 'aria-label': 'Search in' }} data-testid="oracle-scope-select" sx={{ minWidth: 150 }}>
           {ORACLE_KINDS.map(k => <MenuItem key={k} value={k}>{scopeLabels[k]}</MenuItem>)}
@@ -81,7 +81,7 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
         <Box sx={{ flex: 1 }} />
         <ModelPicker onManageModels={onManageModels} />
         <Button variant="contained" onClick={() => void submit()} disabled={busy || !draft.trim()} aria-label="Send"
-          data-testid="oracle-chat-send" sx={{ minWidth: 0, width: 36, height: 36, borderRadius: '50%', p: 0, flexShrink: 0 }}>
+          data-testid="oracle-chat-send" sx={{ minWidth: 0, width: 34, height: 34, borderRadius: '50%', p: 0, flexShrink: 0 }}>
           <SendIcon fontSize="small" />
         </Button>
       </Stack>
