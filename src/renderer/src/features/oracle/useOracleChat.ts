@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { OracleScope } from '@shared/oracle'
-import type { OracleChatTurnResult, OracleConversation, OracleConversationSummary } from '@shared/oracleChat'
+import type { OracleChatAttachment, OracleChatTurnResult, OracleConversation, OracleConversationSummary } from '@shared/oracleChat'
 
 /**
  * Owns the Ask EQ Oracle chat state for the whole tab: the active thread, the conversation list,
@@ -33,7 +33,7 @@ export interface UseOracleChat {
   pruned: number
   error: string
   setError: (message: string) => void
-  send: (text: string) => Promise<boolean>
+  send: (text: string, attachment?: OracleChatAttachment) => Promise<boolean>
   cancel: () => void
   /** The per-answer action bar: regenerate re-answers ONE answer in place (a turn, so it shares
    *  the busy guard and the cancel); branch forks a NEW thread at one answer and selects it. */
@@ -190,12 +190,12 @@ export function useOracleChat(): UseOracleChat {
     void refreshList()
   }), [refreshList])
 
-  const send = useCallback(async (text: string): Promise<boolean> => {
+  const send = useCallback(async (text: string, attachment?: OracleChatAttachment): Promise<boolean> => {
     if (busy || !text.trim()) return false
     const sentFrom = selectionRef.current
     setBusy(true); setError(''); setPending({ ...sentFrom, text: text.trim() })
     try {
-      const result = await window.eq.chatOracle({ conversationId: sentFrom.threadId, text: text.trim(), scope })
+      const result = await window.eq.chatOracle({ conversationId: sentFrom.threadId, text: text.trim(), scope, attachment })
       if (result.prunedCount > 0) setPruned(result.prunedCount)
       adoptCompletedTurn(result, sentFrom, selectionRef.current, applySelection)
       // A double-clicked send can have main refuse the second copy AFTER this success landed; clear

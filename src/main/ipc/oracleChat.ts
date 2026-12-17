@@ -4,7 +4,7 @@ import type { OracleAnswer, OracleCitation, OracleScope } from '../../shared/ora
 import {
   ORACLE_CHAT_IPC, branchSlice, branchTitle, followupCandidates, oracleChatRequest, oracleConversationId, oracleConversationTitle,
   oracleTurnPointRequest, regenerationTarget,
-  type OracleChatMessage, type OracleChatTurnResult, type OracleConversation, type OracleConversationSummary
+  type OracleChatAttachment, type OracleChatMessage, type OracleChatTurnResult, type OracleConversation, type OracleConversationSummary
 } from '../../shared/oracleChat'
 import { searchReferences } from '../oracle/client'
 import { terms } from '../oracle/search'
@@ -27,15 +27,23 @@ function assistantMessage(answer: OracleAnswer): OracleChatMessage {
 
 // Retrieve-then-answer for one turn. Kept separate from chat() so each stays well under the
 // complexity ceiling: the search/cancel flow here and the thread bookkeeping there.
-async function answerFor(history: OracleChatMessage[], question: string, citations: OracleCitation[], abort: AbortController): Promise<OracleAnswer> {
-  if (!citations.length) return sourcesAnswer([])
+// One retrieve-then-answer turn. The options object keeps the signature inside max-params now
+// that a pasted screenshot can ride the turn (owner, 2026-12-17).
+async function answerFor(turn: {
+  history: OracleChatMessage[]; question: string; citations: OracleCitation[]
+  abort: AbortController; attachment?: OracleChatAttachment
+}): Promise<OracleAnswer> {
+  const { history, question, citations, abort, attachment } = turn
+  // A pasted screenshot is evidence even when the question retrieved nothing: the image turn
+  // reaches the model, and groundedAnswer's image path stands the reading on the screenshot.
+  if (!citations.length && !attachment) return sourcesAnswer([])
   try {
     const c = connection()
     const response = await requestLocalModel(c, {
-      body: { model: c.model, messages: oracleChatMessages(history, question, citations), temperature: 0.15, max_tokens: 1200, chat_template_kwargs: { enable_thinking: false } }
+      body: { model: c.model, messages: oracleChatMessages(history, question, citations, attachment), temperature: 0.15, max_tokens: 1200, chat_template_kwargs: { enable_thinking: false } }
     }, abort.signal)
     if (abort.signal.aborted) throw new Error('Answer cancelled.')
-    return groundedAnswer(completionText(response), citations, c.model)
+    return groundedAnswer(completionText(response), citations, c.model, Boolean(attachment))
   } catch (error) {
     if (abort.signal.aborted) throw new Error('Answer cancelled.')
     return sourcesAnswer(citations, error instanceof Error ? error.message : 'The local model is unavailable.')
@@ -91,7 +99,7 @@ async function chat(event: IpcMainInvokeEvent, input: unknown): Promise<OracleCh
     const history = existing?.messages ?? []
     const citations = await retrieveCitations(req.text, req.scope, history)
     if (abort.signal.aborted) throw new Error('Answer cancelled.')
-    const assistant = await answerFor(history, req.text, citations, abort)
+    const assistant = await answerFor({ history, question: req.text, citations, abort, attachment: req.attachment })
     const userMessage: OracleChatMessage = { id: randomUUID(), role: 'user', text: req.text, citations: [], createdAt: Date.now() }
     // The turn commits against the LATEST stored record (critic, 2026-12-17): a rename, an archive
     // or an AI title that landed mid-turn survives the commit, and a thread deleted mid-turn is
@@ -129,7 +137,7 @@ async function regenerate(event: IpcMainInvokeEvent, input: unknown): Promise<Or
   try {
     const citations = await retrieveCitations(target.question, conv.scope, target.history)
     if (abort.signal.aborted) throw new Error('Answer cancelled.')
-    const assistant = await answerFor(target.history, target.question, citations, abort)
+    const assistant = await answerFor({ history: target.history, question: target.question, citations, abort })
     const updated: OracleConversation = { ...conv, messages: [...target.prefix, assistantMessage(assistant)], updatedAt: Date.now() }
     conversations.saveConversation(updated)
     return updated

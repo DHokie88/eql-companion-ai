@@ -1,12 +1,74 @@
-import { useEffect, useRef, useState, type JSX } from 'react'
-import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material'
+import { useEffect, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type JSX } from 'react'
+import { Alert, Box, Button, IconButton, Paper, Stack, TextField, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
+import CloseIcon from '@mui/icons-material/Close'
 import SendIcon from '@mui/icons-material/Send'
-import type { OracleChatMessage, OracleConversation } from '@shared/oracleChat'
+import { MAX_ATTACHMENT_BYTES, type OracleChatAttachment, type OracleChatMessage, type OracleConversation } from '@shared/oracleChat'
 import { contentColumnSx, contentEdgeColumnSx } from './oracleUi'
 import { MessageList } from './ChatMessage'
 import { ModelPicker } from './ModelPicker'
 import { ThreadTracker } from './ThreadTracker'
+
+/**
+ * The composer's paste-a-screenshot state (owner, 2026-12-17: "lets add just screenshots for now -
+ * ability to direct paste them in the chat box - no + needed"). EPHEMERAL: the image serves its
+ * turn - the provider sends it multimodally - and the stored thread stays text-only. The paste
+ * event carries the image file itself, so no clipboard permission is needed (the renderer's is
+ * denied by design); the FIRST image wins. Main guards the data URL with the same allow-listed,
+ * size-bounded rules (oracleChatAttachment) - this hook is the convenience, never the guard.
+ */
+function usePastedScreenshot(onError: (message: string) => void): {
+  attachment: OracleChatAttachment | null
+  setAttachment: (attachment: OracleChatAttachment | null) => void
+  onPaste: (e: ReactClipboardEvent<HTMLDivElement>) => void
+} {
+  const [attachment, setAttachment] = useState<OracleChatAttachment | null>(null)
+  const onPaste = (e: ReactClipboardEvent<HTMLDivElement>): void => {
+    const items = Array.from(e.clipboardData?.items ?? [])
+    const image = items.find(item => item.kind === 'file' && item.type.startsWith('image/'))
+    if (!image) return
+    e.preventDefault()
+    const file = image.getAsFile()
+    if (!file) return
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      onError(`That screenshot is over the ${Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024))}MB limit`)
+      return
+    }
+    const reader = new FileReader()
+    // readAsDataURL resolves to a string; the narrowing also keeps no-base-to-string quiet.
+    reader.onload = () => setAttachment({ name: file.name.trim() || 'Screenshot', mime: file.type, dataUrl: typeof reader.result === 'string' ? reader.result : '' })
+    reader.onerror = () => onError('The screenshot could not be read.')
+    reader.readAsDataURL(file)
+  }
+  return { attachment, setAttachment, onPaste }
+}
+
+/** The staged-screenshot chip: thumbnail, name, remove. Its own component so the composer's JSX
+ *  stays inside its complexity ceiling. */
+function AttachmentChip({ attachment, onRemove }: { attachment: OracleChatAttachment | null; onRemove: () => void }): JSX.Element | null {
+  if (!attachment) return null
+  return <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.75, minWidth: 0 }} data-testid="oracle-chat-attachment">
+    <Box component="img" src={attachment.dataUrl} alt="Pasted screenshot"
+      sx={{ height: 44, width: 'auto', maxWidth: 180, borderRadius: 1, border: '1px solid', borderColor: 'divider', display: 'block' }} />
+    <Typography variant="caption" color="text.secondary" noWrap sx={{ flex: 1, minWidth: 0 }}>{attachment.name}</Typography>
+    <IconButton size="small" onClick={onRemove} aria-label="Remove the pasted screenshot"
+      data-testid="oracle-chat-attachment-remove" sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main' } }}>
+      <CloseIcon fontSize="small" />
+    </IconButton>
+  </Stack>
+}
+
+/**
+ * The thread plus the in-flight question echo (critic, 2026-12-17): the question being answered
+ * shows as a user bubble the moment it is submitted, and when the turn commits main's copy of the
+ * thread already contains the question, so the echo is replaced in the same render. Pure, and out
+ * of the component so the component's JSX stays inside its complexity ceiling.
+ */
+function withPendingEcho(conversation: OracleConversation | null, pending: string | null): OracleChatMessage[] {
+  const base = conversation?.messages ?? []
+  if (!pending) return base
+  return [...base, { id: 'pending-question', role: 'user', text: pending, citations: [], createdAt: Date.now() }]
+}
 
 export interface OracleChatProps {
   conversation: OracleConversation | null
@@ -14,7 +76,7 @@ export interface OracleChatProps {
   pending: string | null
   error: string
   onError: (message: string) => void
-  onSend: (text: string) => Promise<boolean>
+  onSend: (text: string, attachment?: OracleChatAttachment) => Promise<boolean>
   onCancel: () => void
   onRegenerate: (upTo: number) => void
   onBranch: (upTo: number) => void
@@ -50,6 +112,8 @@ export interface OracleChatProps {
  */
 export function OracleChat({ conversation, busy, pending, error, onError, onSend, onCancel, onRegenerate, onBranch, notice, onClearNotice, onManageModels }: OracleChatProps): JSX.Element {
   const [draft, setDraft] = useState('')
+  // A pasted screenshot rides the NEXT turn; the hook owns the staging (see usePastedScreenshot).
+  const { attachment, setAttachment, onPaste } = usePastedScreenshot(onError)
   // Screen-reader announcement for the moment an answer lands, so completion does not have to be
   // read out of the transcript (the repo's aria-live pattern, in a visually hidden region).
   const [announcement, setAnnouncement] = useState('')
@@ -65,13 +129,14 @@ export function OracleChat({ conversation, busy, pending, error, onError, onSend
     if (busy || !draft.trim()) return
     const text = draft.trim()
     setDraft('')
-    const ok = await onSend(text)
-    // Restore the failed question only into an empty composer - text typed during the attempt wins.
-    if (!ok) setDraft(prev => (prev.trim() ? prev : text))
+    const ok = await onSend(text, attachment ?? undefined)
+    // The attachment survives a failed send: it is still staged and the chip still shows it. A
+    // successful turn clears it - the image served its turn. A failed question returns only into
+    // an empty composer - text typed during the attempt wins.
+    if (ok) setAttachment(null)
+    else setDraft(prev => (prev.trim() ? prev : text))
   }
-  const messages: OracleChatMessage[] = pending
-    ? [...(conversation?.messages ?? []), { id: 'pending-question', role: 'user', text: pending, citations: [], createdAt: Date.now() }]
-    : conversation?.messages ?? []
+  const messages = withPendingEcho(conversation, pending)
   return <Stack direction="column" spacing={1} sx={{ flex: 1, minHeight: 0 }} data-testid="oracle-chat">
     <Box aria-live="polite" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' }}>{announcement}</Box>
     {/* ONE content geometry (contentColumnSx) for title, messages and composer: every text edge
@@ -97,7 +162,7 @@ export function OracleChat({ conversation, busy, pending, error, onError, onSend
           the model picker and send button ride the right, nothing beneath. The scope picker moved
           to the sidebar earlier this round; the reference's + / mic / effort controls have no
           honest EQO equivalent yet and are not faked. */}
-      <Paper variant="outlined" sx={{
+      <Paper variant="outlined" onPaste={onPaste} sx={{
         ...contentEdgeColumnSx,
         borderRadius: 2, px: 1.5, py: 1,
         // position: relative makes THIS box the containing block for the gradient hairline below -
@@ -120,6 +185,7 @@ export function OracleChat({ conversation, busy, pending, error, onError, onSend
         '&:focus-within::after': { opacity: 0.85 }
       }}>
         {busy && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.25 }}>An answer is in progress - sending resumes when it lands.</Typography>}
+        <AttachmentChip attachment={attachment} onRemove={() => setAttachment(null)} />
         <Stack direction="row" spacing={1} alignItems="center" useFlexGap>
           <TextField multiline minRows={1} maxRows={6} fullWidth variant="standard"
             placeholder="Ask EQ Oracle…" value={draft}

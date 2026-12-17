@@ -10,7 +10,11 @@ Community tab keeps its one-shot question box; there each question is independen
 The composer under the chat is ONE clean row: the question input takes the center with the
 **model picker** and send button on the right (owner, 2026-12-17: "the input line clean one line
 centers - like the posted example from hermes"). The "who to ask" scope picker lives in the
-sidebar beside the New chat button. The model
+sidebar beside the New chat button. A pasted screenshot (Win+Shift+S, then Ctrl+V in the composer)
+rides the turn to the model as image content - EPHEMERAL by design: the image serves its turn and
+the thread stays text-only (owner, 2026-12-17: "lets add just screenshots for now - ability to
+direct paste them in the chat box - no + needed"). A screenshot question that retrieves no
+references is answered from the image itself - the image IS that turn's evidence. The model
 picker chooses which saved model answers, and its dropdown ends with a manage-models
 action (the way the Hermes app's model menu does) that opens Preferences, Assistant:
 models are added, retyped, tested and removed there. The assistant names each thread

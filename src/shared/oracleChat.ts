@@ -55,11 +55,64 @@ export interface OracleConversationSummary {
 }
 
 /** What the renderer sends for one chat turn: a thread id (null starts a new one), the message,
- *  and the scope for a thread that does not exist yet. */
+ *  the scope for a thread that does not exist yet, and - optionally - a pasted screenshot that
+ *  rides this one turn (see OracleChatAttachment). */
 export interface OracleChatInput {
   conversationId: string | null
   text: string
   scope?: OracleScope
+  attachment?: OracleChatAttachment
+}
+
+/**
+ * A pasted screenshot riding ONE turn (owner, 2026-12-17: "lets add just screenshots for now -
+ * ability to direct paste them in the chat box - no + needed"). EPHEMERAL by design: the image
+ * serves its turn - the provider sends it as multimodal content - and the stored thread stays
+ * text-only, so the conversation store never carries megabytes of base64.
+ */
+export interface OracleChatAttachment {
+  name: string
+  mime: string
+  dataUrl: string
+}
+
+const ATTACHMENT_MIMES: readonly string[] = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+/** Screenshots do not exceed this, and the bound keeps the provider's SSH stdin payload sane (the
+ *  request JSON is piped through ssh to the model host - provider.ts). */
+export const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024
+
+/** The base64 body of a data URL that matches the declared mime, or null when it does not. */
+function imageDataUrlBody(dataUrl: string, mime: string): string | null {
+  const prefix = `data:${mime};base64,`
+  if (!dataUrl.startsWith(prefix)) return null
+  const b64 = dataUrl.slice(prefix.length)
+  return /^[A-Za-z0-9+/]+={0,2}$/.test(b64) && b64.length % 4 === 0 ? b64 : null
+}
+
+/** The chip's label: the file's own name when it has one, trimmed and bounded. */
+function attachmentName(value: unknown): string {
+  return typeof value === 'string' && value.trim() ? value.trim().slice(0, 80) : 'Screenshot'
+}
+
+/**
+ * Validate one turn's attachment: an allow-listed image mime, a data URL that matches it, and a
+ * decoded size within the cap. undefined/null pass through; anything else throws with a
+ * user-facing reason. Pure and shared so the same rules guard the IPC entry point (Ruling 4) -
+ * the renderer's paste handler is a convenience, never the guard.
+ */
+export function oracleChatAttachment(value: unknown): OracleChatAttachment | undefined {
+  if (value === undefined || value === null) return undefined
+  if (!value || typeof value !== 'object') throw new Error('An attachment must be an image')
+  const a = value as Record<string, unknown>
+  const mime = typeof a.mime === 'string' ? a.mime : ''
+  if (!ATTACHMENT_MIMES.includes(mime)) throw new Error('Paste a screenshot - images only')
+  const dataUrl = typeof a.dataUrl === 'string' ? a.dataUrl : ''
+  const body = imageDataUrlBody(dataUrl, mime)
+  if (body === null) throw new Error('The screenshot could not be read')
+  if (Math.floor((body.length * 3) / 4) > MAX_ATTACHMENT_BYTES) {
+    throw new Error(`That screenshot is over the ${Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024))}MB limit`)
+  }
+  return { name: attachmentName(a.name), mime, dataUrl }
 }
 
 /**
@@ -109,20 +162,26 @@ export function oracleChatScope(value: unknown): OracleScope {
 }
 
 /**
- * One chat turn: an existing thread id (or null to start a new one), the message, and the scope
- * for a thread that does not exist yet. Same bounded-message rule the one-shot question box uses.
+ * One chat turn: an existing thread id (or null to start a new one), the message, the scope for a
+ * thread that does not exist yet, and an optional pasted screenshot - validated HERE, because the
+ * renderer's paste handler is a convenience, never the guard. Same bounded-message rule the
+ * one-shot question box uses.
  */
-export function oracleChatRequest(input: unknown): { conversationId: string | null; text: string; scope: OracleScope } {
+export function oracleChatRequest(input: unknown): { conversationId: string | null; text: string; scope: OracleScope; attachment?: OracleChatAttachment } {
   if (!input || typeof input !== 'object') throw new Error('Enter a message')
   const q = input as Record<string, unknown>
   if (q.conversationId !== null && q.conversationId !== undefined && !validId(q.conversationId)) throw new Error('Invalid conversation')
   if (typeof q.text !== 'string' || !q.text.trim() || q.text.length > MAX_MESSAGE) {
     throw new Error(`Enter a message of up to ${MAX_MESSAGE} characters`)
   }
+  const attachment = oracleChatAttachment(q.attachment)
+  // The attachment key is present only when one rides the turn: the request's shape stays exactly
+  // as the pinned tests expect for ordinary turns.
   return {
     conversationId: typeof q.conversationId === 'string' ? q.conversationId : null,
     text: q.text.trim(),
-    scope: oracleChatScope(q.scope)
+    scope: oracleChatScope(q.scope),
+    ...(attachment ? { attachment } : {})
   }
 }
 
