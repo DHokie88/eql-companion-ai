@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import type { OracleAnswer, OracleCitation, OracleScope } from '../../shared/oracle'
 import {
-  ORACLE_CHAT_IPC, branchSlice, followupCandidates, oracleChatRequest, oracleConversationId, oracleConversationTitle,
+  ORACLE_CHAT_IPC, branchSlice, branchTitle, followupCandidates, oracleChatRequest, oracleConversationId, oracleConversationTitle,
   oracleTurnPointRequest, regenerationTarget,
   type OracleChatMessage, type OracleChatTurnResult, type OracleConversation, type OracleConversationSummary
 } from '../../shared/oracleChat'
@@ -147,10 +147,12 @@ function branch(event: IpcMainInvokeEvent, input: unknown): OracleConversation |
   const messages = branchSlice(conv.messages, upTo)
   if (!messages) return null
   const now = Date.now()
-  // A branch keeps the source thread's title and scope but is its own record: titleSource 'auto'
-  // lets background naming refine it later, and a user rename of either thread never follows.
+  // A branch keeps the source thread's scope but is its own record, titled with a "(branch)" marker
+  // so the sidebar can never mistake a fork for its parent (owner, 2026-12-17 - four identical
+  // rows made "which thread am I in" unanswerable). titleSource 'auto' lets background naming
+  // refine it later, and a user rename of either thread never follows.
   // Retention eviction stays with commitTurn - a branch over the cap is reclaimed on the next turn.
-  const branched: OracleConversation = { id: randomUUID(), title: conv.title, titleSource: 'auto', scope: conv.scope, messages, createdAt: now, updatedAt: now, archived: false }
+  const branched: OracleConversation = { id: randomUUID(), title: branchTitle(conv.title), titleSource: 'auto', scope: conv.scope, messages, createdAt: now, updatedAt: now, archived: false }
   conversations.saveConversation(branched)
   return branched
 }

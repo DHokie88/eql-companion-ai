@@ -184,6 +184,16 @@ export function threadTranscript(messages: readonly OracleChatMessage[]): string
   return messages.map(m => `${m.role === 'user' ? 'You' : 'Oracle'}: ${m.text}`).join('\n\n')
 }
 
+/**
+ * A branch thread's title: the source title marked "(branch)", so the sidebar row and the pane can
+ * never mistake a fork for its parent - four identical rows made "which thread am I in"
+ * unanswerable (owner, 2026-12-17: "the original thread I'm still in - or at least that's what
+ * highlighted on the left"). The marker never stacks: branching a branch re-marks the base title.
+ */
+export function branchTitle(source: string): string {
+  return `${source.trim().replace(/\s*\(branch\)$/, '')} (branch)`
+}
+
 const TITLE_INVISIBLE_RE = /[\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/
 
 // A code-point test rather than a regex, so eslint's no-control-regex stays quiet. Whitespace
