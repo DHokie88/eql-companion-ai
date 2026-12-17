@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import type { OracleAnswer, OracleCitation, OracleScope } from '../../shared/oracle'
 import {
-  ORACLE_CHAT_IPC, followupCandidates, oracleChatRequest, oracleConversationId, oracleConversationTitle,
+  ORACLE_CHAT_IPC, branchSlice, followupCandidates, oracleChatRequest, oracleConversationId, oracleConversationTitle,
+  oracleTurnPointRequest, regenerationTarget,
   type OracleChatMessage, type OracleChatTurnResult, type OracleConversation, type OracleConversationSummary
 } from '../../shared/oracleChat'
 import { searchReferences } from '../oracle/client'
@@ -108,6 +109,52 @@ async function chat(event: IpcMainInvokeEvent, input: unknown): Promise<OracleCh
   }
 }
 
+// The per-answer action bar (owner, 2026-12-17 - "after each answer you have this - I want a
+// similar bar with similar options"): regenerate re-answers ONE answer in place - it is a turn, so
+// it shares the one-answer-in-flight guard and the cancel - and branch forks a NEW thread at one
+// answer. Both are main-side edits of the stored thread; the renderer never reassembles it (Ruling 4).
+async function regenerate(event: IpcMainInvokeEvent, input: unknown): Promise<OracleConversation | null> {
+  mainFrame(event)
+  const { id, upTo } = oracleTurnPointRequest(input)
+  const sender = event.sender.id
+  if (active.has(sender)) throw new Error('Wait for the current answer or cancel it first')
+  const conv = conversations.getConversation(id)
+  if (!conv) return null
+  const target = regenerationTarget(conv.messages, upTo)
+  if (!target) throw new Error('Pick one of the answers to regenerate')
+  const abort = new AbortController()
+  const cancel = (): void => abort.abort()
+  active.set(sender, abort)
+  event.sender.once('destroyed', cancel)
+  try {
+    const citations = await retrieveCitations(target.question, conv.scope, target.history)
+    if (abort.signal.aborted) throw new Error('Answer cancelled.')
+    const assistant = await answerFor(target.history, target.question, citations, abort)
+    const updated: OracleConversation = { ...conv, messages: [...target.prefix, assistantMessage(assistant)], updatedAt: Date.now() }
+    conversations.saveConversation(updated)
+    return updated
+  } finally {
+    active.delete(sender)
+    event.sender.removeListener('destroyed', cancel)
+  }
+}
+
+function branch(event: IpcMainInvokeEvent, input: unknown): OracleConversation | null {
+  mainFrame(event)
+  const { id, upTo } = oracleTurnPointRequest(input)
+  const conv = conversations.getConversation(id)
+  if (!conv) return null
+  const messages = branchSlice(conv.messages, upTo)
+  if (!messages) return null
+  const now = Date.now()
+  // A branch keeps the source thread's title and scope but is its own record: titleSource 'auto'
+  // lets background naming refine it later, and a user rename of either thread never follows.
+  // Retention eviction stays with commitTurn - a branch over the cap is reclaimed on the next turn.
+  const branched: OracleConversation = { id: randomUUID(), title: conv.title, titleSource: 'auto', scope: conv.scope, messages, createdAt: now, updatedAt: now, archived: false }
+  conversations.saveConversation(branched)
+  return branched
+}
+
 function asObject(input: unknown): Record<string, unknown> {
   return (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
 }
@@ -115,6 +162,10 @@ function asObject(input: unknown): Record<string, unknown> {
 export function registerOracleChatIpc(): void {
   ipcMain.handle(ORACLE_CHAT_IPC.chat, chat)
   ipcMain.handle(ORACLE_CHAT_IPC.cancel, (event: IpcMainInvokeEvent): void => { mainFrame(event); active.get(event.sender.id)?.abort() })
+  // The per-answer action bar: both hand back the whole thread (null when it is gone), so the pane
+  // adopts the result and the sidebar refreshes from it.
+  ipcMain.handle(ORACLE_CHAT_IPC.regenerate, regenerate)
+  ipcMain.handle(ORACLE_CHAT_IPC.branch, branch)
   ipcMain.handle(ORACLE_CHAT_IPC.current, (event: IpcMainInvokeEvent): OracleConversation | null => {
     mainFrame(event)
     return conversations.latestConversation() ?? null

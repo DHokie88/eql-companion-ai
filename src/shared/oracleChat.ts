@@ -82,6 +82,10 @@ export const ORACLE_CHAT_IPC = {
   rename: 'oracle:chat:rename',
   archive: 'oracle:chat:archive',
   remove: 'oracle:chat:delete',
+  // The per-answer action bar (owner, 2026-12-17): regenerate re-answers one answer in place;
+  // branch forks a new thread at one answer. Both take { id, upTo } and hand back the whole thread.
+  regenerate: 'oracle:chat:regenerate',
+  branch: 'oracle:chat:branch',
   // A main -> renderer push (not an invoke): fires when background AI naming lands a thread title,
   // so the sidebar and header update without the first answer waiting on the naming call.
   renamed: 'oracle:chat:renamed'
@@ -134,6 +138,41 @@ export function oracleConversationTitle(input: unknown): string {
     throw new Error(`The title is limited to ${MAX_TITLE} characters`)
   }
   return input.trim()
+}
+
+/**
+ * A thread id plus the index of one of its messages: the point a regenerate re-answers or a branch
+ * forks from. Shape-only here - the handlers validate the index against the thread's actual
+ * messages with the pure edits below, so one set of rules guards both operations.
+ */
+export function oracleTurnPointRequest(input: unknown): { id: string; upTo: number } {
+  if (!input || typeof input !== 'object') throw new Error('Invalid conversation')
+  const q = input as Record<string, unknown>
+  const id = oracleConversationId(q.id)
+  if (typeof q.upTo !== 'number' || !Number.isInteger(q.upTo) || q.upTo < 0) throw new Error('Invalid message')
+  return { id, upTo: q.upTo }
+}
+
+/**
+ * Regenerate's pure edit: the question an answer replies to, the history before it, and the prefix
+ * the new answer replaces (everything up to and including the question). Null when `index` is not
+ * an answer that follows a question. Linear-thread semantics: regenerating an answer replaces it
+ * AND everything after it.
+ */
+export function regenerationTarget(messages: readonly OracleChatMessage[], index: number): { question: string; history: OracleChatMessage[]; prefix: OracleChatMessage[] } | null {
+  if (index <= 0 || index >= messages.length) return null
+  if (messages[index].role !== 'assistant' || messages[index - 1].role !== 'user') return null
+  return { question: messages[index - 1].text, history: messages.slice(0, index - 1), prefix: messages.slice(0, index) }
+}
+
+/**
+ * Branch's pure edit: the thread up to AND INCLUDING `upTo`, which must be an answer - a branch
+ * forks a conversation AT an answer, never mid-question. Null for any invalid point.
+ */
+export function branchSlice(messages: readonly OracleChatMessage[], upTo: number): OracleChatMessage[] | null {
+  if (upTo < 0 || upTo >= messages.length) return null
+  if (messages[upTo].role !== 'assistant') return null
+  return messages.slice(0, upTo + 1)
 }
 
 const TITLE_INVISIBLE_RE = /[\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/

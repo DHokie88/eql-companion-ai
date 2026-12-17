@@ -34,6 +34,10 @@ export const oracleApi = {
   renameConversation: (id: string, title: string): Promise<OracleConversation | null> => ipcRenderer.invoke(ORACLE_CHAT_IPC.rename, { id, title }),
   archiveConversation: (id: string, archived: boolean): Promise<OracleConversation | null> => ipcRenderer.invoke(ORACLE_CHAT_IPC.archive, { id, archived }),
   deleteConversation: (id: string): Promise<boolean> => ipcRenderer.invoke(ORACLE_CHAT_IPC.remove, id),
+  // The per-answer action bar: regenerate re-answers one answer in place; branch forks a new thread
+  // at one answer. Both hand back the whole thread (null when it is gone), so the pane adopts it.
+  regenerateOracleTurn: (id: string, upTo: number): Promise<OracleConversation | null> => ipcRenderer.invoke(ORACLE_CHAT_IPC.regenerate, { id, upTo }),
+  branchOracleConversation: (id: string, upTo: number): Promise<OracleConversation | null> => ipcRenderer.invoke(ORACLE_CHAT_IPC.branch, { id, upTo }),
   // Background AI naming pushes the new title when it lands, so the sidebar and header update
   // without waiting on a reload. Returns its own unsubscribe, for useEffect cleanup.
   onConversationRenamed: (cb: (e: ConversationRenamed) => void): (() => void) => {
