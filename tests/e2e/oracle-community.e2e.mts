@@ -123,7 +123,14 @@ try {
   await page.locator('[data-testid="oracle-new-chat"]').click()
   await page.locator('[data-testid="oracle-chat-input"]').fill('What does Journeyman Boots give?')
   await page.locator('[data-testid="oracle-chat-send"]').click()
-  await page.locator('[data-testid="oracle-conversation-row"]').first().click()
+  // The hold-check (critic): the busy contract - the helper text while the turn is in flight -
+  // proves the reply is pending before the detour runs.
+  await page.getByText('An answer is in progress - sending resumes when it lands.').waitFor()
+  // The detour, confirmed (critic): click the anchored thread's row and WAIT for its selection to
+  // land - the active row's ButtonBase carries aria-current - before opening the second unsaved chat.
+  const anchoredRow = page.locator('[data-testid="oracle-conversation-row"]', { hasText: 'Pillar of Fire' })
+  await anchoredRow.click()
+  await anchoredRow.locator('[aria-current="true"]').waitFor()
   await page.locator('[data-testid="oracle-new-chat"]').click()
   assert.equal(await page.locator('[data-testid="oracle-msg-user"]').count(), 0)
   assert.equal(await page.locator('[data-testid="oracle-msg-assistant"]').count(), 0)
