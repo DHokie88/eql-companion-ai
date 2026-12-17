@@ -138,6 +138,13 @@ function NavRowButton({
   )
 }
 
+function RootRows({ view, onSelect }: { view: View; onSelect: (v: View) => void }): JSX.Element {
+  return <List dense disablePadding sx={{ flexShrink: 0 }}>
+    {(['overview', 'patchnotes', 'oracle'] as const).map((id) =>
+      <NavRowButton key={id} row={rowFor(id)} view={view} onSelect={onSelect} />)}
+  </List>
+}
+
 function FeatureRow({ id, favorite = false, favorites, view, onSelect, pin }: {
   id: View; favorite?: boolean; favorites: View[]; view: View; onSelect: (v: View) => void; pin: (v: View) => void
 }): JSX.Element {
@@ -219,8 +226,8 @@ export default function NavDrawer({
         '& .Mui-focusVisible': { outline: '2px solid', outlineColor: 'warning.main', outlineOffset: '-2px' },
       }}
     >
+      <RootRows view={view} onSelect={onSelect} />
       <List dense sx={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
-        {(['overview', 'patchnotes', 'oracle'] as const).map((id) => <NavRowButton key={id} row={rowFor(id)} view={view} onSelect={onSelect} />)}
         {sidebar.favorites.map((id) => <FeatureRow key={id} id={id} favorite favorites={sidebar.favorites} view={view} onSelect={onSelect} pin={pin} />)}
         {message && <Typography role="status" variant="caption" sx={{ display: 'block', px: 2, color: 'warning.main' }}>{message}</Typography>}
         {SECTIONS.map((section) => {
