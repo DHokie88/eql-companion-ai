@@ -65,7 +65,10 @@ export default function MainColumn({
       <GameFileNotice />
       <UiSkinStaleNotice />
       {isGearAreaView(view) && <GearAreaTabs view={view} onSelect={onSelect} />}
-      <Box data-testid="app-content" sx={{ flexGrow: 1, overflow: 'auto', p: 2 }}>
+      {/* position: relative anchors the oracle view's ABSOLUTE FILL (owner report, 2026-12-17:
+          the tab's heading scrolled out of the shell and a phantom scrollbar sat at the window
+          edge). Every other view stays in flow and scrolls this box exactly as before. */}
+      <Box data-testid="app-content" sx={{ flexGrow: 1, overflow: 'auto', p: 2, position: 'relative' }}>
         {/* THE VIEWCONTENT SEAM (JOS-513). `children` IS `App`'s `ViewContent`, so this is that
             seam measured from one component up — which is what lets the render meter mount without
             touching App.tsx at all. The id is the mounted view, so the panel's per-surface row is

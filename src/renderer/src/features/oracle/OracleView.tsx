@@ -12,10 +12,16 @@ import { useOracleChat } from './useOracleChat'
  * ONE box (owner, 2026-12-17): the question input with the search-scope picker, the model picker
  * and the send button in the same surface (manage-models lives at the bottom of the model
  * dropdown); the model list is managed in Preferences.
+ *
+ * The tab ABSOLUTELY FILLS the shell's content box (owner report, 2026-12-17 - the heading had
+ * scrolled out of view and a phantom scrollbar sat at the window edge): `position: absolute` +
+ * `inset: 0` makes the view exactly app-content's box, so it can neither overflow the shell
+ * nor be scrolled out of itself. The 4.5 padding keeps the same total 36px margins the old
+ * 2.5 padding produced inside the shell's own 2px.
  */
 export default function OracleView({ onManageModels }: { onManageModels: () => void }): JSX.Element {
   const chat = useOracleChat()
-  return <Box sx={{ p: 2.5, height: '100%', display: 'flex', flexDirection: 'column', gap: 2.5 }} data-testid="oracle-view">
+  return <Box sx={{ p: 4.5, position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', gap: 2.5 }} data-testid="oracle-view">
     {/* The tab's magic wand in the heading - the same sparkle the nav and every answer wear
         (owner, 2026-12-17: "no cute little magic icon beside ask eq oracle?"). */}
     <Stack direction="row" spacing={1} alignItems="center">
