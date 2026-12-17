@@ -24,7 +24,7 @@ export interface OracleChatProps {
  * The chat pane: the thread title on top, the message column in the middle, and ONE composer box
  * pinned to the bottom (owner, 2026-12-17 - "clean and combined in one box", the way the Hermes
  * app does it): the borderless question input on top, and inside the same rounded container the
- * search-scope picker, the model picker with its manage-models shortcut, and the send button
+ * search-scope picker, the model picker (manage-models lives at the bottom of its dropdown), and the send button
  * beneath. Everything arrives from OracleView's useOracleChat - this component owns only the
  * draft, the one piece of pure typing state - so the sidebar list and this pane never drift apart.
  *

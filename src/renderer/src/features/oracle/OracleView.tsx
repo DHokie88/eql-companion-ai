@@ -8,8 +8,9 @@ import { useOracleChat } from './useOracleChat'
  * The Ask EQ Oracle tab, laid out like a modern assistant: a conversation sidebar beside the chat
  * pane, so threads are one click away and the current one is always visible. useOracleChat owns the
  * state and hands each piece down, keeping sidebar and pane in sync. The composer under the chat is
- * ONE box (owner, 2026-12-17): the question input with the search-scope picker, the model picker and
- * its manage-models shortcut beneath it in the same surface; the model list is managed in Preferences.
+ * ONE box (owner, 2026-12-17): the question input with the search-scope picker, the model picker
+ * and the send button in the same surface (manage-models lives at the bottom of the model
+ * dropdown); the model list is managed in Preferences.
  */
 export default function OracleView({ onManageModels }: { onManageModels: () => void }): JSX.Element {
   const chat = useOracleChat()

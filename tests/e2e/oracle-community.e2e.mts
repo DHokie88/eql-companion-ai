@@ -52,9 +52,11 @@ try {
   await seededRow.first().locator('[data-testid="oracle-conversation-menu"]').click()
   await page.getByRole('menuitem', { name: 'Archive' }).click()
   await seededRow.first().waitFor({ state: 'detached' })
-  // The picker under the chat, and its deep link into the Assistant preferences section.
+  // The picker under the chat; the manage action lives INSIDE the dropdown (owner, like the Hermes
+  // app's model menu) - open it and pick the action row to reach the Assistant section.
   await page.locator('[data-testid="oracle-model-picker"]').waitFor()
-  await page.locator('[data-testid="oracle-model-manage"]').click()
+  await page.locator('[data-testid="oracle-model-select"]').locator('[role="combobox"], [role="button"]').first().click()
+  await page.getByRole('option', { name: 'Manage models…' }).click()
   await page.locator('[data-testid="pref-assistant-row"]').first().waitFor()
   assert.match(await page.locator('[data-testid="pref-assistant-row"]').first().innerText(), /qwen4/)
   // Retype the migrated model through the card: an unreachable computer, so every later answer is
