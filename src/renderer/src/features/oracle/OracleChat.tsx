@@ -6,7 +6,7 @@ import type { OracleChatMessage, OracleConversation } from '@shared/oracleChat'
 import { scopeLabels } from './oracleUi'
 import { MessageList } from './ChatMessage'
 import { ModelPicker } from './ModelPicker'
-import { ThreadTracker } from './ThreadTracker'
+import { ThreadTracker, TRACKER_GUTTER } from './ThreadTracker'
 
 export interface OracleChatProps {
   conversation: OracleConversation | null
@@ -32,9 +32,13 @@ export interface OracleChatProps {
  *
  * The thread, its title and the composer share ONE centered content column (owner alignment
  * review, 2026-12-17 - "cleaner if the bottom text box aligns with the text above"): every edge -
- * title, message text, citations, the scrollbar and the composer box - lines up on the same two
- * margins, instead of the composer sprawling to the pane edge while a per-message cap held the
- * text in a narrower strip. User bubbles keep their right-aligned chat convention inside the column.
+ * title, message text, citations and the composer box - lines up on the same two margins. The
+ * thread tracker reserves a fixed 22px gutter (TRACKER_GUTTER) that the composer and the error
+ * banner reserve with it, so content aligns with the CONVERSATION, never with the bars at the
+ * edge (owner, 2026-12-17: "see how the text box lines up with the bars - NOT the conversation";
+ * the Hermes app aligns the text box with the conversation). The message list carries no native
+ * scrollbar - the tracker is its scroll UI - so text, composer and tracker are the only lines on
+ * that side. User bubbles keep their right-aligned chat convention inside the column.
  *
  * The question being answered is echoed as a user bubble the moment it is submitted (critic,
  * 2026-12-17), so the thread always shows what was asked; when the turn commits, main's copy of
@@ -75,10 +79,10 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
         <MessageList messages={messages} busy={busy} onCancel={onCancel} onOpenError={onError} listRef={listRef} />
         <ThreadTracker listRef={listRef} messages={messages} />
       </Stack>
-      {error && <Alert severity="error" onClose={() => onError('')}>{error}</Alert>}
+      {error && <Alert severity="error" onClose={() => onError('')} sx={{ mr: `${TRACKER_GUTTER}px` }}>{error}</Alert>}
       {/* ONE composer box: the input on top, every control beneath it in the same rounded surface -
           no detached button, no separate picker strip (owner's review of the live app, 2026-12-17). */}
-      <Paper variant="outlined" sx={{ borderRadius: 2, px: 1.5, py: 1, '&:focus-within': { borderColor: 'primary.main' } }}>
+      <Paper variant="outlined" sx={{ borderRadius: 2, px: 1.5, py: 1, mr: `${TRACKER_GUTTER}px`, '&:focus-within': { borderColor: 'primary.main' } }}>
         <TextField multiline minRows={1} maxRows={6} fullWidth variant="standard"
           placeholder="Ask EQ Oracle… (Enter to send, Shift+Enter for a new line)" value={draft}
           onChange={e => setDraft(e.target.value)}

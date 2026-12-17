@@ -20,6 +20,12 @@ one tick per message - yours wider than the answers' - a thumb for your position
 at the base that brightens at the latest turn, and a jump-to-latest pill once you scroll away from
 it. Ticks jump within the thread itself; the tracker never moves the page.
 
+The rail reserves a fixed gutter that the composer and any banner also reserve, so every content
+edge aligns with the conversation text and never with the bars (owner, 2026-12-17: "see how the
+text box lines up with the bars - NOT the conversation" - the Hermes app aligns the text box with
+the conversation). The message list carries no native scrollbar - the tracker is its scroll UI -
+and the thread rail's own scrollbar stays faint and gold-tinted.
+
 Behavior worth knowing: a short follow-up ("And what about that?") that carries
 no searchable terms of its own is resolved against the thread’s recent questions,
 so conversation context carries across dependent turns; a question that carries

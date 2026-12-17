@@ -9,6 +9,15 @@ const TRACK_TOP = 4
 const TRACK_BOTTOM = 30
 const AT_BOTTOM_PX = 24
 
+/** The rail is 18px wide and the row between the message list and the rail uses a 4px gap, so any
+ *  content that must line up with the MESSAGE TEXT reserves 22px on the right (owner alignment
+ *  report, 2026-12-17: the composer was lining up with the bars instead of the conversation).
+ *  OracleChat gives the composer and the error banner the same margin, and the rail always renders
+ *  - empty when the thread fits - so the gutter never jumps as threads grow. */
+export const TRACKER_RAIL_WIDTH = 18
+export const TRACKER_ROW_GAP = 4
+export const TRACKER_GUTTER = TRACKER_RAIL_WIDTH + TRACKER_ROW_GAP
+
 interface ThreadMetrics {
   progress: number
   atBottom: boolean
@@ -59,7 +68,9 @@ function useThreadMetrics(listRef: RefObject<HTMLDivElement | null>, count: numb
  * thread has moved away from it. Ticks jump through the list's OWN scrollTo; the rail only exists
  * once the thread actually overflows, so short threads stay clean. Restyled the same day to the
  * Hermes look the owner pointed at: a faint ruler of low-opacity gold-tinted marks, a translucent
- * thumb, a softened base accent and pill - out of the way, in the owner's color scheme.
+ * thumb, a softened base accent and pill - out of the way, in the owner's color scheme. The rail
+ * plus the row gap form TRACKER_GUTTER, the fixed reservation OracleChat gives the composer and
+ * banners so content aligns with the CONVERSATION text, never with the bars (owner, 2026-12-17).
  */
 export function ThreadTracker({ listRef, messages }: { listRef: RefObject<HTMLDivElement | null>; messages: OracleChatMessage[] }): JSX.Element | null {
   const metrics = useThreadMetrics(listRef, messages.length)
@@ -72,7 +83,9 @@ export function ThreadTracker({ listRef, messages }: { listRef: RefObject<HTMLDi
     observer.observe(el)
     return () => observer.disconnect()
   }, [metrics.overflowing])
-  if (!metrics.overflowing || messages.length === 0) return null
+  // The rail ALWAYS renders - empty when the thread fits - so the gutter the composer and banners
+  // reserve (TRACKER_GUTTER) never jumps when a short thread grows into a long one.
+  const showTracker = metrics.overflowing && messages.length > 0
   const count = messages.length
   const trackH = Math.max(0, railH - TRACK_TOP - TRACK_BOTTOM)
   const tops = tickTops(count, trackH)
@@ -83,24 +96,26 @@ export function ThreadTracker({ listRef, messages }: { listRef: RefObject<HTMLDi
     if (!list || !el) return
     list.scrollTo({ top: clampScrollTop(el.offsetTop - 12, list.scrollHeight - list.clientHeight), behavior: 'smooth' })
   }
-  return <Box ref={railRef} sx={{ width: 18, flexShrink: 0, position: 'relative' }} data-testid="oracle-thread-tracker">
-    <Box sx={{ position: 'absolute', top: TRACK_TOP, bottom: TRACK_BOTTOM, left: '50%', width: '1px', transform: 'translateX(-50%)', bgcolor: 'divider', opacity: 0.5 }} />
-    {railH > 0 && messages.map((m, i) => <ButtonBase key={m.id} onClick={() => jumpTo(i)} data-testid="oracle-tracker-tick"
-      aria-label={`Jump to message ${i + 1} of ${count}: ${m.role === 'user' ? 'your question' : 'assistant answer'}`}
-      title={`${m.role === 'user' ? 'You' : 'Oracle'} - message ${i + 1} of ${count}`}
-      sx={{
-        position: 'absolute', left: '50%', top: TRACK_TOP + (tops[i] ?? 0), transform: 'translate(-50%, -50%)',
-        width: m.role === 'user' ? 8 : 5, height: 2, borderRadius: 1,
-        bgcolor: (theme) => alpha(theme.palette.primary.main, m.role === 'user' ? 0.4 : 0.18),
-        transition: 'width 120ms ease, background-color 120ms ease',
-        '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.85), width: 12 }
-      }} />)}
-    {railH > 0 && <Box sx={{ position: 'absolute', left: 1, top: TRACK_TOP + thumb.top, width: 3, height: thumb.height, borderRadius: 2, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.4) }} data-testid="oracle-tracker-position" />}
-    <Box sx={{ position: 'absolute', left: 4, right: 4, bottom: 2, height: 2, borderRadius: 1, bgcolor: (theme) => alpha(theme.palette.primary.main, metrics.atBottom ? 0.35 : 0.12) }} data-testid="oracle-tracker-base" />
-    {!metrics.atBottom && <IconButton size="small" onClick={() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })}
-      aria-label="Jump to latest" title="Jump to latest" data-testid="oracle-scroll-bottom"
-      sx={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', p: 0.5, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.15), color: (theme) => alpha(theme.palette.primary.main, 0.9), '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.3) } }}>
-      <ArrowDownwardIcon fontSize="small" />
-    </IconButton>}
+  return <Box ref={railRef} sx={{ width: TRACKER_RAIL_WIDTH, flexShrink: 0, position: 'relative' }} data-testid="oracle-thread-tracker">
+    {showTracker && <>
+      <Box sx={{ position: 'absolute', top: TRACK_TOP, bottom: TRACK_BOTTOM, left: '50%', width: '1px', transform: 'translateX(-50%)', bgcolor: 'divider', opacity: 0.5 }} />
+      {railH > 0 && messages.map((m, i) => <ButtonBase key={m.id} onClick={() => jumpTo(i)} data-testid="oracle-tracker-tick"
+        aria-label={`Jump to message ${i + 1} of ${count}: ${m.role === 'user' ? 'your question' : 'assistant answer'}`}
+        title={`${m.role === 'user' ? 'You' : 'Oracle'} - message ${i + 1} of ${count}`}
+        sx={{
+          position: 'absolute', left: '50%', top: TRACK_TOP + (tops[i] ?? 0), transform: 'translate(-50%, -50%)',
+          width: m.role === 'user' ? 8 : 5, height: 2, borderRadius: 1,
+          bgcolor: (theme) => alpha(theme.palette.primary.main, m.role === 'user' ? 0.4 : 0.18),
+          transition: 'width 120ms ease, background-color 120ms ease',
+          '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.85), width: 12 }
+        }} />)}
+      {railH > 0 && <Box sx={{ position: 'absolute', left: 1, top: TRACK_TOP + thumb.top, width: 3, height: thumb.height, borderRadius: 2, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.4) }} data-testid="oracle-tracker-position" />}
+      <Box sx={{ position: 'absolute', left: 4, right: 4, bottom: 2, height: 2, borderRadius: 1, bgcolor: (theme) => alpha(theme.palette.primary.main, metrics.atBottom ? 0.35 : 0.12) }} data-testid="oracle-tracker-base" />
+      {!metrics.atBottom && <IconButton size="small" onClick={() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })}
+        aria-label="Jump to latest" title="Jump to latest" data-testid="oracle-scroll-bottom"
+        sx={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', p: 0.5, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.15), color: (theme) => alpha(theme.palette.primary.main, 0.9), '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.3) } }}>
+        <ArrowDownwardIcon fontSize="small" />
+      </IconButton>}
+    </>}
   </Box>
 }

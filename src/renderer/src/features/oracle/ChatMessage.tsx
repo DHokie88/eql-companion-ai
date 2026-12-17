@@ -3,7 +3,6 @@ import { Box, Button, Chip, CircularProgress, Stack, Typography } from '@mui/mat
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
 import type { OracleChatMessage } from '@shared/oracleChat'
 import { OracleCitations } from './OracleCitations'
-import { faintScrollbarSx } from './oracleUi'
 
 /** One user turn: a right-aligned bubble, the way every modern chatbot draws the person asking.
  *  `index` anchors this message's tick on the thread tracker rail. */
@@ -51,7 +50,11 @@ export function MessageList({ messages, busy, onCancel, onOpenError, listRef }: 
     const el = listRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [messages.length, listRef])
-  return <Box ref={listRef} sx={{ flex: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: 2, position: 'relative', ...faintScrollbarSx }} data-testid="oracle-messages">
+  // No native scrollbar on this list: the thread tracker IS its scroll UI (thumb, ticks,
+  // jump-to-latest), and hiding the bar lets the message text share ONE right edge with the
+  // composer (owner alignment report, 2026-12-17 - "the text box lines up with the bars -
+  // NOT the conversation").
+  return <Box ref={listRef} sx={{ flex: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: 2, position: 'relative', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }} data-testid="oracle-messages">
     {messages.length === 0 && !busy && <Typography color="text.secondary" sx={{ mt: 1 }}>Ask about EQL. Answers use saved references and cite the evidence. Your live character, inventory and combat state are not included.</Typography>}
     {messages.map((m, index) => m.role === 'user'
       ? <UserMessage key={m.id} text={m.text} index={index} />
