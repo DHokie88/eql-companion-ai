@@ -20,11 +20,12 @@ one tick per message - yours wider than the answers' - a thumb for your position
 at the base that brightens at the latest turn, and a jump-to-latest pill once you scroll away from
 it. Ticks jump within the thread itself; the tracker never moves the page.
 
-The rail reserves a fixed gutter that the composer and any banner also reserve, so every content
-edge aligns with the conversation text and never with the bars (owner, 2026-12-17: "see how the
-text box lines up with the bars - NOT the conversation" - the Hermes app aligns the text box with
-the conversation). The message list carries no native scrollbar - the tracker is its scroll UI -
-and the thread rail's own scrollbar stays faint and gold-tinted.
+The title, the messages and the composer share one centered content geometry, and the message list
+spans the full pane width inside it: the faint scrollbar sits flush at the window edge and the
+tracker rail is pinned just inside it, OUTSIDE the text column - the Hermes arrangement (owner,
+2026-12-17: "your scroll bar is on the OUTSIDE of the ticker near window edge? See how the ticker
+is out there as well? ... little ticks not monster ticks"). The ticks are hairline dashes and the
+text keeps a 40px side margin, so it never rides under the bars.
 
 Answers render as the markdown the model writes - headings, bold, lists, tables, code and
 gold-quoted blockquotes - through react-markdown, which builds React elements and never renders

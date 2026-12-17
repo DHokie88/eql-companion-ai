@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { OracleChatMessage } from '@shared/oracleChat'
 import { OracleCitations } from './OracleCitations'
+import { contentColumnSx, faintScrollbarSx } from './oracleUi'
 
 /** One user turn: a right-aligned bubble, the way every modern chatbot draws the person asking.
  *  TONAL gold, not a solid slab (owner's harsh review, 2026-12-17: gold in five places "stops
@@ -99,19 +100,22 @@ export function MessageList({ messages, busy, onCancel, onOpenError, listRef }: 
     const el = listRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [messages.length, listRef])
-  // No native scrollbar on this list: the thread tracker IS its scroll UI (thumb, ticks,
-  // jump-to-latest), and hiding the bar lets the message text share ONE right edge with the
-  // composer (owner alignment report, 2026-12-17 - "the text box lines up with the bars -
-  // NOT the conversation").
-  return <Box ref={listRef} sx={{ flex: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: 2, position: 'relative', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }} data-testid="oracle-messages">
-    {messages.length === 0 && !busy && <Typography color="text.secondary" sx={{ mt: 1 }}>Ask about EQL. Answers use saved references and cite the evidence. Your live character, inventory and combat state are not included.</Typography>}
-    {messages.map((m, index) => m.role === 'user'
-      ? <UserMessage key={m.id} text={m.text} index={index} />
-      : <AssistantMessage key={m.id} message={m} onOpenError={onOpenError} index={index} />)}
-    {busy && <Stack direction="row" spacing={1} alignItems="center" role="status" data-testid="oracle-chat-waiting">
-      <CircularProgress size={16} />
-      <Typography variant="body2" color="text.secondary">Searching references and asking the local model…</Typography>
-      <Button size="small" onClick={onCancel}>Stop</Button>
-    </Stack>}
+  // The list spans the FULL pane width so its faint scrollbar sits flush at the window edge - the
+  // Hermes arrangement (owner, 2026-12-17: "your scroll bar is on the OUTSIDE of the ticker near
+  // window edge? See how the ticker is out there as well?"). The messages ride a centered column
+  // INSIDE the scroller, sharing one geometry with the title and the composer; the 40px side
+  // padding keeps text clear of the edge bars on narrow windows.
+  return <Box ref={listRef} sx={{ flex: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain', position: 'relative', ...faintScrollbarSx }} data-testid="oracle-messages">
+    <Box sx={{ ...contentColumnSx, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {messages.length === 0 && !busy && <Typography color="text.secondary" sx={{ mt: 1 }}>Ask about EQL. Answers use saved references and cite the evidence. Your live character, inventory and combat state are not included.</Typography>}
+      {messages.map((m, index) => m.role === 'user'
+        ? <UserMessage key={m.id} text={m.text} index={index} />
+        : <AssistantMessage key={m.id} message={m} onOpenError={onOpenError} index={index} />)}
+      {busy && <Stack direction="row" spacing={1} alignItems="center" role="status" data-testid="oracle-chat-waiting">
+        <CircularProgress size={16} />
+        <Typography variant="body2" color="text.secondary">Searching references and asking the local model…</Typography>
+        <Button size="small" onClick={onCancel}>Stop</Button>
+      </Stack>}
+    </Box>
   </Box>
 }

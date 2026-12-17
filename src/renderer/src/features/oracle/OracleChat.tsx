@@ -4,10 +4,10 @@ import { alpha } from '@mui/material/styles'
 import SendIcon from '@mui/icons-material/Send'
 import { ORACLE_KINDS, type OracleScope } from '@shared/oracle'
 import type { OracleChatMessage, OracleConversation } from '@shared/oracleChat'
-import { scopeLabels, quietPillSx } from './oracleUi'
+import { contentColumnSx, contentEdgeColumnSx, quietPillSx, scopeLabels } from './oracleUi'
 import { MessageList } from './ChatMessage'
 import { ModelPicker } from './ModelPicker'
-import { ThreadTracker, TRACKER_GUTTER } from './ThreadTracker'
+import { ThreadTracker } from './ThreadTracker'
 
 export interface OracleChatProps {
   conversation: OracleConversation | null
@@ -31,15 +31,12 @@ export interface OracleChatProps {
  * only the draft, the one piece of pure typing state - so the sidebar list and this pane never
  * drift apart.
  *
- * The thread, its title and the composer share ONE centered content column (owner alignment
- * review, 2026-12-17 - "cleaner if the bottom text box aligns with the text above"): every edge -
- * title, message text, citations and the composer box - lines up on the same two margins. The
- * thread tracker reserves a fixed 22px gutter (TRACKER_GUTTER) that the composer and the error
- * banner reserve with it, so content aligns with the CONVERSATION, never with the bars at the
- * edge (owner, 2026-12-17: "see how the text box lines up with the bars - NOT the conversation";
- * the Hermes app aligns the text box with the conversation). The message list carries no native
- * scrollbar - the tracker is its scroll UI - so text, composer and tracker are the only lines on
- * that side. User bubbles keep their right-aligned chat convention inside the column.
+ * The thread, its title and the composer share ONE content geometry (contentColumnSx): every text
+ * edge lines up, and the message list spans the FULL pane width inside it so its faint scrollbar
+ * sits flush at the window edge while the tracker rides the edge OUTSIDE the text - the Hermes
+ * arrangement (owner, 2026-12-17: "See how your scroll bar is on the OUTSIDE of the ticker near
+ * window edge? See how the ticker is out there as well? ... little ticks not monster ticks").
+ * User bubbles keep their right-aligned chat convention inside the column.
  *
  * The question being answered is echoed as a user bubble the moment it is submitted (critic,
  * 2026-12-17), so the thread always shows what was asked; when the turn commits, main's copy of
@@ -72,19 +69,24 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
     : conversation?.messages ?? []
   return <Stack direction="column" spacing={1} sx={{ flex: 1, minHeight: 0 }} data-testid="oracle-chat">
     <Box aria-live="polite" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' }}>{announcement}</Box>
-    {/* ONE content column: title, thread and composer share the same centered edges - the whole
-        pane reads as one document, the way the Hermes app's conversation does. */}
-    <Stack direction="column" spacing={1} sx={{ flex: 1, minHeight: 0, width: '100%', maxWidth: 1200, mx: 'auto' }}>
-      {conversation && <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 320 }}>{conversation.title}</Typography>}
-      <Stack direction="row" spacing={0.5} sx={{ flex: 1, minHeight: 0 }}>
-        <MessageList messages={messages} busy={busy} onCancel={onCancel} onOpenError={onError} listRef={listRef} />
-        <ThreadTracker listRef={listRef} messages={messages} />
-      </Stack>
-      {error && <Alert severity="error" onClose={() => onError('')} sx={{ mr: `${TRACKER_GUTTER}px` }}>{error}</Alert>}
+    {/* ONE content geometry (contentColumnSx) for title, messages and composer: every text edge
+        lines up, and the message list spans the FULL pane width inside it so its faint scrollbar
+        sits flush at the window edge while the tracker rides the edge OUTSIDE the text. */}
+    {conversation && <Box sx={contentColumnSx}>
+      <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 320 }}>{conversation.title}</Typography>
+    </Box>}
+    <Box sx={{ flex: 1, minHeight: 0, display: 'flex', position: 'relative' }}>
+      <MessageList messages={messages} busy={busy} onCancel={onCancel} onOpenError={onError} listRef={listRef} />
+      <ThreadTracker listRef={listRef} messages={messages} />
+    </Box>
+    {error && <Box sx={contentColumnSx}>
+      <Alert severity="error" onClose={() => onError('')}>{error}</Alert>
+    </Box>}
       {/* ONE composer box: the input on top, every control beneath it in the same rounded surface -
           no detached button, no separate picker strip (owner's review of the live app, 2026-12-17). */}
       <Paper variant="outlined" sx={{
-        borderRadius: 2, px: 1.5, py: 1, mr: `${TRACKER_GUTTER}px`,
+        ...contentEdgeColumnSx,
+        borderRadius: 2, px: 1.5, py: 1,
         // position: relative makes THIS box the containing block for the gradient hairline below -
         // without it the ::after resolves against oracle-view (absolute + overflow hidden) and gets
         // clipped outside the tab (caught by the live capture, 2026-12-17).
@@ -130,6 +132,5 @@ export function OracleChat({ conversation, scope, onScopeChange, busy, pending, 
           </Button>
         </Stack>
       </Paper>
-    </Stack>
   </Stack>
 }

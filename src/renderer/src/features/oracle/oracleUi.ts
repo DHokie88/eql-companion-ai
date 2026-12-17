@@ -54,3 +54,26 @@ export const quietPillSx: CSSObject = {
     '&:hover': { bgcolor: 'action.selected' }
   }
 }
+
+/**
+ * The oracle pane's ONE content geometry (owner, 2026-12-17 - "See how your scroll bar is on the
+ * OUTSIDE of the ticker near window edge? See how the ticker is out there as well?"): the title,
+ * the message column and the composer all ride this centered box so every text edge lines up, and
+ * the bars (tracker, scrollbar) live OUTSIDE it at the window edge. The 40px side padding keeps
+ * text clear of the edge bars when the window is too narrow for dead space.
+ */
+export const contentColumnSx: CSSObject = {
+  width: '100%',
+  maxWidth: 1200,
+  mx: 'auto',
+  pl: '40px',
+  pr: '40px'
+}
+
+/** The text column's exact box - for elements whose BORDER must align with the text edges (the
+ *  composer Paper): the column minus its side padding on both sides (1200 - 2x40). */
+export const contentEdgeColumnSx: CSSObject = {
+  width: '100%',
+  maxWidth: 1120,
+  mx: 'auto'
+}
