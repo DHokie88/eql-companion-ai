@@ -48,13 +48,21 @@ function usePastedScreenshot(onError: (message: string) => void): {
 function AttachmentChip({ attachment, onRemove }: { attachment: OracleChatAttachment | null; onRemove: () => void }): JSX.Element | null {
   if (!attachment) return null
   return <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.75, minWidth: 0 }} data-testid="oracle-chat-attachment">
-    <Box component="img" src={attachment.dataUrl} alt="Pasted screenshot"
-      sx={{ height: 44, width: 'auto', maxWidth: 180, borderRadius: 1, border: '1px solid', borderColor: 'divider', display: 'block' }} />
+    {/* The remove X rides the thumbnail's CORNER - the owner hovered and clicked the image and
+        could not find it beside the name (2026-12-17: "I hover and/or click the image I don't see
+        the close/delete x to remove it currently"). Always visible, never hover-gated, and where
+        every chat app puts it: the corner of the picture itself. */}
+    <Box sx={{ position: 'relative', flexShrink: 0 }}>
+      <Box component="img" src={attachment.dataUrl} alt="Pasted screenshot"
+        sx={{ height: 44, width: 'auto', maxWidth: 180, borderRadius: 1, border: '1px solid', borderColor: 'divider', display: 'block' }} />
+      <IconButton onClick={onRemove} aria-label="Remove the pasted screenshot" data-testid="oracle-chat-attachment-remove"
+        sx={{ position: 'absolute', top: -8, right: -8, width: 22, height: 22, padding: 0,
+          bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', boxShadow: 2,
+          color: 'text.secondary', '&:hover': { color: 'primary.main', bgcolor: 'action.hover' } }}>
+        <CloseIcon sx={{ fontSize: 14 }} />
+      </IconButton>
+    </Box>
     <Typography variant="caption" color="text.secondary" noWrap sx={{ flex: 1, minWidth: 0 }}>{attachment.name}</Typography>
-    <IconButton size="small" onClick={onRemove} aria-label="Remove the pasted screenshot"
-      data-testid="oracle-chat-attachment-remove" sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main' } }}>
-      <CloseIcon fontSize="small" />
-    </IconButton>
   </Stack>
 }
 
