@@ -3,6 +3,7 @@ import {
   Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton, Menu,
   MenuItem, Paper, Stack, TextField, Typography
 } from '@mui/material'
+import { alpha } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline'
@@ -38,7 +39,7 @@ function ConversationRow({ convo, active, onSelect, onRename, onArchive, onDelet
   }
 
   return <Paper variant="outlined" onClick={onSelect} data-testid="oracle-conversation-row"
-    sx={{ p: 1, cursor: 'pointer', borderColor: active ? 'primary.main' : 'divider', bgcolor: active ? 'action.selected' : 'transparent', '&:hover': { bgcolor: active ? 'action.selected' : 'action.hover' } }}>
+    sx={{ p: 1, cursor: 'pointer', borderColor: active ? (theme) => alpha(theme.palette.primary.main, 0.55) : 'divider', bgcolor: active ? 'action.selected' : 'transparent', '&:hover': { bgcolor: active ? 'action.selected' : 'action.hover' } }}>
     {editing ? <TextField size="small" fullWidth autoFocus value={editValue} onClick={e => e.stopPropagation()}
       onChange={e => setEditValue(e.target.value)}
       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commitRename() } else if (e.key === 'Escape') { e.preventDefault(); setEditing(false) } }}
@@ -80,7 +81,8 @@ export function ConversationList({ conversations, activeId, pruned, onSelect, on
   const askDelete = (id: string): void => setPendingDelete(conversations.find(c => c.id === id) ?? null)
   const confirmDelete = (): void => { if (pendingDelete) onDelete(pendingDelete.id); setPendingDelete(null) }
   return <Stack direction="column" spacing={1} sx={{ width: 280, flexShrink: 0, borderRight: '1px solid', borderColor: 'divider', paddingRight: 2 }} data-testid="oracle-conversations">
-    <Button variant="contained" startIcon={<AddIcon />} onClick={onNew} fullWidth data-testid="oracle-new-chat">New chat</Button>
+    <Button variant="contained" startIcon={<AddIcon />} onClick={onNew} fullWidth data-testid="oracle-new-chat"
+      sx={{ bgcolor: (theme) => alpha(theme.palette.primary.main, 0.16), color: 'primary.main', boxShadow: 'none', '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.26) }, '&:active': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.32) } }}>New chat</Button>
     <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: 1, ...faintScrollbarSx }}>
       {conversations.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>No conversations yet. Ask EQ Oracle a question to start one.</Typography>}
       {conversations.map(c => <ConversationRow key={c.id} convo={c} active={c.id === activeId} onSelect={() => onSelect(c.id)} onRename={onRename} onArchive={onArchive} onDelete={askDelete} />)}

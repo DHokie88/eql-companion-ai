@@ -1,6 +1,6 @@
 import { useEffect, type JSX, type RefObject } from 'react'
 import { Box, Button, Chip, CircularProgress, Stack, Typography } from '@mui/material'
-import { type CSSObject } from '@mui/material/styles'
+import { alpha, type CSSObject } from '@mui/material/styles'
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -8,9 +8,12 @@ import type { OracleChatMessage } from '@shared/oracleChat'
 import { OracleCitations } from './OracleCitations'
 
 /** One user turn: a right-aligned bubble, the way every modern chatbot draws the person asking.
+ *  TONAL gold, not a solid slab (owner's harsh review, 2026-12-17: gold in five places "stops
+ *  feeling premium and feels decorative"; a solid bubble cropped by the scroll top read as a stray
+ *  gold bar). The confident accents stay on the send button and the composer hairline.
  *  `index` anchors this message's tick on the thread tracker rail. */
 export function UserMessage({ text, index }: { text: string; index: number }): JSX.Element {
-  return <Box data-testid="oracle-msg-user" data-msg-index={index} sx={{ alignSelf: 'flex-end', maxWidth: '85%', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 2, px: 1.5, py: 1 }}>
+  return <Box data-testid="oracle-msg-user" data-msg-index={index} sx={{ alignSelf: 'flex-end', maxWidth: '85%', bgcolor: (theme) => alpha(theme.palette.primary.main, 0.14), color: 'text.primary', border: '1px solid', borderColor: (theme) => alpha(theme.palette.primary.main, 0.22), borderRadius: 2, px: 1.5, py: 1 }}>
     <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{text}</Typography>
   </Box>
 }
