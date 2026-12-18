@@ -36,7 +36,7 @@ const STEP_STEMS: Readonly<Record<StepId, readonly Stem[]>> = {
   upgrades: [
     { words: [
       'upgrade', 'better', 'best', 'swap', 'slot', 'bis', 'farm', 'drop', 'proc', 'stat',
-      'weapon', 'armor', 'armour', 'item', 'replace', 'gain', 'worth', 'tier'
+      'weapon', 'armor', 'armour', 'item', 'replace', 'gains', 'gained', 'worth', 'tier'
     ] }
   ],
   epic: [{ words: ['epic'] }],
@@ -67,7 +67,13 @@ export function questionFocus(question: string): StepId[] {
 
 function admits(stem: Stem, q: string): boolean {
   if (stem.re?.test(q)) return true
-  return (stem.words ?? []).some((word) => q.includes(word))
+  // A stem admits when it starts at a word boundary; inflected forms still
+  // admit ('drop' -> 'drops'/'dropped', 'upgrade' -> 'upgrades'), but 'gain'
+  // never fires inside 'against' because it does not start a word there.
+  return (stem.words ?? []).some((word) => {
+    if (!/^[a-z]+$/.test(word)) return q.includes(word)
+    return new RegExp(`(?:^|[^a-z])${word}`, 'u').test(q)
+  })
 }
 
 /**

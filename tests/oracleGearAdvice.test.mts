@@ -9,145 +9,37 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { ClassAbbr } from '../src/shared/classCombo'
+import { emptyLoadoutBook } from '../src/shared/loadouts'
 import { EPIC_FACTS } from '../src/shared/epics'
-import type { GearRow } from '../src/shared/planner/gear'
 import type { ExaltPlan } from '../src/shared/planner/types'
-import { EMPTY_WISHLIST } from '../src/shared/planner/wishlist'
 import type { AaCatalogData } from '../src/shared/aaCatalog'
 import type { ProgressionSnap } from '../src/shared/progressionTypes'
-import type { QuestData } from '../src/shared/questTypes'
 import type { SkyOverlayPayload } from '../src/shared/skyQuestOverlay'
-import type { ProgressState } from '../src/shared/progressState'
-import {
-  parseItemName,
-  parsePlace,
-  type InventoryDump,
-  type InventoryEntry
-} from '../src/shared/outputs/inventory'
-import type { LoadedInventoryDump } from '../src/main/outputs/index'
-import { gearEvidence } from '../src/main/oracle/gearAdvice/index'
-import type { GearEvidenceDeps, GearEvidenceRecord } from '../src/main/oracle/gearAdvice/index'
+import { defaultGearEvidenceDeps, gearEvidence } from '../src/main/oracle/gearAdvice/index'
 import { depGap, depOk } from '../src/main/oracle/gearAdvice/types'
 import { MAX_TEXT } from '../src/main/oracle/gearAdvice/records'
+import {
+  combo, EMPTY_PROGRESS, epicDeps, findByTitle, gapDeps, gearIndex, gearRow,
+  OFF_CLASS_HEAD, STRONG_HEAD, upgradesDeps, WEAK_HEAD
+} from './oracleGearAdviceFixtures.mjs'
 
-// ---------------------------------------------------------------------------------------------
-// FIXTURES
-// ---------------------------------------------------------------------------------------------
-
-function gapDeps(): GearEvidenceDeps & { calls: string[] } {
+test('no selected character cannot read or publish another export, focus or saved plan', async () => {
+  const deps = upgradesDeps()
+  deps.getActiveCharacter = async () => depOk(null, 'session')
   const calls: string[] = []
-  const gap = <T,>(source: string) => async (): Promise<ReturnType<typeof depGap<T>>> => {
-    calls.push(source)
-    return depGap<T>(source, `synthetic gap for ${source}`)
+  for (const name of ['loadInventoryDump', 'outputStatus', 'currentWornFocus', 'getPlans', 'getProgress'] as const) {
+    deps[name] = async () => { calls.push(name); return depGap('runtime', 'unexpected read') }
   }
-  return {
-    calls,
-    getActiveCharacter: gap('session'),
-    activeCharId: gap('session'),
-    outputStatus: gap('outputs'),
-    loadInventoryDump: gap('outputs'),
-    getPlans: gap('storePlans'),
-    getProgress: gap('store'),
-    currentWornFocus: gap('wornFocus'),
-    readGearIndex: gap('gearIndex'),
-    loadQuestCatalog: gap('quests'),
-    loadAaCatalog: gap('aaCatalog'),
-    readAaState: gap('aaState'),
-    readProgressionSnap: gap('progression'),
-    readSkyRows: gap('sky'),
-    readLootRows: gap('loot')
-  }
-}
-
-function gearRow(name: string, slots: GearRow['slots'], stats: GearRow['stats'], classes: GearRow['classes'] = []): GearRow {
-  return {
-    key: name.toLowerCase(),
-    name,
-    searchKey: name.toLowerCase(),
-    slots,
-    classes,
-    races: ['ALL'],
-    flags: [],
-    quest: false,
-    playerCrafted: false,
-    stats,
-    effects: []
-  }
-}
-
-function gearIndex(rows: GearRow[]) {
-  return {
-    version: 1,
-    scrapedAt: '2026-12-01',
-    rows,
-    stats: {
-      pages: rows.length,
-      aliasKeys: 0,
-      slotless: 0,
-      duplicatePages: 0,
-      weaponRows: 0,
-      effectRows: 0,
-      spellJoined: 0,
-      socketless: 0,
-      voidSynthRows: 0,
-      statValues: 0,
-      percentValues: 0,
-      rangeTexts: 0,
-      eraDerivedRows: 0,
-      qualifiedDamageRows: 0,
-      qualifiedDamageLines: {},
-      unindexedStatKeys: {},
-      unreadableStatKeys: {},
-      unknownSlotTokens: []
-    },
-    itemTypeIndex: null
-  }
-}
-
-function entry(location: string, name: string, count = 1): InventoryEntry {
-  return {
-    section: 'Location',
-    location,
-    place: parsePlace(location),
-    path: [],
-    name,
-    parsedName: parseItemName(name),
-    itemId: 0,
-    count,
-    slots: 0,
-    empty: false,
-    children: [],
-    orphan: false,
-    line: 0
-  }
-}
-
-function loadedDump(entries: InventoryEntry[]): LoadedInventoryDump {
-  const dump: InventoryDump = {
-    items: entries,
-    keyRing: [],
-    unknownSections: [],
-    malformed: [],
-    sections: ['Location'],
-    sectionShapes: { Location: 'items' }
-  }
-  return { path: '/synthetic/inventory.txt', loadedAt: '2026-12-17T00:00:00.000Z', dump }
-}
-
-function exaltPlan(classes: ClassAbbr[], name = 'War plan'): ExaltPlan {
-  return { id: 'p1', name, classes, createdAt: 0, updatedAt: 0, slots: {} }
-}
-
-const EMPTY_PROGRESS: ProgressState = {
-  inventory: {},
-  completedQuests: []
-}
-
-function findByTitle(records: readonly GearEvidenceRecord[], title: string): GearEvidenceRecord | undefined {
-  return records.find((r) => r.title === title)
-}
-
+  const rows = await gearEvidence('what am I wearing and what gear upgrades should I get', new AbortController().signal, deps)
+  assert.deepEqual(calls, [])
+  assert.ok(!rows.some(row => ['character', 'notes'].includes(row.kind) && /Val[or]|Equipped items|Saved/.test(row.text)))
+  assert.ok(rows.every(row => row.kind === 'notes' && /no active character/i.test(row.text)))
+})
+test('find fights against a named mob is not an equipment or progression query', async () => {
+  const deps = gapDeps()
+  assert.deepEqual(await gearEvidence('Find fights against Lord Nagafen', new AbortController().signal, deps), [])
+  assert.deepEqual(deps.calls, [])
+})
 // ---------------------------------------------------------------------------------------------
 // THE GATE
 // ---------------------------------------------------------------------------------------------
@@ -200,7 +92,7 @@ test('every source unavailable discloses each gap and invents no character fact'
     assert.equal(record.kind, 'notes', 'with no source readable, the only record is the disclosure')
   }
   const disclosure = records[0]
-  for (const source of ['session', 'outputs', 'storePlans', 'gearIndex']) {
+  for (const source of ['session', 'storePlans', 'gearIndex']) {
     assert.ok(disclosure.text.includes(source), `the disclosure must name ${source}`)
   }
   assert.match(disclosure.text, /synthetic gap for session/)
@@ -210,24 +102,42 @@ test('every source unavailable discloses each gap and invents no character fact'
 // THE RANKED UPGRADES RUN THE REAL OPTIMIZER
 // ---------------------------------------------------------------------------------------------
 
-const WEAK_HEAD = gearRow('Leather Cap', ['HEAD'], { AC: 3, HP: 2 })
-const STRONG_HEAD = gearRow('Plate Skullcap', ['HEAD'], { AC: 30, HP: 20, STA: 5 }, ['WAR'])
-const OFF_CLASS_HEAD = gearRow('Holy Hat', ['HEAD'], { WIS: 20 }, ['CLR'])
+test('the active combo overrides saved plans for ranking, eligibility and epics', async () => {
+  const deps = upgradesDeps()
+  deps.loadQuestCatalog = epicDeps().loadQuestCatalog
+  const calls: unknown[] = []
+  deps.readActiveCombo = defaultGearEvidenceDeps(async (id, only) => {
+    calls.push([id, only])
+    return { state: { current: combo(['CLR'], ['WAR', 'BRD']) } }
+  }).readActiveCombo
+  const records = await gearEvidence('my gear upgrades and epic', new AbortController().signal, deps)
+  const ranked = findByTitle(records, 'Ranked gear upgrades')
+  assert.ok(ranked)
+  assert.match(ranked.text, /Classes: CLR .*active combo/)
+  assert.match(ranked.text, /Weights: heal/)
+  assert.match(ranked.text, /Holy Hat/)
+  assert.doesNotMatch(ranked.text, /Plate Skullcap/)
+  assert.ok(findByTitle(records, 'Cleric epic'))
+  assert.equal(findByTitle(records, 'Warrior epic'), undefined)
+  assert.match(findByTitle(records, 'Active character')!.text, /inferred.*1 of 2/)
+  assert.deepEqual(calls, [['combo', ['current']]])
+})
 
-function upgradesDeps(): GearEvidenceDeps {
-  const deps = gapDeps()
-  deps.getActiveCharacter = async () => depOk({ name: 'Tester', server: 'freeport', logPath: '/x' }, 'session')
-  deps.activeCharId = async () => depOk('tester', 'session')
-  deps.getPlans = async () => depOk(
-    { gearSets: [], exaltPlans: [exaltPlan(['WAR'])], wishlist: EMPTY_WISHLIST },
-    'storePlans'
-  )
-  deps.getProgress = async () => depOk(EMPTY_PROGRESS, 'store')
-  deps.loadInventoryDump = async () => depOk(loadedDump([entry('Head', 'Leather Cap')]), 'outputs')
-  deps.outputStatus = async () => depOk({ path: '/synthetic/inventory.txt', updatedAt: '2026-12-17T00:00:00.000Z' }, 'outputs')
-  deps.readGearIndex = async () => depOk(gearIndex([WEAK_HEAD, STRONG_HEAD, OFF_CLASS_HEAD]), 'gearIndex')
-  return deps
-}
+test('without resolved active classes neither saved plans nor the loadout book authorize upgrades', async () => {
+  const deps = epicDeps()
+  const loadoutBook = emptyLoadoutBook()
+  loadoutBook.loadouts[0].classes = ['WAR']
+  deps.getProgress = async () => depOk({ ...EMPTY_PROGRESS, loadoutBook }, 'store')
+  for (const current of [null, combo(['CLR', 'WAR'], ['WIZ', 'BRD'])]) {
+    deps.readActiveCombo = async () => depOk(current, 'engine combo.current')
+    const records = await gearEvidence('my gear upgrades and epic', new AbortController().signal, deps)
+    assert.equal(findByTitle(records, 'Ranked gear upgrades'), undefined)
+    assert.equal(findByTitle(records, 'Cleric epic'), undefined)
+    assert.match(findByTitle(records, 'Active character')!.text, /unknown/)
+    assert.match(findByTitle(records, 'Evidence sources and gaps')!.text, /active combo/)
+    assert.ok(findByTitle(records, 'Saved plans and wish list'))
+  }
+})
 
 test('the ranked upgrades record names the item the real optimizer ranks first', async () => {
   const records = await gearEvidence('what gear upgrades should I get', new AbortController().signal, upgradesDeps())
@@ -272,34 +182,6 @@ test('the equipped record is kind character and carries the dump date', async ()
 // EPICS
 // ---------------------------------------------------------------------------------------------
 
-function epicDeps(): GearEvidenceDeps {
-  const deps = upgradesDeps()
-  const catalog: QuestData = {
-    scrapedAt: '2026-12-01',
-    source: 'synthetic',
-    quests: [{
-      name: 'Cleric Epic Quest',
-      page: 'Cleric Epic Quest',
-      requiredItems: ['Fire Beetle Eye'],
-      steps: ['Hand in three Fire Beetle Eyes.', 'Return to your trainer.']
-    }]
-  }
-  deps.loadQuestCatalog = async () => depOk(catalog, 'quests')
-  deps.getPlans = async () => depOk(
-    { gearSets: [], exaltPlans: [exaltPlan(['CLR'])], wishlist: EMPTY_WISHLIST },
-    'storePlans'
-  )
-  deps.getProgress = async () => depOk(
-    { ...EMPTY_PROGRESS, questPins: [{ page: 'Cleric Epic Quest', pinnedAt: 0, ticks: [0] }] },
-    'store'
-  )
-  deps.loadInventoryDump = async () => depOk(
-    loadedDump([entry('Head', 'Leather Cap'), entry('General 1', 'Fire Beetle Eye', 2)]),
-    'outputs'
-  )
-  return deps
-}
-
 test('the epic record reads the real epic facts, key pieces and step summary', async () => {
   const records = await gearEvidence('what is my next epic step', new AbortController().signal, epicDeps())
   const epic = findByTitle(records, 'Cleric epic')
@@ -316,6 +198,18 @@ test('the epic record reads the real epic facts, key pieces and step summary', a
 // ---------------------------------------------------------------------------------------------
 // QUEST ITEMS
 // ---------------------------------------------------------------------------------------------
+
+test('the engine loot array preserves item names and dispositions without inventing ownership', async () => {
+  const state = [{ ts: 1, item: 'Fire Beetle Eye' }, { ts: 2, item: 'Dust', disposition: 'destroyed' }]
+  const engine = defaultGearEvidenceDeps(async id => id === 'loot' ? { state } : null)
+  const loot = await engine.readLootRows()
+  assert.equal(loot.status, 'ok')
+  assert.deepEqual(loot.value, [{ name: 'Fire Beetle Eye' }, { name: 'Dust', disposition: 'destroyed' }])
+  const deps = epicDeps()
+  deps.readLootRows = engine.readLootRows
+  const records = await gearEvidence('which quest items should I keep', new AbortController().signal, deps)
+  assert.match(findByTitle(records, 'Quest items: keep and duplicates')!.text, /Loot-lane rows: 2; still held \(isKept\): 1/)
+})
 
 test('quest items apply the real keep/acquisition split and name duplicates', async () => {
   const deps = epicDeps()
@@ -372,6 +266,36 @@ function snap(): ProgressionSnap {
   }
 }
 
+test('the served progression window starts at retained evidence and includes the last instant', async () => {
+  const deps = upgradesDeps()
+  const first = 1_700_000_000_000
+  const last = first + 3_600_000
+  const state = { ...snap(), zoneStart: [first], killTs: [first, last], levelTs: [last], aaGainTs: [last], lastTs: last }
+  deps.readProgressionSnap = defaultGearEvidenceDeps(async id => id === 'progression' ? { state } : null).readProgressionSnap
+  const records = await gearEvidence('my progression', new AbortController().signal, deps)
+  const prog = findByTitle(records, 'Progression over the retained log')
+  assert.ok(prog)
+  assert.match(prog.text, /Window: 1\.0h/)
+  assert.match(prog.text, /Credited kills: 2/)
+  assert.match(prog.text, /Level dings: 1/)
+  assert.match(prog.text, /AA points gained: 3/)
+})
+
+test('without a character the gear pipeline never consults engine snapshots', async () => {
+  const deps = gapDeps()
+  deps.getActiveCharacter = async () => depOk(null, 'session')
+  await gearEvidence('my gear upgrades, quest items, AA and progression', new AbortController().signal, deps)
+  assert.deepEqual(deps.calls.filter(id => ['combo', 'progression', 'loot', 'aaState'].includes(id)), [])
+})
+
+test('incompatible progression columns and unknown loot dispositions cannot become facts', async () => {
+  const progression = { ...snap(), aaGainAmount: [] }
+  const loot = [{ ts: 1, item: 'Dust', disposition: 'unrecognized' }]
+  const deps = defaultGearEvidenceDeps(async id => ({ state: id === 'progression' ? progression : loot }))
+  assert.equal((await deps.readProgressionSnap()).status, 'unavailable')
+  assert.equal((await deps.readLootRows()).status, 'unavailable')
+})
+
 test('the progression record reports the real rangeStats numbers', async () => {
   const deps = upgradesDeps()
   deps.readProgressionSnap = async () => depOk(snap(), 'progression')
@@ -387,6 +311,41 @@ test('the progression record reports the real rangeStats numbers', async () => {
 // ---------------------------------------------------------------------------------------------
 // AA
 // ---------------------------------------------------------------------------------------------
+
+test('served AA purchases and bank balance do not imply a saved plan or current held ranks', async () => {
+  const deps = upgradesDeps()
+  const calls: unknown[] = []
+  deps.readAaState = defaultGearEvidenceDeps(async (id, only) => {
+    calls.push([id, only])
+    return { state: {
+      aaGains: [{ ts: 2, amount: 4, nowHave: 8 }],
+      aaSpends: [
+        { ts: 1, ability: 'Firefist', cost: 1 },
+        { ts: 3, ability: 'Firefist', cost: 1 },
+        { ts: 4, ability: 'Firefist 2', rank: 2, cost: 3 }
+      ]
+    } }
+  }).readAaState
+  const records = await gearEvidence('my AA points', new AbortController().signal, deps)
+  const aa = findByTitle(records, 'Logged AA purchases and balance')
+  assert.ok(aa)
+  assert.deepEqual(calls, [['leveling', ['aaGains', 'aaSpends']]])
+  assert.match(aa.text, /4 unspent/)
+  assert.match(aa.text, /Firefist: highest logged rank 2/)
+  assert.equal(findByTitle(records, 'Alternative advancement plan'), undefined)
+  assert.match(findByTitle(records, 'Evidence sources and gaps')!.text, /AA plan.*stated.*respec/)
+})
+
+test('purchases without a logged AA balance leave it unknown, not zero', async () => {
+  const deps = upgradesDeps()
+  const state = { aaGains: [], aaSpends: [{ ts: 1, ability: 'Firefist', cost: 1 }] }
+  deps.readAaState = defaultGearEvidenceDeps(async () => ({ state })).readAaState
+  const records = await gearEvidence('my AA points', new AbortController().signal, deps)
+  const aa = findByTitle(records, 'Logged AA purchases and balance')
+  assert.ok(aa)
+  assert.match(aa.text, /balance unknown/)
+  assert.doesNotMatch(aa.text, /0 unspent/)
+})
 
 test('the AA record reports the real heldRanks and evaluatePlan arithmetic', async () => {
   const deps = upgradesDeps()
@@ -482,4 +441,15 @@ test('no record carries an em or en dash, and every text is bounded', async () =
     assert.ok(record.title.length <= 160)
     assert.ok(record.attribution.length <= 240)
   }
+})
+
+test('a mixed farm and patch question puts ranked items, drop locations and worn gear before secondary details', async () => {
+  const deps = upgradesDeps()
+  const helm = { ...STRONG_HEAD, wikiSources: [{ mob: 'Test Drake', zone: 'Test Peak' }] }
+  deps.readGearIndex = async () => depOk(gearIndex([WEAK_HEAD, helm]), 'gearIndex')
+  const rows = await gearEvidence('Which usable upgrade should I farm, where does it drop, and did the latest patch change it?', new AbortController().signal, deps)
+  assert.match(rows[0].text, /Plate Skullcap - .*score/)
+  assert.match(rows[1].text, /Test Peak: Plate Skullcap .*Test Drake/)
+  assert.match(rows[2].text, /Leather Cap/)
+  assert.ok(rows[2].date)
 })

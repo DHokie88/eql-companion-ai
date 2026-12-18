@@ -6,7 +6,7 @@ import { serveModuleSnapshotOnly } from '../dataServer/serveShim'
 import { effectiveEqRoot } from '../log/config'
 import { getActiveCharacter } from '../session'
 import { switchGeneration } from '../switchController'
-import { answerTurn, type TurnInput } from './answerPipeline'
+import { answerTurn, stableContext, type TurnInput } from './answerPipeline'
 import { searchReferences } from './client'
 import { dataSubject, ensureSnapshot, researchOptions, withWorkspace } from './dataSession'
 import { oracleReaders } from './dataReaders'
@@ -21,18 +21,20 @@ import { mcpEvidence } from './mcpTools'
 import { connection } from './connection'
 import { completionText, requestLocalModel } from './provider'
 
-function epoch(): string { return `${switchGeneration()}:${engineGeneration()}` }
+function epoch(): string {
+  return JSON.stringify([switchGeneration(), engineGeneration(), effectiveEqRoot(),
+    getActiveCharacter()?.logPath, connection(), researchOptions()])
+}
 
-export async function context(scope: OracleScope) {
-  const before = epoch()
-  const selected = connection()
-  const options = researchOptions()
-  const character = getActiveCharacter()
-  const current = character ? (await serveModuleSnapshotOnly('combo', ['current']))?.state as ComboSnap | undefined : null
-  if (before !== epoch()) throw new Error('Character changed. Ask again.')
-  const binding = createHash('sha256').update(JSON.stringify([effectiveEqRoot(), character?.logPath,
-    current?.current ? resolvedClasses(current.current) : [], scope, selected, options])).digest('hex')
-  return { binding, epoch: before }
+export function context(scope: OracleScope) {
+  return stableContext(epoch, async () => {
+    const selected = connection()
+    const options = researchOptions()
+    const character = getActiveCharacter()
+    const current = character ? (await serveModuleSnapshotOnly('combo', ['current']))?.state as ComboSnap | undefined : null
+    return createHash('sha256').update(JSON.stringify([effectiveEqRoot(), character?.logPath,
+      current?.current ? resolvedClasses(current.current) : [], scope, selected, options])).digest('hex')
+  })
 }
 
 /** All entry points use the same model snapshot, evidence permissions and session checks. */

@@ -177,6 +177,16 @@ test('fetchPublicTextWithDeps returns bounded raw text and the validated URL', a
   assert.deepEqual(result, { text: 'spell text', url: 'https://example.com/spell?a=1' })
 })
 
+test('research transport refuses an unsolicited redirect before a second DNS lookup or request', async () => {
+  const { fetchSelectedPage } = await import('../src/main/oracle/publicWeb/fetchPublicText')
+  const { deps, lookups, plans } = depsWith([
+    { statusCode: 302, headers: { location: 'https://other.com/next' }, body: Readable.from([]) }, textResponse('wrong origin')
+  ])
+  await assert.rejects(fetchSelectedPage('https://eqlwiki.com/start', new AbortController().signal, deps), { code: 'redirect' })
+  assert.deepEqual(lookups, ['eqlwiki.com'])
+  assert.deepEqual(plans.map(plan => plan.hostname), ['eqlwiki.com'])
+})
+
 test('redirects are revalidated, re-pinned and bounded', async () => {
   const redirect: AttemptResponse = {
     statusCode: 302,

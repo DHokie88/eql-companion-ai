@@ -58,10 +58,8 @@ function scanHarness(lines: string[]): ScanHarness {
   const path = join(dir, `${PREFIX}.txt`)
   const content = lines.length === 0 ? '' : `${lines.join('\n')}\n`
   writeFileSync(path, content)
-  return {
-    store: new ArchiveStore(join(dir, 'oracle', 'archive-index.sqlite')),
-    path, content, cleanup, now: 1000
-  }
+  const store = new ArchiveStore(join(dir, 'oracle', 'archive-index.sqlite'))
+  return { store, path, content, cleanup: () => { if (store.db.isOpen) store.close(); cleanup() }, now: 1000 }
 }
 
 function source(path: string) {

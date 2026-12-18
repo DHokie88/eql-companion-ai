@@ -93,6 +93,11 @@ const productionDeps: PublicWebDeps = {
   request: nodeRequest
 }
 
+/** Ask approves a specific page, not a chain. Refuse even the first hop before DNS. */
+export function fetchSelectedPage(url: string, signal: AbortSignal, deps = productionDeps): Promise<PublicTextResult> {
+  return fetchPublicTextWithDeps(url, signal, { ...deps, maxRedirects: 0 })
+}
+
 /**
  * Fetch bounded raw text from a validated public HTTP(S) destination.
  *

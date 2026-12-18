@@ -27,6 +27,7 @@ test('inventory searches the entire dump before limiting or reserving evidence s
   assert.equal(result[0].date, MOCK_CHARACTER_SHEET.loadedAt)
 })
 test('personal questions select the live feed rather than only catalog words', () => {
+  assert.equal(classifyQuestion('What was I wearing?').intent, 'gear')
   assert.equal(classifyQuestion('What is my DPS?').intent, 'combat-last-fight')
   assert.equal(classifyQuestion('Where am I?').intent, 'character-summary')
   assert.equal(classifyQuestion('How much healing did I do?').intent, 'combat-last-fight')

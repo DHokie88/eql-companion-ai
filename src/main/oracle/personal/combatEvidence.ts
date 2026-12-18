@@ -3,8 +3,10 @@
 import type { EvidenceRecord, SegmentView, CombatSnapshot, CharacterRef, SegmentSummary } from './types'
 export const number = (n: number): string => n.toLocaleString('en-US')
 export const identity = (s: string): string => encodeURIComponent(s)
-export function record(title: string, text: string, id: string): EvidenceRecord {
-  return { kind: 'character', title, text, attribution: 'combat module', date: null, url: null, id }
+export function record(title: string, text: string, id: string, startTs?: number): EvidenceRecord {
+  const start = startTs && startTs > 0 ? new Date(startTs) : null
+  const date = start && Number.isFinite(start.getTime()) ? start.toISOString() : null
+  return { kind: 'character', title, text, attribution: 'combat module', date, url: null, id }
 }
 export function hasCharacter(sources: { getActiveCharacter(): CharacterRef | null }, signal?: AbortSignal): boolean {
   const c = sources.getActiveCharacter()

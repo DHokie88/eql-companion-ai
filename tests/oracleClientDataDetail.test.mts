@@ -52,6 +52,15 @@ test('ambiguous same-name spells each become their own uniquely identified recor
   } finally { f.close() }
 })
 
+test('a missing rank is not a missing spell', async () => {
+  const f = engine([spellRow(1, 'Fireball I')])
+  try {
+    const records = await f.evidence('What does Fireball II do?', signal())
+    assert.match(records[0].text, /Fireball.*rank II/i)
+    assert.doesNotMatch(records[0].text, /no spell named/i)
+  } finally { f.close() }
+})
+
 test('a rank suffix selects the matching rank row only', async () => {
   const f = engine([spellRow(1, 'Fireball I'), spellRow(2, 'Fireball II')])
   try {

@@ -72,7 +72,8 @@ function dispositionLines(run: GearRun, loot: DepOutcome<readonly LootRowFact[]>
   }
   run.used('src/shared/lootDisposition.ts isKept() + isAcquisition()')
   return [
-    `Loot-lane rows: ${String(loot.value.length)}; still held (isKept): ${String(kept)}; acquisitions (isAcquisition): ${String(acquired)}`
+    `Loot-lane rows: ${String(loot.value.length)}; still held (isKept): ${String(kept)}; acquisitions (isAcquisition): ${String(acquired)}`,
+    'These are event counts, not current bag totals. Ownership requires the inventory dump.'
   ]
 }
 

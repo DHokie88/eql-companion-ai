@@ -1,6 +1,5 @@
 import { useEffect, useState, type JSX } from 'react'
 import { MenuItem, Select, Stack, Typography } from '@mui/material'
-import { DEFAULT_ORACLE_CONNECTION } from '@shared/oracle'
 import type { OracleModelConfig, OracleModelList } from '@shared/oracleModels'
 import { quietPillSx } from './oracleUi'
 
@@ -18,10 +17,8 @@ function PickerHint({ list, models, error }: { list: OracleModelList | null; mod
   const hintSx = { maxWidth: 320, textAlign: 'right' } as const
   if (error) return <Typography variant="caption" color="error" sx={hintSx}>{error}</Typography>
   if (list === null) return <Typography variant="caption" color="text.secondary" sx={hintSx}>Loading models…</Typography>
-  // The empty list is not a dead end: main falls back to the default connection, and the picker
-  // says so explicitly instead of letting a question silently route somewhere unseen (critic).
   if (models.length === 0) return <Typography variant="caption" color="text.secondary" sx={hintSx}>
-    Questions go through the default {DEFAULT_ORACLE_CONNECTION.host} / {DEFAULT_ORACLE_CONNECTION.model} connection until you add one.
+    Sources only. Choose Manage models to add a trusted model for AI answers.
   </Typography>
   return null
 }

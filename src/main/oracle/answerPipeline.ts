@@ -4,7 +4,7 @@ import { gatherEvidence, historyFor, type EvidenceRequest, type Readers } from '
 import { groundedAnswer, oracleChatMessages, sourcesAnswer } from './prompt'
 import { terms } from './search'
 
-interface Context { binding: string; epoch: string }
+export interface Context { binding: string; epoch: string }
 export interface TurnInput extends EvidenceRequest {
   history: OracleChatMessage[]
   attachment?: OracleChatAttachment
@@ -18,6 +18,14 @@ export interface AnswerDependencies {
 }
 
 function changed(): never { throw new Error('Character, source or model changed. Ask again in the current context.') }
+
+/** Reject policy or subject changes that happen while the engine resolves the active combo. */
+export async function stableContext(epoch: () => string, readBinding: () => Promise<string>): Promise<Context> {
+  const before = epoch()
+  const binding = await readBinding()
+  if (before !== epoch()) changed()
+  return { binding, epoch: before }
+}
 
 async function check(input: TurnInput, deps: AnswerDependencies, initial: Context): Promise<void> {
   input.signal.throwIfAborted()
@@ -55,7 +63,7 @@ async function answer(input: TurnInput, deps: AnswerDependencies, history: Oracl
 export async function answerTurn(input: TurnInput, deps: AnswerDependencies): Promise<{ answer: OracleAnswer; binding: string }> {
   input.signal.throwIfAborted()
   const initial = await deps.context()
-  if (input.regenerateBinding !== undefined && input.regenerateBinding !== initial.binding) changed()
+  if ('regenerateBinding' in input && input.regenerateBinding !== initial.binding) changed()
   const history = historyFor(input.history, initial.binding)
   const evidence = await retrieve(input, deps, initial, history)
   await check(input, deps, initial)

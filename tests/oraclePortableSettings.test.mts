@@ -13,6 +13,16 @@ Object.assign(globalThis, { React })
 const { render, fireEvent, cleanup } = await import('@testing-library/react')
 const { AssistantModelsSetting } = await import('../src/renderer/src/features/preferences/AssistantModelsSetting.tsx')
 
+test('empty model picker describes source-only answers without suggesting an implicit SSH route', async t => {
+  t.after(cleanup)
+  const { ModelPicker } = await import('../src/renderer/src/features/oracle/ModelPicker.tsx')
+  Object.assign(window, { eq: { listOracleModels: () => Promise.resolve({ models: [], activeId: null }) } })
+  const view = render(React.createElement(ModelPicker, { onManageModels: () => undefined }))
+  await view.findByText('No models')
+  assert.match(view.container.textContent ?? '', /sources only/i)
+  assert.doesNotMatch(view.container.textContent ?? '', /\b(aw|qwen4)\b/i)
+})
+
 function mount(legacy?: unknown) {
   const app = harness(legacy).launch()
   Object.assign(window, { eq: { listOracleModels: async () => app.listModels(), saveOracleModel: async (form: unknown) => app.saveModel(form) } })

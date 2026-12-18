@@ -1,26 +1,27 @@
 // ============================================================================
-// gearAdvice AA — the advancement read, computed by the REAL planner arithmetic
-// in src/shared/aaPlanner.ts: `catalogIndex` keys the committed catalog,
-// `heldRanks` joins the engine's AA ledger and the user's stated ranks against
-// it, `evaluatePlan` prices a plan and states the shortfall and the ETA, and
-// `rowBlocked` says which steps cannot be bought yet. The ledger and the plan
-// are engine/renderer owned, so the default dep answers a gap and this step
-// discloses it; the catalog itself is committed and always readable.
+// Engine purchases are historical. Only complete planner inputs support a plan verdict.
 // ============================================================================
 
+import { computeAAAccounting } from '../../../shared/aa'
+import { aaLedger } from '../../../shared/aaLedger'
 import { catalogIndex, evaluatePlan, heldRanks, rowBlocked } from '../../../shared/aaPlanner'
 import { recordOutcome } from './equipped'
 import { formatEta, joinCapped, makeRecord } from './records'
-import type { GearRun } from './types'
+import type { GearRun, LoggedAa } from './types'
 
 const AA_ATTRIBUTION =
   'EQ Oracle AA planner: src/shared/aaPlanner.ts heldRanks()/evaluatePlan()/rowBlocked() over the committed AA catalog'
 
 export async function aaStep(run: GearRun): Promise<void> {
-  const [state, catalog] = await Promise.all([run.facts.aaState(), run.facts.aaCatalog()])
+  const state = await run.facts.aaState()
   recordOutcome(run, state)
-  recordOutcome(run, catalog)
   if (state.status !== 'ok') return
+  if ('aaSpends' in state.value) {
+    loggedAaRecord(run, state.value)
+    return
+  }
+  const catalog = await run.facts.aaCatalog()
+  recordOutcome(run, catalog)
   if (catalog.status !== 'ok') return
   const index = catalogIndex(catalog.value.entries)
   const { held, unmatched } = heldRanks(state.value.ledger, state.value.stated, index)
@@ -45,6 +46,22 @@ export async function aaStep(run: GearRun): Promise<void> {
     attribution: AA_ATTRIBUTION,
     date: null,
     url: null
+  }))
+}
+
+function loggedAaRecord(run: GearRun, { aaGains, aaSpends }: LoggedAa): void {
+  run.gap('renderer AA plan', 'stated ranks, respec history and plan steps are stored in renderer localStorage; current ranks and plan costs are unknown')
+  const balance = aaGains.length
+    ? `${computeAAAccounting(aaGains, aaSpends).unspent} unspent AA points after logged purchases`
+    : 'AA balance unknown: no logged balance'
+  const ledger = aaLedger(aaSpends)
+  const lines = [balance, `Logged purchases for ${ledger.length} abilities, not confirmed current ranks.`]
+  lines.push(...ledger.map(row => `${row.name}: highest logged rank ${row.topRank}`))
+  run.add(makeRecord({
+    kind: 'character',
+    title: 'Logged AA purchases and balance',
+    text: joinCapped(lines, 18),
+    attribution: 'Engine leveling snapshot via shared/aaLedger.ts and shared/aa.ts computeAAAccounting()'
   }))
 }
 

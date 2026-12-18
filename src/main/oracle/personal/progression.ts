@@ -4,7 +4,11 @@
 //
 // Uses REAL shared types: LevelingSnap, ProgressionSnap
 
+import { computeAAAccounting } from '../../../shared/aa'
+import { currentLevelRead } from '../../../shared/currentLevel'
 import type {
+  CharacterSnap,
+  LevelStatement,
   EvidenceRecord,
   EvidenceOptions,
   EvidenceBatch,
@@ -61,21 +65,24 @@ async function fetchProgressionSnapshot(
   return (snap?.state as ProgressionSnap) ?? null
 }
 
-function buildAARecord(
-  levelingState: LevelingSnap,
-  progressionState: ProgressionSnap | null,
-  capturedAt: string
-): EvidenceRecord {
-  // Unspent AA from LevelingSnap (net allocation + unspent)
-  // Or from ProgressionSnap's AA ledger
-  let currentAA = 0
-  if (levelingState.aaGains && levelingState.aaGains.length > 0) {
-    currentAA = levelingState.aaGains[levelingState.aaGains.length - 1].nowHave
+async function fetchCharacterSnapshot(sources: ProgressionSources): Promise<CharacterSnap | null> {
+  const snap = await sources.serveModule('character')
+  return (snap?.state as CharacterSnap | undefined) ?? null
+}
+
+function buildAARecord(leveling: LevelingSnap | null, capturedAt: string, gaps: string[]): EvidenceRecord | null {
+  if (!leveling) return null
+  // The shared fold defaults to zero without a gain. An absent balance is not evidence of zero.
+  if (!Array.isArray(leveling.aaGains) || !leveling.aaGains.length || !Array.isArray(leveling.aaSpends)
+    || !leveling.aaGains.every(gain => Number.isFinite(gain.nowHave))) {
+    gaps.push('AA balance unknown: missing balance or spend history')
+    return null
   }
+  const { unspent, allocated, earned } = computeAAAccounting(leveling.aaGains, leveling.aaSpends)
   return {
     kind: 'character',
     title: 'AA Points',
-    text: `${currentAA} unspent (this session)`,
+    text: `${unspent} unspent, ${allocated} allocated, ${earned} earned`,
     attribution: 'leveling module',
     date: capturedAt,
     url: null,
@@ -90,7 +97,7 @@ function buildLevelUpRecords(
   const records: EvidenceRecord[] = []
   if (!levels || levels.length === 0) return records
 
-  const limited = maxRecords ? levels.slice(-maxRecords) : levels
+  const limited = levels.slice(maxRecords ? -maxRecords : 0)
   for (const lvl of limited.reverse()) {
     records.push({
       kind: 'character',
@@ -103,19 +110,47 @@ function buildLevelUpRecords(
     })
   }
 
-  // Also add a summary record for the most recent level
-  const latest = levels[levels.length - 1]
-  records.push({
+  return records
+}
+
+function levelingStatement(state: LevelingSnap | null): LevelStatement | undefined {
+  const ding = state?.levels?.at(-1)
+  const rebirth = state?.reincarnations?.filter(event => !event.inferred).at(-1)
+  if (rebirth && (!ding || rebirth.ts > ding.ts)) {
+    return { level: 1, ts: rebirth.ts, source: 'reincarnation' }
+  }
+  return ding && { level: ding.level, ts: ding.ts, source: 'ding' }
+}
+
+function statedLevelText(statement: LevelStatement): string {
+  const source = statement.source === 'who' ? '/who' : statement.source
+  return `${source} at ${new Date(statement.ts).toISOString()}`
+}
+
+function buildCurrentLevel(
+  character: CharacterSnap | null,
+  progression: ProgressionSnap | null,
+  leveling: LevelingSnap | null
+): EvidenceRecord | null {
+  // The character fold also sees /who. Dings alone are only a fallback.
+  const read = progression && currentLevelRead(character?.level, progression)
+  const statement = read ?? character?.level ?? levelingStatement(leveling)
+  if (!statement) return null
+  const date = new Date(statement.ts).toISOString()
+  return {
     kind: 'character',
-    title: 'Current Level',
-    text: `Level ${latest.level} (reached ${new Date(latest.ts).toLocaleString()})`,
-    attribution: 'leveling module',
-    date: new Date(latest.ts).toISOString(),
+    title: read?.stale === false ? 'Current Level' : 'Last Stated Level',
+    text: `Level ${statement.level} - ${read?.title ?? statedLevelText(statement)}`,
+    attribution: levelAttribution(character, read !== null),
+    date,
     url: null,
     id: 'progression:levels',
-  })
+  }
+}
 
-  return records
+function levelAttribution(character: CharacterSnap | null, hasRead: boolean): string {
+  if (character?.level) return 'character module'
+  return hasRead ? 'progression module' : 'leveling module'
 }
 
 function buildAAGainRecords(
@@ -125,12 +160,13 @@ function buildAAGainRecords(
   const records: EvidenceRecord[] = []
   if (!aaGains || aaGains.length === 0) return records
 
-  const limited = maxRecords ? aaGains.slice(-maxRecords) : aaGains
+  const limited = aaGains.slice(maxRecords ? -maxRecords : 0)
   for (const gain of limited.reverse()) {
+    const balance = Number.isFinite(gain.nowHave) ? ` (balance then: ${gain.nowHave})` : ''
     records.push({
       kind: 'history',
       title: 'AA Gain',
-      text: `+${gain.amount} AA (now ${gain.nowHave}) at ${new Date(gain.ts).toLocaleString()}`,
+      text: `+${gain.amount} AA${balance} at ${new Date(gain.ts).toLocaleString()}`,
       attribution: 'leveling module',
       date: new Date(gain.ts).toISOString(),
       url: null,
@@ -147,7 +183,7 @@ function buildAASpendRecords(
   const records: EvidenceRecord[] = []
   if (!aaSpends || aaSpends.length === 0) return records
 
-  const limited = maxRecords ? aaSpends.slice(-maxRecords) : aaSpends
+  const limited = aaSpends.slice(maxRecords ? -maxRecords : 0)
   for (const spend of limited.reverse()) {
     records.push({
       kind: 'history',
@@ -193,7 +229,7 @@ function buildProgressionRecords(
   capturedAt: string
 ): EvidenceRecord[] {
   const records: EvidenceRecord[] = []
-  
+
   // Experience summary
   if (progState.expTs.length > 0) {
     const expCount = progState.expTs.length
@@ -208,7 +244,7 @@ function buildProgressionRecords(
       id: 'progression:exp-summary',
     })
   }
-  
+
   // Credited kills
   if (progState.killTs.length > 0) {
     records.push({
@@ -221,7 +257,7 @@ function buildProgressionRecords(
       id: 'progression:kills-summary',
     })
   }
-  
+
   // Zone intervals
   if (progState.zoneStart.length > 0) {
     const zones = progState.zoneName.filter((z, i) => progState.zoneStart[i] !== undefined)
@@ -235,8 +271,20 @@ function buildProgressionRecords(
       id: 'progression:zones',
     })
   }
-  
+
   return records
+}
+
+function progressionGaps(
+  leveling: LevelingSnap | null,
+  progression: ProgressionSnap | null,
+  character: CharacterSnap | null
+): string[] {
+  const gaps: string[] = []
+  if (!character) gaps.push('Character module snapshot unavailable for level confirmation')
+  if (!leveling) gaps.push('Leveling module snapshot unavailable')
+  if (!progression) gaps.push('Progression module snapshot unavailable')
+  return gaps
 }
 
 export async function produceProgressionEvidence(
@@ -254,33 +302,34 @@ export async function produceProgressionEvidence(
     return { records, gaps }
   }
 
-  const [levelingState, progressionState] = await Promise.all([
+  const [levelingState, progressionState, characterState] = await Promise.all([
     fetchLevelingSnapshot(sources, signal),
     fetchProgressionSnapshot(sources, signal),
+    fetchCharacterSnapshot(sources),
   ])
-
-  if (!levelingState) {
-    gaps.push('Leveling module snapshot unavailable')
-    return { records, gaps }
-  }
-
+  checkAbort(signal)
   const capturedAt = new Date().toISOString()
-  records.push(buildAARecord(levelingState, progressionState, capturedAt))
-  records.push(...buildLevelUpRecords(levelingState.levels, maxRecords))
-  records.push(...buildAAGainRecords(levelingState.aaGains, maxRecords))
-  records.push(...buildAASpendRecords(levelingState.aaSpends, maxRecords))
-  records.push(...buildAAPotionRecords(levelingState.aaPotions))
-  records.push(...buildReincarnationRecords(levelingState.reincarnations))
-  
+  gaps.push(...progressionGaps(levelingState, progressionState, characterState))
+  const aa = buildAARecord(levelingState, capturedAt, gaps)
+  if (aa) records.push(aa)
+  const currentLevel = buildCurrentLevel(characterState, progressionState, levelingState)
+  if (currentLevel) records.push(currentLevel)
+  if (levelingState) {
+    records.push(...buildLevelUpRecords(levelingState.levels, maxRecords))
+    records.push(...buildAAGainRecords(levelingState.aaGains, maxRecords))
+    records.push(...buildAASpendRecords(levelingState.aaSpends, maxRecords))
+    records.push(...buildAAPotionRecords(levelingState.aaPotions))
+    records.push(...buildReincarnationRecords(levelingState.reincarnations))
+  }
   if (progressionState) {
     records.push(...buildProgressionRecords(progressionState, capturedAt))
   }
 
-  if (records.length === 0) {
+  if (records.length === 0 && levelingState && progressionState) {
     records.push({
       kind: 'character',
       title: 'Progression',
-      text: 'No leveling/AA events this session',
+      text: 'No leveling/AA events recorded',
       attribution: 'leveling module',
       date: capturedAt,
       url: null,

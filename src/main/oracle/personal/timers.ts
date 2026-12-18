@@ -2,20 +2,20 @@
 // personal/timers.ts — Respawn/buff timers evidence producer
 // ============================================================================
 //
-// Uses REAL shared types: RespawnSnap (rows, recent), BuffTimersSnap (holds, ends, lockouts),
-// BuffsSnap, ActiveBuff, and buildTimerRows from shared/buffTimers
+// Read the same watched clocks and projected buff rows as the timer surfaces.
 
 import type {
   EvidenceRecord,
   EvidenceOptions,
   EvidenceBatch,
   RespawnSnap,
-  RespawnRow,
   BuffTimersSnap,
   CharacterRef,
   BuffsSnap,
 } from './types'
-import { respawnInZone, respawnProvenance, formatRespawnDuration, respawnReading } from '../../../shared/respawn'
+import {
+  respawnInZone, respawnProvenance, formatRespawnDuration, respawnClockLabel, respawnSeenLabel,
+} from '../../../shared/respawn'
 import { buildTimerRows, timerReading } from '../../../shared/buffTimers'
 
 export interface TimersSources {
@@ -54,7 +54,8 @@ async function fetchRespawnSnapshot(
   checkAbort(signal)
   const snap = await sources.serveModule('respawn')
   checkAbort(signal)
-  return (snap?.state as RespawnSnap) ?? null
+  const state = snap?.state as RespawnSnap | undefined
+  return state && Array.isArray(state.rows) && typeof state.zone === 'string' ? state : null
 }
 
 async function fetchBuffTimersSnapshot(
@@ -64,7 +65,8 @@ async function fetchBuffTimersSnapshot(
   checkAbort(signal)
   const snap = await sources.serveModule('buffTimers')
   checkAbort(signal)
-  return (snap?.state as BuffTimersSnap) ?? null
+  const state = snap?.state as BuffTimersSnap | undefined
+  return state && Array.isArray(state.holds) && Array.isArray(state.ends) ? state : null
 }
 
 async function fetchBuffsSnapshot(
@@ -74,7 +76,12 @@ async function fetchBuffsSnapshot(
   checkAbort(signal)
   const snap = await sources.serveModule('buffs')
   checkAbort(signal)
-  return (snap?.state as BuffsSnap) ?? null
+  const state = snap?.state as BuffsSnap | undefined
+  return state && Array.isArray(state.active) ? state : null
+}
+
+function duration(ms: number | null | undefined): string {
+  return ms == null ? 'no estimate' : formatRespawnDuration(ms / 1000)
 }
 
 function buildRespawnRecords(
@@ -82,62 +89,24 @@ function buildRespawnRecords(
   capturedAt: string
 ): EvidenceRecord[] {
   const records: EvidenceRecord[] = []
-  const now = Date.now()
+  const now = Date.parse(capturedAt)
+  // Only watched names have clock rows. Recent kills are watch suggestions, not timers.
+  for (const row of respawnInZone(respawnSnap.rows, respawnSnap.zone)) {
+    const clock = respawnClockLabel(row, now, duration)
+    const seen = respawnSeenLabel(row, now, duration)
+    const base = row.basis === 'sighting' ? 'confirmed sighting' : 'death'
+    const baseTime = new Date(row.baseTs).toLocaleString()
+    const sourceLabel = respawnProvenance(row, duration)
 
-  // Currently watched mobs in current zone
-  const watchedKeys = new Set(respawnSnap.prefs.watches.map((w) => w.key))
-  const watchedInZone = respawnInZone(
-    respawnSnap.rows.filter((r) => watchedKeys.has(r.key)),
-    respawnSnap.zone
-  )
-  
-  for (const row of watchedInZone) {
-    const reading = respawnReading(row, now)
-    const dueStr = reading.due ? 'DUE' : reading.remainingMs !== undefined ? formatRespawnDuration(Math.round(reading.remainingMs / 1000)) : 'no estimate'
-    const deathTime = new Date(row.baseTs).toLocaleTimeString()
-    const sourceLabel = respawnProvenance(row, (ms) => ms ? formatRespawnDuration(Math.round(ms / 1000)) : 'no estimate')
-    
     records.push({
       kind: 'character',
       title: row.display,
-      text: `${row.display} - Respawn ${dueStr} (died ${deathTime} in ${row.zone}) [${sourceLabel}]`,
+      text: `${row.display} - Respawn ${clock}${seen ? `, ${seen}` : ''} (${base} at ${baseTime} in ${row.zone || 'unknown zone'}) [${sourceLabel}]`,
       attribution: 'respawn module',
       date: capturedAt,
       url: null,
       id: `timer:respawn-${row.key}`,
     })
-  }
-
-  // Recent candidates (recently killed, not watched)
-  for (const candidate of respawnSnap.recent.slice(0, 10)) {
-    const isWatched = 'watched' in candidate && candidate.watched
-    if (isWatched) continue
-    const row: RespawnRow = {
-      id: candidate.key,
-      key: candidate.key,
-      display: candidate.display,
-      zone: candidate.zone,
-      baseTs: candidate.lastTs,
-      basis: 'death',
-      estimateMs: candidate.wikiMs,
-      source: candidate.wikiMs ? 'wiki' : 'none',
-      samples: 0,
-      kills: candidate.kills,
-      wikiText: candidate.wikiText,
-      wikiMs: candidate.wikiMs,
-    }
-    const reading = respawnReading(row, now)
-    if (reading.due) {
-      records.push({
-        kind: 'character',
-        title: candidate.display,
-        text: `${candidate.display} - DUE (killed ${new Date(candidate.lastTs).toLocaleTimeString()} in ${candidate.zone})`,
-        attribution: 'respawn module (recent)',
-        date: capturedAt,
-        url: null,
-        id: `timer:recent-${candidate.key}`,
-      })
-    }
   }
 
   return records
@@ -149,7 +118,7 @@ function buildBuffTimerRecords(
   capturedAt: string
 ): EvidenceRecord[] {
   const records: EvidenceRecord[] = []
-  const now = Date.now()
+  const now = Date.parse(capturedAt)
 
   // Build timer rows using the shared projection (same as overlay)
   const timerRows = buildTimerRows(buffsSnap, timersSnap)
@@ -159,10 +128,10 @@ function buildBuffTimerRecords(
     const timeStr = reading.remainingMs !== undefined
       ? (reading.remainingMs <= 0 ? 'DUE' : formatRespawnDuration(Math.round(reading.remainingMs / 1000)))
       : `+${formatRespawnDuration(Math.round(reading.elapsedMs / 1000))}`
-    
+
     const sourceLabel = row.durationMs !== undefined ? 'stated' : 'elapsed'
     const targetLabel = row.target && row.group === 'target' ? ` on ${row.target}` : ''
-    
+
     records.push({
       kind: 'character',
       title: `${row.name}${targetLabel}`,
@@ -191,22 +160,24 @@ async function fetchAllTimerData(
 }
 
 function buildTimerRecords(
-  respawnState: RespawnSnap | null,
-  buffTimerState: BuffTimersSnap | null,
-  buffsState: BuffsSnap | null,
+  { respawnState, buffTimerState, buffsState }: Awaited<ReturnType<typeof fetchAllTimerData>>,
   capturedAt: string
-): EvidenceRecord[] {
+): EvidenceBatch {
   const records: EvidenceRecord[] = []
-  
-  if (respawnState?.rows && Array.isArray(respawnState.rows)) {
+  const gaps: string[] = []
+  if (respawnState) {
     records.push(...buildRespawnRecords(respawnState, capturedAt))
+  } else {
+    gaps.push('Respawn module snapshot unavailable')
   }
 
-  if (buffTimerState?.holds && Array.isArray(buffTimerState.holds) && buffsState?.active) {
+  if (!buffTimerState) gaps.push('BuffTimers module snapshot unavailable')
+  if (!buffsState) gaps.push('Buffs module snapshot unavailable')
+  if (buffTimerState && buffsState) {
     records.push(...buildBuffTimerRecords(buffsState, buffTimerState, capturedAt))
   }
-
-  return records
+  if (!records.length && !gaps.length) records.push(getEmptyTimerRecord(capturedAt))
+  return { records, gaps }
 }
 
 function getEmptyTimerRecord(capturedAt: string): EvidenceRecord {
@@ -226,24 +197,13 @@ export async function produceTimersEvidence(
   options: EvidenceOptions = {}
 ): Promise<EvidenceBatch> {
   const { signal, maxRecords } = options
-  const records: EvidenceRecord[] = []
-  const gaps: string[] = []
-
   checkAbort(signal)
-
-  const character = getCharacterRef(sources)
-  if (!validateCharacterRef(character, gaps)) {
-    return { records, gaps }
+  const warnings: string[] = []
+  if (!validateCharacterRef(getCharacterRef(sources), warnings)) {
+    return { records: [], gaps: warnings }
   }
-
-  const capturedAt = new Date().toISOString()
-
-  const { respawnState, buffTimerState, buffsState } = await fetchAllTimerData(sources, signal)
-  records.push(...buildTimerRecords(respawnState, buffTimerState, buffsState, capturedAt))
-
-  if (records.length === 0) {
-    records.push(getEmptyTimerRecord(capturedAt))
-  }
+  const data = await fetchAllTimerData(sources, signal)
+  const { records, gaps } = buildTimerRecords(data, new Date().toISOString())
 
   if (maxRecords && records.length > maxRecords) {
     return { records: records.slice(0, maxRecords), gaps }

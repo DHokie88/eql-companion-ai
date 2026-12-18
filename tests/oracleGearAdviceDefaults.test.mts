@@ -27,6 +27,7 @@ const DEPS = [
   'getPlans',
   'getProgress',
   'currentWornFocus',
+  'readActiveCombo',
   'readGearIndex',
   'loadQuestCatalog',
   'loadAaCatalog',
@@ -70,12 +71,24 @@ test('loadAaCatalog reads the committed AA catalog snapshot', async () => {
 
 test('the engine and renderer owned sources answer unavailable with a stated reason', async () => {
   const deps = defaultGearEvidenceDeps()
-  for (const name of ['readAaState', 'readProgressionSnap', 'readSkyRows', 'readLootRows'] as const) {
+  for (const name of ['readActiveCombo', 'readAaState', 'readProgressionSnap', 'readSkyRows', 'readLootRows'] as const) {
     const outcome = await deps[name]()
-    assert.equal(outcome.status, 'unavailable', `${name} has no main-process reader and must say so`)
+    assert.equal(outcome.status, 'unavailable', `${name} must disclose its unavailable source outside the app`)
     if (outcome.status === 'unavailable') {
       assert.ok(outcome.reason.length > 20, `${name} must state WHY, not just that it is missing`)
       assert.ok(outcome.source.length > 0, `${name} must name the authority that owns the snapshot`)
+    }
+  }
+})
+
+test('missing and incompatible module snapshots are gaps rather than empty facts', async () => {
+  for (const snapshot of [null, { state: {} }, { state: { current: {}, aaSpends: [{}], aaGains: [] } }]) {
+    const deps = defaultGearEvidenceDeps(async () => snapshot)
+    for (const name of ['readActiveCombo', 'readAaState', 'readProgressionSnap', 'readLootRows'] as const) {
+      const outcome = await deps[name]()
+      assert.equal(outcome.status, 'unavailable', name)
+      assert.match(outcome.source, /engine/)
+      assert.ok(outcome.reason)
     }
   }
 })

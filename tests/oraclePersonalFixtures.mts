@@ -2,6 +2,7 @@
 // tests/oraclePersonalFixtures.test.mts — Shared test fixtures for personal oracle tests
 // ============================================================================
 
+import { source } from './combatMeterFixture.mts'
 import type { CharacterRef } from '../src/shared/types'
 import type { LevelStatement } from '../src/shared/currentLevel'
 import type { ComboSnap, ClassAbbr } from '../src/shared/classCombo'
@@ -12,7 +13,7 @@ import type { BuffsSnap, BuffClass } from '../src/shared/buffTypes'
 import type { ProgressionSnap } from '../src/shared/progressionTypes'
 import type { RespawnSnap } from '../src/shared/respawn'
 import type { BuffTimersSnap } from '../src/shared/buffTimers'
-import type { CombatSnapshot, SegmentView } from '../src/shared/combat'
+import type { CombatSnapshot, SegmentSummary } from '../src/shared/combat'
 
 export const MOCK_CHARACTER: CharacterRef = {
   name: 'Primitive',
@@ -23,10 +24,7 @@ export const MOCK_CHARACTER: CharacterRef = {
 export const MOCK_LEVEL_STATEMENT: LevelStatement = {
   ts: 1_700_000_000_000,
   level: 50,
-  title: 'Level 50',
   source: 'ding',
-  cue: 'You have reached level 50',
-  stale: false,
 }
 
 // Mock CharacterSnap matching real shared/characterTypes.ts
@@ -41,15 +39,17 @@ export const MOCK_CHARACTER_SNAP = {
 // Mock ComboSnap matching real shared/classCombo.ts
 export const MOCK_COMBO_SNAP: ComboSnap = {
   current: {
-    ts: 1_700_000_000_000,
+    id: 'ci1', startTs: 1_700_000_000_000, startLo: 1_700_000_000_000, startHi: 1_700_000_000_000,
+    endTs: null, endLo: null, endHi: null, startReason: 'who', expectedSlots: 3,
+    levelLo: 50, levelHi: 50, evidenceCount: 1, userLocked: false,
     slots: [
-      { candidates: ['WAR'], confidence: 1, provenance: 'who' as const },
-      { candidates: ['SHD'], confidence: 1, provenance: 'who' as const },
-      { candidates: ['PAL'], confidence: 1, provenance: 'who' as const },
+      { candidates: ['WAR'], confidence: 1, provenance: 'who', because: ['/who'] },
+      { candidates: ['SHD'], confidence: 1, provenance: 'who', because: ['/who'] },
+      { candidates: ['PAL'], confidence: 1, provenance: 'who', because: ['/who'] },
     ],
   },
-  history: [],
-  corrections: [],
+  ready: true,
+  intervals: [],
 }
 
 // Mock LevelingSnap matching real shared/types.ts (state only, no seq)
@@ -251,27 +251,33 @@ export const MOCK_COMBAT_STATE: CombatSnapshot = {
     id: 'fight-5',
     kind: 'fight',
     name: 'Lord Nagafen +2',
+    active: false,
     durationSec: 120,
     activeSec: 95,
     outTotal: 2_500_000,
-    outDps: 26315,
-    activeDps: 31578,
+    outDps: 20833,
+    activeDps: 26316,
     entities: [
-      { id: 'you', name: 'Primitive', kind: 'you', total: 1_800_000, dps: 18947, pct: 72, hits: 100, crits: 20, critPct: 20, resists: 5, skills: [] },
-      { id: 'pet:1', name: 'A loyal warder', kind: 'pet', total: 700_000, dps: 7368, pct: 28, hits: 50, crits: 10, critPct: 20, resists: 2, skills: [] },
+      { ...source('you', 'Primitive', 'you', []), total: 1_800_000, dps: 15000, pct: 72, hits: 100, crits: 20, critPct: 20, resists: 5, resistPct: 25, skills: [] },
+      { ...source('pet:1', 'A loyal warder', 'pet', []), total: 700_000, dps: 5833, pct: 28, hits: 50, crits: 10, critPct: 20, resists: 2, resistPct: 20, skills: [] },
     ],
     inTotal: 500_000,
-    inDps: 5263,
-    incoming: [{ id: 'enemy:1', name: 'Lord Nagafen', kind: 'enemy', total: 500_000, dps: 5263, hits: 80, resists: 0 }],
+    inDps: 4167,
+    incoming: [{ ...source('enemy:1', 'Lord Nagafen', 'enemy', []), total: 500_000, dps: 4167, hits: 80, resists: 0 }],
     defense: { swings: 100, hits: 60, avoided: { miss: 10, dodge: 10, parry: 5, riposte: 5, block: 5, absorb: 5 }, avoidedTotal: 40, avoidedPct: 40, defended: 25, defendedPct: 25, rates: { miss: 10, dodge: 10, parry: 5, riposte: 5, block: 5, absorb: 5 }, riposte: { events: 5, swings: 5, hits: 3, damage: 15000, pctOfSwingDamage: 2.5, taken: 2 } },
+    procs: {
+      combatAtEngage: [], slowExpected: false, coats: [], strikes: [], strikeCount: 0, slowLands: 0,
+      poisonDamage: [], poisonDamageTotal: 0, dispels: [], dispelCount: 0, stanceSwitches: 0,
+      invocationSwitches: 0, lanes: [], overall: { count: 0, swings: 0 }, procSkills: [], states: [],
+    },
     enemyHealTotal: 0,
     incomingHealTotal: 100_000,
     incomingHealers: [{ name: 'Cleric Friend', total: 100_000, count: 10 }],
-    healing: { healers: [], total: 0, hps: 0, restoredTotal: 0, absorbedTotal: 0, overheal: 0, fullOverheal: 0, enemyHealers: [], enemyTotal: 0, mitigation: { runeTotal: 0, runeCount: 0, runeMax: 0, absorbedSwings: 0, absorbedDamageShields: 0 } },
+    healing: { healers: [], total: 0, hps: 0, restoredTotal: 0, absorbedTotal: 0, overheal: 0, enemyHealers: [], enemyTotal: 0, mitigation: { runeTotal: 0, runeCount: 0, runeMax: 0, absorbedSwings: 0, absorbedDamageShields: 0 } },
   },
   segments: [
-    { id: 'fight-5', kind: 'fight', name: 'Lord Nagafen +2', durationSec: 120, total: 2_500_000, dps: 26315, activeSec: 95, activeDps: 31578, startTs: 1_700_000_000_000, active: false, zone: 'Solusek A', enemyHealTotal: 0 },
-    { id: 'fight-4', kind: 'fight', name: 'a fire elemental +3', durationSec: 45, total: 800_000, dps: 17777, activeSec: 40, activeDps: 20000, startTs: 1_700_000_000_200, active: false, zone: 'Solusek A', enemyHealTotal: 0 },
+    { id: 'fight-5', kind: 'fight', name: 'Lord Nagafen +2', durationSec: 120, total: 2_500_000, dps: 20833, activeSec: 95, activeDps: 26316, startTs: 1_700_000_000_000, active: false, zone: 'Solusek A', enemyHealTotal: 0 },
+    { id: 'fight-4', kind: 'fight', name: 'a fire elemental +3', durationSec: 45, total: 800_000, dps: 17777, activeSec: 40, activeDps: 20000, startTs: 1_699_999_900_000, active: false, zone: 'Solusek A', enemyHealTotal: 0 },
   ],
   inCombat: false,
   zone: 'Solusek A',
@@ -280,7 +286,7 @@ export const MOCK_COMBAT_STATE: CombatSnapshot = {
   poison: { coat: { utility: undefined, combat: [] }, slow: { pulls: 0, landed: 0, noLand: 0, window: 0 } },
   zoneSessions: [{ id: 'zone', zone: 'Solusek A', startTs: 1_700_000_000_000, endTs: 0, total: 3_300_000, dps: 20000, live: true }],
   hydrating: false,
-  roster: { seen: true, members: [] },
+  roster: { seen: true, members: [], lastSignalTs: 0 },
   petNudge: { summonedTs: 1_700_000_000_005, expiresTs: 1_700_000_000_305 },
 }
 
@@ -360,10 +366,10 @@ export function createMockServeCombat(data: CombatSnapshot) {
   }
 }
 
-export function createMockServeSearchFights(data: { hits: { summary: SegmentView }[]; corpus: number }) {
+export function createMockServeSearchFights(data: { hits: { summary: SegmentSummary }[]; corpus: number }) {
   return async () => {
     await new Promise((r) => setTimeout(r, 1))
-    return data
+    return { corpus: data.corpus, hits: data.hits.map(hit => ({ ...hit, score: 1 })) }
   }
 }
 

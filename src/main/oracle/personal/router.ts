@@ -36,7 +36,7 @@ const INTENT_PATTERNS: { intent: QuestionIntent; patterns: RegExp[] }[] = [
     patterns: [
       /^(?:do i (?:have|own|carry) [a-z]|where (?:is|are) my (?:gear|equipment|items|bags|bank)|what.s in my (?:bank|bags|inventory))/i,
       /^(what|show|tell).*(gear|equip|worn|slot|bag|bank|inventory).*$/i,
-      /^(what).*(am i wearing|equipped).*$/i,
+      /^what.*(?:(?:am|was) i wearing|equipped)\b/i,
       /^(gear|equipment|inventory).*$/i,
     ],
   },
@@ -117,6 +117,19 @@ const INTENT_PATTERNS: { intent: QuestionIntent; patterns: RegExp[] }[] = [
     ],
   },
   {
+    // Plural history and comparisons take precedence over "my DPS" and "last fight".
+    intent: 'combat-fight-comparison',
+    patterns: [
+      /^(?:compare|comparison|trend|history)\b.*\b(?:fights?|pulls?|dps|damage|healing)\b/i,
+      /\b(?:recent|last|latest|previous|past|my)\b.*\b(?:fights|pulls)\b/i,
+      /^(?:show|list|tell)\b.*\b(?:fights|pulls)\b/i,
+      /^(?:find|search)\b.*\b(?:fights?|pulls?)\b/i,
+      /^(?:fights|pulls)\b/i,
+      /\b(?:fight|pull|dps|damage|healing)\b.*\b(?:compare|trend|history)\b/i,
+      /^how\b.*\bcompare\b.*\b(?:fight|pull|previous)\b/i,
+    ],
+  },
+  {
     intent: 'combat-last-fight',
     patterns: [
       /^(?!compare|trend|history).*(?:\bmy (?:dps|damage|healing)\b|\b(?:damage|healing) did i\b)/i,
@@ -124,16 +137,6 @@ const INTENT_PATTERNS: { intent: QuestionIntent; patterns: RegExp[] }[] = [
       /^(last|current).*(fight|dps|damage).*$/i,
       /^(how).*(did i do|was the fight).*$/i,
       /^(dps|damage).*$/i,
-    ],
-  },
-  {
-    intent: 'combat-fight-comparison',
-    patterns: [
-      /^(compare|comparison).*(fight|fights).*$/i,
-      /^(recent|last).*(fights|pulls).*$/i,
-      /^(trend|history).*(dps|damage|fight).*$/i,
-      /^(show).*(trend).*(pull|fight).*$/i,
-      /^(how).*(compare).*(fight|previous).*$/i,
     ],
   },
 ]
@@ -144,6 +147,45 @@ const ZONE_PATTERN = /\b(?:in|at|zone)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/gi
 const TIME_RANGE_PATTERN = /\b(last|past|recent)\s+(hour|minute|day|week|month|fight|pull|session)\b/gi
 const SPELL_PATTERN = /(?:\b(?:spell|ability|skill)\s+)?['"]([^'"]+)['"]/gi
 const ITEM_PATTERN = /(?:\b(?:item|loot|drop)\s+)?['"]([^'"]+)['"]/gi
+
+// Shared fight-target detection: every combat route (the last-fight override
+// and comparison search) must agree on what names a target, or routing drifts.
+// Each token must match the engine's name/zone index. Discard question words
+// only at the start of a phrase like "my last two Lord Nagafen fights".
+const WINDOW = /^(?:most|last|latest|recent|past|previous|this|current|all|few|one|two|three|four|five|six|seven|eight|nine|ten|\d+)$/i
+const PREFIX = /^(?:my|me|the|dps|damage|healing|trend|of|across|over|between|in|for|from|to|on)$/i
+
+function beforeFight(text: string): string {
+  const match = /^(?:compare|show|list|find|search|recent|last|latest|past|my) (.+) (?:fights?|pulls?)$/i.exec(text)
+  if (!match || /\b(?:fights?|pulls?)\b/i.test(match[1])) return ''
+  const words = match[1].split(' ')
+  const first = words.findIndex(word => !PREFIX.test(word) && !WINDOW.test(word))
+  const name = first < 0 ? '' : words.slice(first).join(' ')
+  return /^(?:boss|raid|group|solo)$/i.test(name) ? '' : name
+}
+
+// Prefer an opponent to an earlier time window ("in recent fights against X");
+// a bare "DPS/fight on|in|at <name>" names a target without a fights word.
+function namedTarget(text: string): string {
+  const opponent = /\b(?:against|vs\.?|versus|with|involving|matching) (.+)$/i.exec(text)
+  const suffix = /\b(?:fights?|pulls?)(?: history)?(?:\s*:| in| at| for) (.+)$/i.exec(text)
+  const search = /^(?:search|find) (?:my )?(?:fights?|pulls?) (.+)$/i.exec(text)
+  const zone = /\b(?:dps|damage|healing|fight|pull)\w*\b.*\b(?:on|in|at)\s+(.+)$/i.exec(text)
+  return opponent?.[1] ?? suffix?.[1] ?? search?.[1] ?? zone?.[1] ?? ''
+}
+
+/** Pure target detection for combat questions: the literal opponent/zone named, or ''. */
+export function detectFightTarget(question: string): string {
+  const text = question.trim().replace(/\s+/g, ' ').replace(/[?!.]+$/, '')
+  const quoted = /["“]([^"”]+)["”]|(?:^| )'(.+)'(?: |$)/.exec(text)
+  if (quoted) return (quoted[1] ?? quoted[2]).trim()
+  const target = namedTarget(text)
+  if (!target) return beforeFight(text)
+  const first = target.replace(/^(?:my|the) /i, '').split(' ')[0]
+  if (WINDOW.test(first) || /^(?:each|these|those|both|dps|damage|healing)$/i.test(first)) return ''
+  const name = beforeFight(text.replace(/ (?:in|at) .+$/i, ''))
+  return [name, target.replace(/ (?:in|at) /i, ' ')].filter(Boolean).join(' ')
+}
 
 /** Classify a natural-language question into an intent and extract entities. */
 export function classifyQuestion(question: string): ClassifiedQuestion {
@@ -156,6 +198,12 @@ export function classifyQuestion(question: string): ClassifiedQuestion {
       intent = i
       break
     }
+  }
+
+  // A named opponent or zone turns "my DPS / last fight" into a target search:
+  // selected-encounter summaries cannot answer a target-scoped question.
+  if (intent === 'combat-last-fight' && detectFightTarget(question)) {
+    intent = 'combat-fight-comparison'
   }
 
   // Extract entities.

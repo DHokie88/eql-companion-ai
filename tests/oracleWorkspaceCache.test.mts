@@ -17,7 +17,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync
+  existsSync, linkSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -136,7 +136,10 @@ test('rebuild reconciles notes from disk, skips malformed files and symlinks, an
       kind: 'notes', title: 'Secret', text: 'zebrasecret must not be indexed', attribution: 'user',
       date: null, url: null, id: 'secret-id'
     }))
-    symlinkSync(secretTarget, join(notesDir, 'linked.md'))
+    // Windows restricts file symlinks without Developer Mode. Check hard links on both systems.
+    linkSync(secretTarget, join(notesDir, 'hardlink.md'))
+    if (process.platform !== 'win32') symlinkSync(secretTarget, join(notesDir, 'linked.md'))
+    else symlinkSync(f.dir, join(notesDir, 'linked.md'), 'junction')
     await f.ws.rebuild()
     assert.deepEqual(await f.ws.search('zebraalpha'), [], 'the externally deleted note is gone from the index')
     assert.ok((await f.ws.search('zebrabeta')).some(r => r.id === 'external-id'), 'the external note is indexed')

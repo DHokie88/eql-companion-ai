@@ -20,7 +20,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import {
   createWorkspace, WORKSPACE_KINDS, type OracleWorkspace, type WorkspaceRecord
@@ -119,7 +119,7 @@ test('path-attack titles stay inside the scoped notes directory', async () => {
     // non-note files are the two workspace databases.
     for (const rel of allFiles(f.dir)) {
       assert.ok(rel.startsWith(join('oracle', 'scopes')), `file outside the scope dir: ${rel}`)
-      const leaf = rel.slice(rel.lastIndexOf('/') + 1)
+      const leaf = basename(rel)
       const allowed = leaf.endsWith('.md') || leaf.startsWith('workspace.sqlite') || leaf.startsWith('cache.sqlite')
       assert.ok(allowed, `unexpected file in the fixture: ${rel}`)
     }

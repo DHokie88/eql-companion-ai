@@ -16,12 +16,12 @@ const healRow = (kind: HealSourceView['kind'], name: string, total: number): Hea
 function snapshot(rows: SegmentView['entities'], healers: HealSourceView[] = []): CombatSnapshot {
   const incomingHealTotal = healers.filter(h => h.kind === 'you' || h.kind === 'pet').reduce((n, h) => n + h.total, 0)
   const selected: SegmentView = {
-    id: 'real-fight', kind: 'fight', name: 'Test fight', durationSec: 60, activeSec: 30,
+    id: 'real-fight', kind: 'fight', name: 'Test fight', active: false, durationSec: 60, activeSec: 30,
     outTotal: 300, outDps: 5, activeDps: 10, entities: rows,
     inTotal: 0, inDps: 0, incoming: [], defense: { swings: 0, hits: 0, avoided: { miss: 0, dodge: 0, parry: 0, riposte: 0, block: 0, absorb: 0 }, avoidedTotal: 0, avoidedPct: 0, defended: 0, defendedPct: 0, rates: { miss: 0, dodge: 0, parry: 0, riposte: 0, block: 0, absorb: 0 }, riposte: { events: 0, swings: 0, hits: 0, damage: 0, pctOfSwingDamage: 0, taken: 0 } },
     enemyHealTotal: 0, incomingHealTotal, incomingHealers: [],
     healing: healingView(healers),
-    procs: { combatAtEngage: [], slowExpected: false, coats: [], strikes: [], strikeCount: 0, slowLands: 0, poisonDamage: [], poisonDamageTotal: 0, dispels: [], dispelCount: 0, stanceSwitches: 0, invocationSwitches: 0, lanes: [procView('Test proc', 8)], overall: { count: 8 }, procSkills: [], states: [] },
+    procs: { combatAtEngage: [], slowExpected: false, coats: [], strikes: [], strikeCount: 0, slowLands: 0, poisonDamage: [], poisonDamageTotal: 0, dispels: [], dispelCount: 0, stanceSwitches: 0, invocationSwitches: 0, lanes: [procView('Test proc', 8)], overall: { count: 8, swings: 20 }, procSkills: [], states: [] },
   }
   return { selectedId: selected.id, selected, segments: [], inCombat: false, recent: [], stance: {}, poison: { coat: { utility: undefined, combat: [] }, slow: { pulls: 0, landed: 0, noLand: 0, window: 0 } }, zoneSessions: [], hydrating: false, roster: { seen: false, members: [], lastSignalTs: 0 } }
 }
@@ -93,7 +93,17 @@ describe('combat evidence uses shared identities', () => {
   it('searches only real fight summaries without inventing zone or live state', async () => {
     let calls = 0
     const summary = { id: 'fight-a', kind: 'fight' as const, name: 'Test fight', durationSec: 60, total: 300, dps: 5, activeSec: 30, activeDps: 10, startTs: 1700000000000, active: false, zone: 'Test zone', enemyHealTotal: 0 }
-    const { records } = await produceCombatComparisonEvidence({ serveCombat: async () => { calls++; throw new Error('unneeded browse') }, serveSearchFights: async (q, limit) => { assert.equal(q, 'Compare Test fight'); assert.equal(limit, 3); return { hits: [{ summary, score: 1 }], corpus: 9 } }, getActiveCharacter: () => character }, { maxRecords: 3 }, 'Compare Test fight')
+    const queries: [string, number | undefined][] = []
+    const { records } = await produceCombatComparisonEvidence({
+      serveCombat: async () => { calls++; throw new Error('unneeded browse') },
+      serveSearchFights: (query, limit) => {
+        queries.push([query, limit])
+        const hits = summary.name.includes(query) ? [{ summary, score: 1 }] : []
+        return Promise.resolve({ hits, corpus: 9 })
+      },
+      getActiveCharacter: () => character,
+    }, { maxRecords: 3 }, 'Compare Test fight')
+    assert.deepEqual(queries, [['Test', 3]])
     assert.equal(calls, 0)
     assert(records.some(r => r.title === 'Fight Search' && /9 fights searched, 1 returned/.test(r.text)))
     assert(records.some(r => r.title === 'Test fight' && /zone Test zone/.test(r.text)))

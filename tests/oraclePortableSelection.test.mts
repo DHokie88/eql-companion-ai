@@ -6,7 +6,7 @@ import { harness } from './oraclePortableHarness.mts'
 const ssh = { host: 'box', address: '', model: 'synthetic' }
 const local = { ...ssh, host: '127.0.0.1', loopbackPort: 8080 }
 
-test('personal evidence requires a validated, explicitly on-device model, never SSH or cloud', () => {
+test('the on-device indicator distinguishes local loopback from configured SSH models', () => {
   assert.equal(isPersonalSafeModel(local), true)
   for (const candidate of [null, undefined, ssh, { ...ssh, host: 'aw' }, { ...ssh, host: '127.0.0.1' },
     { ...ssh, address: '127.0.0.1' }, { ...ssh, host: 'cloud.example' }, { ...local, host: 'cloud.example' },

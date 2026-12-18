@@ -20,7 +20,8 @@ const NOW = new Date(2026, 11, 15, 12, 0, 0).getTime()
 
 function seedStore(): { store: ArchiveStore; cleanup: () => void } {
   const dir = mkdtempSync(join(tmpdir(), 'oracle-archive-query-'))
-  return { store: new ArchiveStore(join(dir, 'archive.sqlite')), cleanup: () => rmSync(dir, { recursive: true, force: true }) }
+  const store = new ArchiveStore(join(dir, 'archive.sqlite'))
+  return { store, cleanup: () => { store.close(); rmSync(dir, { recursive: true, force: true }) } }
 }
 
 const sep = (day: number, h = 12, m = 0): number => new Date(2026, 8, day, h, m, 0).getTime()

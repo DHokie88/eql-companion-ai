@@ -6,7 +6,7 @@
  * whole index from disk: regular .md files only, symlinks and malformed files skipped.
  */
 import { randomUUID } from 'node:crypto'
-import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { WorkspaceDatabase } from './db'
 import { decodeNote, encodeNote } from './markdown'
@@ -18,6 +18,17 @@ interface DocumentRow {
   attribution: string; date: string | null; url: string | null; path: string
 }
 interface NoteFile { record: WorkspaceRecord; path: string }
+
+function readNote(path: string): string {
+  const before = lstatSync(path)
+  if (!before.isFile() || before.nlink !== 1) return ''
+  const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW || 0))
+  try {
+    const stat = fstatSync(fd)
+    if (stat.ino !== before.ino || stat.dev !== before.dev || stat.nlink !== 1 || stat.size > 1_048_576) return ''
+    return readFileSync(fd, 'utf8')
+  } finally { closeSync(fd) }
+}
 
 export class NotesStore {
   constructor(private readonly db: WorkspaceDatabase, private readonly notesDir: string) {}
@@ -65,7 +76,7 @@ export class NotesStore {
       const path = join(this.notesDir, entry.name)
       let markdown: string
       try {
-        markdown = readFileSync(path, 'utf8')
+        markdown = readNote(path)
       } catch {
         continue // An unreadable file is skipped, never fatal to the whole rebuild.
       }

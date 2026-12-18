@@ -3,15 +3,10 @@
 // through. One dep call per fact per run: two steps asking for the character
 // share one answer (and one source/gap entry), and a step can never observe a
 // second, differently-answered read of the same source mid-run.
-//
-// Class evidence is DERIVED here from two real readers (the saved exaltation
-// plans and the persisted loadout book), never invented: no stated classes is
-// an empty list with empty provenance, and the steps that need classes say so.
-// It reads them THROUGH the memoized accessors below, so a run that already
-// asked for the plans or the progress does not ask a second time.
 // ============================================================================
 
-import type { ClassAbbr } from '../../../shared/classCombo'
+import { resolvedClasses, type ComboSnap } from '../../../shared/classCombo'
+import { depGap, depOk } from './types'
 import type { ProgressState } from '../../../shared/progressState'
 import type { GearIndexPayload } from '../../../shared/planner/gear'
 import type { ProgressionSnap } from '../../../shared/progressionTypes'
@@ -46,7 +41,7 @@ export interface GearEvidenceFacts {
   snap(): Promise<DepOutcome<ProgressionSnap>>
   sky(): Promise<DepOutcome<SkyOverlayPayload>>
   lootRows(): Promise<DepOutcome<readonly LootRowFact[]>>
-  classEvidence(): Promise<ClassEvidence>
+  classEvidence(): Promise<DepOutcome<ClassEvidence>>
 }
 
 function memo<T>(load: () => Promise<T>): () => Promise<T> {
@@ -55,65 +50,46 @@ function memo<T>(load: () => Promise<T>): () => Promise<T> {
 }
 
 export function makeFacts(deps: GearEvidenceDeps): GearEvidenceFacts {
-  const plans = memo(() => deps.getPlans())
-  const progress = memo(() => deps.getProgress())
+  const character = memo(() => deps.getActiveCharacter())
+  /**
+   * Character-linked reads share one identity, including the dump and its date.
+   * Gating applies only to a confirmed absent character (ok + null): that is a
+   * privacy boundary, so the read is skipped and disclosed. A failed character
+   * read is unknown, not absent - the read still runs and its own source gap is
+   * disclosed, so an all-gaps run names every source it could not reach.
+   */
+  const active = async <T>(read: () => Promise<DepOutcome<T>>): Promise<DepOutcome<T>> => {
+    const who = await character()
+    if (who.status === 'ok' && !who.value) return depGap(who.source, 'no active character for engine evidence')
+    return read()
+  }
   return {
-    character: memo(() => deps.getActiveCharacter()),
+    character,
     charId: memo(() => deps.activeCharId()),
-    dump: memo(() => deps.loadInventoryDump()),
-    dumpStatus: memo(() => deps.outputStatus()),
-    plans,
-    progress,
-    wornFocus: memo(() => deps.currentWornFocus()),
+    dump: memo(() => active(() => deps.loadInventoryDump())),
+    dumpStatus: memo(() => active(() => deps.outputStatus())),
+    plans: memo(() => active(() => deps.getPlans())),
+    progress: memo(() => active(() => deps.getProgress())),
+    wornFocus: memo(() => active(() => deps.currentWornFocus())),
     gearIndex: memo(() => deps.readGearIndex()),
     quests: memo(() => deps.loadQuestCatalog()),
     aaCatalog: memo(() => deps.loadAaCatalog()),
-    aaState: memo(() => deps.readAaState()),
-    snap: memo(() => deps.readProgressionSnap()),
+    aaState: memo(() => active(() => deps.readAaState())),
+    snap: memo(() => active(() => deps.readProgressionSnap())),
     sky: memo(() => deps.readSkyRows()),
-    lootRows: memo(() => deps.readLootRows()),
-    classEvidence: memo(() => deriveClasses(plans(), progress()))
+    lootRows: memo(() => active(() => deps.readLootRows())),
+    classEvidence: memo(async () => deriveClasses(await active(() => deps.readActiveCombo())))
   }
 }
 
-/**
- * Classes on record, in evidence order: a saved exaltation plan states the
- * loadout a plan was built for; the loadout book states the saved loadouts.
- * Neither is a guess, and an empty result is the honest 'unknown'.
- */
-async function deriveClasses(
-  plans: Promise<DepOutcome<PlanFacts>>,
-  progress: Promise<DepOutcome<ProgressState>>
-): Promise<ClassEvidence> {
-  const [planFacts, progressState] = await Promise.all([plans, progress])
-  return classesFrom(planFacts, progressState)
-}
-
-function classesFrom(
-  plans: DepOutcome<PlanFacts>,
-  progress: DepOutcome<ProgressState>
-): ClassEvidence {
-  if (plans.status === 'ok') {
-    const fromPlan = firstStated(plans.value.exaltPlans.map((plan) => plan.classes))
-    if (fromPlan !== null) return { classes: fromPlan, provenance: 'saved exaltation plan' }
-  }
-  if (progress.status === 'ok') {
-    const book = progress.value.loadoutBook
-    if (book !== undefined) {
-      const fromBook = firstStated(book.loadouts.map((loadout) => loadout.classes))
-      if (fromBook !== null) return { classes: fromBook, provenance: 'loadout book' }
-    }
-  }
-  return { classes: [], provenance: '' }
-}
-
-function firstStated(lists: readonly (readonly ClassAbbr[])[]): ClassAbbr[] | null {
-  for (const classes of lists) {
-    if (classes.length > 0) return capClasses(classes)
-  }
-  return null
-}
-
-function capClasses(classes: readonly ClassAbbr[]): ClassAbbr[] {
-  return classes.slice(0, 3)
+/** Saved plans and loadouts are targets, never evidence of what is active. */
+function deriveClasses(combo: DepOutcome<ComboSnap['current']>): DepOutcome<ClassEvidence> {
+  if (combo.status !== 'ok') return combo
+  const current = combo.value
+  if (!current) return depGap(combo.source, 'no active combo is available')
+  const classes = resolvedClasses(current)
+  if (!classes.length) return depGap(combo.source, 'no active combo slots have resolved classes')
+  const origins = new Set(current.slots.filter(slot => slot.candidates.length === 1).map(slot => slot.provenance))
+  const provenance = `active combo (${[...origins].join(', ')}; ${classes.length} of ${current.slots.length} slots resolved)`
+  return depOk({ classes, provenance }, combo.source)
 }

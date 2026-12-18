@@ -112,7 +112,7 @@ function buildKillsRecords(
     const tierStr = runs.map((r) => `${formatTier(r.tier)}:${r.count}`).join(', ')
     const creditedStr = totals.credited > 0 ? ` (${totals.credited} credited)` : ''
     const bestTier = totals.bestTier === TIER_OPEN_WORLD ? 'open' : totals.bestTier === TIER_UNKNOWN ? 'unknown' : `d${totals.bestTier}`
-    
+
     records.push({
       kind: 'history',
       title: info.display,

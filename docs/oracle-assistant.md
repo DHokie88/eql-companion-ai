@@ -1,7 +1,7 @@
 # Ask EQ Oracle and Discord updates
 
 The sidebar has **What’s New** for dated Discord updates and **Ask EQ Oracle** for
-questions across the app’s saved EQL references. The Oracle tab is a chat: every
+questions about the active character, client, history, notes and EQL references. The Oracle tab is a chat: every
 question continues the conversation, threads are saved and listed in the sidebar,
 and each can be renamed, archived or deleted. The assistant searches items,
 spells, quests, mobs, classes, Discord and a small application help entry. (The
@@ -18,8 +18,7 @@ references is answered from the image itself - the image IS that turn's evidence
 picker chooses which saved model answers, and its dropdown ends with a manage-models
 action (the way the Hermes app's model menu does) that opens Preferences, Assistant:
 models are added, retyped, tested and removed there. The assistant names each thread
-after its first exchange - a name you set yourself is never replaced. Each model is a
-computer alias, an optional address override and a model name; the default is `aw` / `qwen4`.
+after its first exchange - a name you set yourself is never replaced. New installations start in **Sources only** mode. Choose a trusted model for generated answers.
 
 A long thread carries a **thread tracker** rail at its right edge (owner request, 2026-12-17):
 one tick per message - yours wider than the answers' - a thumb for your position, a faint accent
@@ -48,7 +47,7 @@ immediately, titled "<source> (branch)" so the sidebar can never mistake a fork 
 fork glyph marks branched rows so the marker survives title truncation), with a transient
 "Branched - you are in the new thread" notice because the fork of the LAST answer is
 content-identical to the thread you were on: owner, 2026-12-17, "it doesn't take you to that
-branch, it should"). Regenerate runs as a turn: it shares the busy guard and the Stop button. Both edits
+branch, it should"). Regenerate requires a matching character, model and source context. Older unbound exchanges are display-only; ask again instead. It shares the busy guard and Stop button. Both edits
 are main-side (Ruling 4) over pure, unit-tested helpers (regenerationTarget / branchSlice). The
 reference app's emoji-reaction picker was deliberately NOT copied - the owner: "I don't have a
 'phone home' and way to track or handle good or bad responses so it's not needed."
@@ -74,25 +73,42 @@ model list lives in `oracle-models.json` and the threads in `oracle-conversation
 both outside the repository, beside the `oracle-connection.json` they were seeded
 from (kept, never written again). The migration is marked consumed in the store
 itself: deleting every model in Preferences deletes them for good, and a restart
-never re-seeds a deleted list. The connection uses existing SSH authentication and
-strict known-host checks. It sends the question, bounded reference excerpts and -
-in a continuing thread - a bounded amount of recent chat text to the model on
-aw’s loopback port 8002; naming a thread sends a short excerpt of the first
-question in a separate call. No cloud AI key is needed. Andrew’s VPN may
-require the verified LAN address override; no VPN or SSH configuration is changed
-by EQO.
+never re-seeds a deleted list. The SSH option uses existing authentication and strict known-host checks. The
+on-device option connects to an OpenAI-compatible server on 127.0.0.1, with a
+port you specify. EQO does not install a model. Use only a server you trust:
+the selected model can receive the question, relevant character observations,
+notes, reference excerpts, a pasted screenshot and recent matching chat text.
+Thread naming can send a short excerpt of the first question separately.
 
-The model is a reference assistant, with no tools or write privileges. It does
-not receive live character, combat, inventory, private chat or log files. The
-reference adapter is shared and extensible; adding live character context later
-requires an explicit data contract. JSON parsing and retrieval run lazily in a
-worker thread, away from the thread that tails logs. Asking a question does not
-refresh the source data. If the model is unavailable, matching excerpts remain
-readable and the UI identifies them as reference search rather than an AI answer.
+## Choosing evidence in Preferences > Assistant
+
+- Set the EQL directory in EQO and select a character. **Refresh coverage** shows
+  available inputs and gaps. The game directory is a read-only source. A client
+  `/outputfile inventory` export is a dated snapshot, not a live bag check.
+  Ask `What was I wearing?` or `Compare my recent fights`. A meter summary
+  is not necessarily your personal damage. Missing attribution is not zero.
+- The **All** scope can combine saved references with these sources. Narrow the
+  scope to review a single source. When a character, installation, active combo,
+  model or source setting changes, earlier turns with a different context are
+  not reused as follow-up evidence. Without a model you can still inspect results.
+- **Open Oracle folder** shows the active workspace beneath the app profile.
+  SQLite indexes are initialized automatically. **Rebuild cache** preserves your
+  saved notes and reports. Archive indexing runs in a worker and stores selected
+  facts and offsets, not copies of entire chat logs or all historical combat.
+- **Install EQL MCP reference** downloads a checksum-verified community dataset
+  for offline lookups. EQO calls the bundled read-only adapters internally;
+  no external MCP daemon or Hermes installation is required.
+- **Local evidence only** is the default research setting, not a restriction on
+  where the selected model runs. **Preferred EQL sources** enables live requests
+  using public game terms, not the full question. **Preferred sources and public
+  websites** also accepts a single direct public page URL. Do not paste private
+  or signed links. Redirects are not followed. Optional search discovery requires
+  a separately configured trusted `aw` connection. Cached results are marked
+  when they could not be reverified. These modes do not automate Discord.
 
 Answers must cite supplied source numbers. Unknown citation numbers and generated
-URLs are discarded; uncited responses fall back to the evidence list. Citation
-buttons open only allowed EQL wiki or Discord source URLs. These checks do not
+URLs are discarded; uncited text answers fall back to the evidence list. Only
+allowed source links can be opened. These checks do not
 prove the model’s interpretation: read the excerpts and dates for important game
 decisions. Official-server origin does not make a community claim official.
 Missing thread starters, unverified reply relationships, linked context and

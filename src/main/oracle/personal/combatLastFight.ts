@@ -1,5 +1,5 @@
 import type { EvidenceRecord, EvidenceOptions, EvidenceBatch, CombatSnapshot, SegmentView, CharacterRef } from './types'
-import { hasCharacter, unavailable, number, identity, record, sourceRecords, healingRecords, procRecords } from './combatEvidence'
+import { hasCharacter, summaryFor, unavailable, number, identity, record, sourceRecords, healingRecords, procRecords } from './combatEvidence'
 
 export interface CombatLastFightSources {
   serveCombat: (opts?: { maxSegments?: number }) => Promise<CombatSnapshot>
@@ -17,13 +17,13 @@ export async function produceCombatLastFightEvidence(sources: CombatLastFightSou
   const fight = snap.selected
   if (!fight) return { records: [], gaps: ['No active fight selected'] }
   const records = [headline(snap, fight), ...damageRecords(fight, maxRecords), ...healingRecords(fight), ...procRecords(fight)]
-  return { records, gaps: ['Segment start and end timestamps are not part of this contract.'] }
+  return { records, gaps: [records[0].date ? 'Only the segment start is recorded.' : 'No matching segment timestamp is available.'] }
 }
 
 function headline(snap: CombatSnapshot, fight: SegmentView): EvidenceRecord {
   return record(`Last Fight ${fight.active ? '(LIVE)' : '(ENDED)'}`,
     `${fight.name} - selected scope total ${number(fight.outTotal)}; ${number(Math.round(fight.outDps))} DPS over ${number(fight.durationSec)}s (${number(fight.activeSec)}s active).`,
-    `combat:last-fight-dps:${identity(fight.id)}`)
+    `combat:last-fight-dps:${identity(fight.id)}`, summaryFor(snap, fight)?.startTs)
 }
 
 function damageRecords(fight: SegmentView, max?: number): EvidenceRecord[] {

@@ -20,15 +20,18 @@
 // stated once instead of repeated per method.
 // ============================================================================
 
+import { isClassAbbr, MAX_COMBO_SLOTS, type ComboSnap } from '../../../shared/classCombo'
 import type { AaCatalogData } from '../../../shared/aaCatalog'
 import type { WikiDatasetCache } from '../../../shared/wikiDataset'
-import type { CharacterRef } from '../../../shared/types'
+import type { CharacterRef, LootSnap } from '../../../shared/types'
+import type { LootDisposition } from '../../../shared/logEvents'
+import type { ProgressionSnap } from '../../../shared/progressionTypes'
 import type { QuestData } from '../../../shared/questTypes'
 import { bundledJson } from '../../data/bundledJson'
 import { buildGearIndex } from '../../planner/gearIndex'
 import type { ItemDbFile } from '../../itemsDb'
 import { mergeWikiItems } from '../../wikiDatasetCodec'
-import { depGap, depOk, type GearEvidenceDeps } from './types'
+import { depGap, depOk, type DepOutcome, type GearEvidenceDeps, type LoggedAa, type LootRowFact } from './types'
 
 const SESSION_GAP =
   'src/main/session.ts cannot load outside the running app (its module graph reaches the Electron window/channel layer)'
@@ -86,12 +89,15 @@ function sessionDeps(): Pick<GearEvidenceDeps, 'getActiveCharacter' | 'activeCha
 function outputDeps(): Pick<GearEvidenceDeps, 'outputStatus' | 'loadInventoryDump'> {
   return {
     async outputStatus() {
+      const who = await activeCharacter()
+      if (!who?.name?.trim() || !who.server?.trim()) {
+        return depGap('src/main/session.ts', 'no validated active character for inventory status')
+      }
       const outputs = await lazyLoad(() => import('../../outputs/index'))
       if (outputs === null) return depGap('src/main/outputs/index.ts', OUTPUTS_GAP)
-      const active = await activeCharacter()
       const status = outputs.outputStatus(
         'inventory',
-        active === null ? undefined : { name: active.name, server: active.server }
+        { name: who.name, server: who.server }
       )
       return depOk(
         { path: status.path, updatedAt: status.updatedAt },
@@ -99,10 +105,13 @@ function outputDeps(): Pick<GearEvidenceDeps, 'outputStatus' | 'loadInventoryDum
       )
     },
     async loadInventoryDump() {
+      const who = await activeCharacter()
+      if (!who?.name?.trim() || !who.server?.trim()) {
+        return depGap('src/main/session.ts', 'no validated active character for inventory')
+      }
       const outputs = await lazyLoad(() => import('../../outputs/index'))
       if (outputs === null) return depGap('src/main/outputs/index.ts', OUTPUTS_GAP)
-      const active = await activeCharacter()
-      const loaded = outputs.loadInventoryDump(active?.name, active?.server)
+      const loaded = outputs.loadInventoryDump(who.name, who.server)
       return depOk(
         loaded,
         'src/main/outputs/index.ts loadInventoryDump() (the /outputfile inventory dump)'
@@ -197,34 +206,77 @@ function corpusDeps(): Pick<GearEvidenceDeps, 'readGearIndex' | 'loadQuestCatalo
   }
 }
 
-// ---------------------------------------------------------------------------------------------
-// THE FOUR SOURCES THIS PROCESS CANNOT READ, STATED AS WHAT THEY ARE.
-//
-// These are not stubs returning empty data: each names the authority that owns the snapshot and
-// why the main-process evidence path has no reader for it, so the pipeline discloses a real gap
-// instead of pretending the answer is "nothing". AA held ranks come from the engine's AA ledger
-// fold and the renderer's AA plan store; progression from the engine's progression fold; Sky rows
-// from renderer localStorage; loot dispositions from the engine's loot lane. A caller that CAN
-// reach any of them injects a dep that does.
-// ---------------------------------------------------------------------------------------------
+type SnapshotReader = (id: string, only?: readonly string[]) => Promise<{ state: unknown } | null>
 
-function engineDeps(): Pick<GearEvidenceDeps, 'readAaState' | 'readProgressionSnap' | 'readSkyRows' | 'readLootRows'> {
+async function readEngine(id: string, only?: readonly string[]) {
+  const shim = await import('../../dataServer/serveShim')
+  return only ? shim.serveModuleSnapshotOnly(id, only) : shim.serveModuleSnapshot(id)
+}
+
+async function snapshotFact<T>(read: SnapshotReader, id: string, project: (state: unknown) => T | undefined, only?: readonly string[]): Promise<DepOutcome<T>> {
+  const source = `engine ${id}${only ? ` (${only.join(', ')})` : ''}`
+  try {
+    const snap = await read(id, only)
+    if (snap === null) return depGap(source, 'the engine did not serve a snapshot')
+    const value = project(snap.state)
+    return value === undefined ? depGap(source, 'the snapshot lacks the required fields') : depOk(value, source)
+  } catch (err) {
+    return depGap(source, `the snapshot could not be read: ${describe(err)}`)
+  }
+}
+
+function activeCombo(state: unknown): ComboSnap['current'] | undefined {
+  const { current } = state as Pick<ComboSnap, 'current'>
+  if (current === null) return null
+  if (!Array.isArray(current.slots) || current.slots.length > MAX_COMBO_SLOTS) return undefined
+  return current.slots.every(slot => Array.isArray(slot.candidates) && slot.candidates.every(isClassAbbr))
+    ? current : undefined
+}
+
+function loggedAa(state: unknown): LoggedAa | undefined {
+  const { aaGains, aaSpends } = state as LoggedAa
+  if (!Array.isArray(aaGains) || !Array.isArray(aaSpends)) return undefined
+  if (!aaGains.every(g => Number.isFinite(g.ts) && Number.isFinite(g.nowHave) && Number.isFinite(g.amount))) return undefined
+  if (!aaSpends.every(s => typeof s.ability === 'string' && Number.isFinite(s.ts) && Number.isFinite(s.cost)
+    && (s.rank === undefined || Number.isInteger(s.rank)))) return undefined
+  return { aaGains, aaSpends }
+}
+
+function progressionSnapshot(state: unknown): ProgressionSnap | undefined {
+  const snap = state as ProgressionSnap
+  if (![snap.lastTs, snap.windowStart, snap.dropped].every(Number.isFinite)) return undefined
+  const groups = [
+    [snap.expTs, snap.expPct, snap.expFlag], [snap.killTs, snap.killZone, snap.killCredit],
+    [snap.zoneStart, snap.zoneEnd, snap.zoneName], [snap.offlineStart, snap.offlineEnd, snap.offlineCamped],
+    [snap.levelTs, snap.levelValue], [snap.aaGainTs, snap.aaGainAmount],
+    [snap.witnessTs], [snap.recentKills], [snap.lootTs], [snap.doorTs], [snap.rebirthTs ?? []]
+  ]
+  return groups.every(group => group.every(col => Array.isArray(col) && col.length === group[0].length))
+    ? snap : undefined
+}
+
+const DISPOSITIONS = new Set<LootDisposition>(['currency', 'sold', 'hoard', 'depot', 'combined', 'destroyed'])
+
+function lootRows(state: unknown): LootRowFact[] | undefined {
+  if (!Array.isArray(state)) return undefined
+  const rows: LootRowFact[] = []
+  for (const { item, disposition } of state as LootSnap) {
+    if (typeof item !== 'string' || (disposition !== undefined && !DISPOSITIONS.has(disposition))) return undefined
+    rows.push(disposition === undefined ? { name: item } : { name: item, disposition })
+  }
+  return rows
+}
+
+function engineDeps(read: SnapshotReader): Pick<GearEvidenceDeps, 'readActiveCombo' | 'readAaState' | 'readProgressionSnap' | 'readSkyRows' | 'readLootRows'> {
   return {
+    readActiveCombo() {
+      return snapshotFact(read, 'combo', activeCombo, ['current'])
+    },
     readAaState() {
-      return Promise.resolve(
-        depGap(
-          'engine AA ledger + renderer AA plan store',
-          'held AA ranks come from the engine AA ledger fold and the plan from the renderer AA plan store (localStorage); the main-process evidence path has no reader for either'
-        )
-      )
+      return snapshotFact(read, 'leveling', loggedAa, ['aaGains', 'aaSpends'])
     },
     readProgressionSnap() {
-      return Promise.resolve(
-        depGap(
-          'engine progression fold (ProgressionSnap)',
-          'the progression snapshot is served by the engine fold to renderer modules; the main-process evidence path has no reader for it'
-        )
-      )
+      return snapshotFact(read, 'progression', progressionSnapshot)
     },
     readSkyRows() {
       return Promise.resolve(
@@ -235,22 +287,17 @@ function engineDeps(): Pick<GearEvidenceDeps, 'readAaState' | 'readProgressionSn
       )
     },
     readLootRows() {
-      return Promise.resolve(
-        depGap(
-          'engine loot lane (LootEvent dispositions)',
-          'loot dispositions are folded by the engine loot lane; the main-process evidence path has no reader for them'
-        )
-      )
+      return snapshotFact(read, 'loot', lootRows)
     }
   }
 }
 
-export function defaultGearEvidenceDeps(): GearEvidenceDeps {
+export function defaultGearEvidenceDeps(read: SnapshotReader = readEngine): GearEvidenceDeps {
   return {
     ...sessionDeps(),
     ...outputDeps(),
     ...storeDeps(),
     ...corpusDeps(),
-    ...engineDeps()
+    ...engineDeps(read)
   }
 }

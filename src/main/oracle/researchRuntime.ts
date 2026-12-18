@@ -1,7 +1,7 @@
 import type { OracleSource } from '../../shared/oracle'
 import { dataOptions, type DataOptions } from '../../shared/oracleData'
 import { webEvidence as openResearch, type ResearchDeps } from './openResearch'
-import { fetchPublicText } from './publicWeb'
+import { fetchSelectedPage } from './publicWeb/fetchPublicText'
 import { researchEvidence, type ResearchEvidence } from './research'
 import { searchAw } from './researchAw'
 import type { OracleWorkspace } from './workspace'
@@ -96,7 +96,7 @@ const research = createWebEvidence({
     return [...new Set(known.flatMap(c => [c.name, c.server]))]
   },
   plan: async (question, names) => (await import('./client')).planResearch(question, names),
-  get: fetchPublicText,
+  get: fetchSelectedPage,
   discover: async (query, signal) => searchAw((await import('./connection')).connection(), query, signal)
 })
 

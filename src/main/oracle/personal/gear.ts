@@ -91,7 +91,7 @@ function buildEquippedRecords(sheet: CharacterSheet, capturedAt: string): Eviden
 function buildTotalsRecord(sheet: CharacterSheet, capturedAt: string): EvidenceRecord | null {
   const totals = sheet.totals
   if (!totals || (totals.counted === 0 && totals.unknown === 0)) return null
-  
+
   const parts: string[] = []
   if (totals.ac > 0) parts.push(`AC ${totals.ac}`)
   if (totals.stats.length > 0) {
@@ -107,9 +107,9 @@ function buildTotalsRecord(sheet: CharacterSheet, capturedAt: string): EvidenceR
     parts.push(`Unsummed: ${unsummedStr}`)
   }
   if (totals.unknown > 0) parts.push(`${totals.unknown} unknown item${totals.unknown !== 1 ? 's' : ''}`)
-  
+
   if (parts.length === 0) return null
-  
+
   return {
     kind: 'character',
     title: 'Gear Stats',
@@ -123,7 +123,7 @@ function buildTotalsRecord(sheet: CharacterSheet, capturedAt: string): EvidenceR
 
 function buildCarryRecords(sheet: CharacterSheet, capturedAt: string): EvidenceRecord[] {
   const records: EvidenceRecord[] = []
-  
+
   // Lanes as summary
   for (const lane of sheet.carry.lanes) {
     records.push({
@@ -136,7 +136,7 @@ function buildCarryRecords(sheet: CharacterSheet, capturedAt: string): EvidenceR
       id: `gear:lane-${lane.id}`,
     })
   }
-  
+
   // First 20 items from carry rows
   const limited = sheet.carry.rows
   for (let i = 0; i < limited.length; i++) {
@@ -151,7 +151,7 @@ function buildCarryRecords(sheet: CharacterSheet, capturedAt: string): EvidenceR
       id: `gear:carry-${i}`,
     })
   }
-  
+
   return records
 }
 
@@ -180,10 +180,10 @@ export async function produceGearEvidence(
   const capturedAt = sheet.loadedAt
   records.push(buildSummaryRecord(sheet))
   records.push(...buildEquippedRecords(sheet, capturedAt))
-  
+
   const totalsRecord = buildTotalsRecord(sheet, capturedAt)
   if (totalsRecord) records.push(totalsRecord)
-  
+
   records.push(...buildCarryRecords(sheet, capturedAt))
 
   const query = terms(question)

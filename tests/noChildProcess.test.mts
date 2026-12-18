@@ -199,6 +199,8 @@ const SPAWNERS = new Set([
   'main/dataServer/engineHost.ts',
   'main/oracle/provider.ts',
   'main/oracle/refreshTransport.ts',
+  // Opt-in discovery only. Fixed SSH alias, fixed Python command, public terms via stdin only.
+  // No shell, agent forwarding, caller-controlled command or host. See oracleResearchRuntime.
   'main/oracle/researchAw.ts',
   'main/luclin/launch.ts'
 ])

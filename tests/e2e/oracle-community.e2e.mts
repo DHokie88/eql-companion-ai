@@ -18,7 +18,10 @@ writeFileSync(join(profile, 'oracle-connection.json'), JSON.stringify({ connecti
 // A seeded conversation store, so the sidebar's archive behavior is covered without a live model:
 // one open thread (resumed on mount) and one archived thread (hidden from the list) (critic).
 writeFileSync(join(profile, 'oracle-conversations.json'), JSON.stringify({ conversations: [
-  { id: 'seed-open-1', title: 'Seeded open thread', titleSource: 'auto', scope: 'all', messages: [], createdAt: 1, updatedAt: 3, archived: false },
+  { id: 'seed-open-1', title: 'Seeded open thread', titleSource: 'auto', scope: 'all', messages: [
+    { id: 'legacy-user', role: 'user', text: 'Legacy question', citations: [], createdAt: 1 },
+    { id: 'legacy-answer', role: 'assistant', text: 'Legacy answer', mode: 'sources', citations: [], createdAt: 2 }
+  ], createdAt: 1, updatedAt: 3, archived: false },
   { id: 'seed-archived-1', title: 'Seeded archived thread', titleSource: 'auto', scope: 'all', messages: [], createdAt: 1, updatedAt: 2, archived: true }
 ] }))
 const reference = join(install, 'reference/discord')
@@ -48,6 +51,10 @@ try {
   const seededRow = page.locator('[data-testid="oracle-conversation-row"]', { hasText: 'Seeded open thread' })
   await seededRow.first().waitFor()
   assert.equal(await page.locator('[data-testid="oracle-conversation-row"]', { hasText: 'Seeded archived thread' }).count(), 0)
+  // Exchanges from before character binding remain readable, never replayable into this session.
+  await page.getByText('Legacy answer', { exact: true }).first().waitFor()
+  assert.equal(await page.getByTestId('oracle-msg-regenerate').isDisabled(), true)
+  await assert.rejects(page.evaluate(() => window.eq.regenerateOracleTurn('seed-open-1', 1)), /older exchange/i)
   // Archive is a soft hide: the row leaves the list when archived (critic: archive behavior uncovered).
   await seededRow.first().locator('[data-testid="oracle-conversation-menu"]').click()
   await page.getByRole('menuitem', { name: 'Archive' }).click()
@@ -72,6 +79,7 @@ try {
   await page.locator('[data-testid="pref-assistant-form-name"]').fill('Alt model')
   await page.locator('[data-testid="pref-assistant-form-host"]').fill('nonexistent-eqo-test.invalid')
   await page.locator('[data-testid="pref-assistant-save"]').click()
+  await page.locator('[data-testid="pref-assistant-row"]').nth(1).waitFor()
   assert.equal(await page.locator('[data-testid="pref-assistant-row"]').count(), 2)
   // Back to the tab: the picker re-read the list on mount and switches through the dropdown.
   await page.locator('[data-testid="nav-oracle"]').click()
@@ -82,7 +90,13 @@ try {
   await picker.locator('[role="combobox"], [role="button"]').first().click()
   await page.getByRole('option', { name: 'Alt model' }).waitFor()
   await page.getByRole('option', { name: 'Alt model' }).click()
+  // Selection is controlled by the saved list returned from main, not by the option click.
+  await picker.getByText('Alt model', { exact: true }).waitFor()
   assert.match(await picker.innerText(), /Alt model/)
+  assert.equal(await page.evaluate(async () => {
+    const list = await window.eq.listOracleModels()
+    return list.models.find(model => model.id === list.activeId)?.label
+  }), 'Alt model')
   // The chat: one question, the explicit fallback, citations from the bundled references.
   await page.locator('[data-testid="oracle-chat-input"]').fill('What does Pillar of Fire do?')
   await page.locator('[data-testid="oracle-chat-send"]').click()
@@ -93,6 +107,10 @@ try {
   assert.ok(await page.locator('[data-testid="oracle-msg-assistant"]').first().locator('[data-testid="oracle-citation"]').count() > 0)
   const thread = await page.locator('[data-testid="oracle-messages"]').innerText()
   assert.match(thread, /Pillar of Fire/)
+  const linked = page.getByTestId('oracle-msg-assistant').first().getByTestId('oracle-citation')
+    .filter({ has: page.getByText('Open source', { exact: true }) }).first()
+  await linked.locator('[aria-expanded]').click()
+  await linked.getByRole('button', { name: 'Open source', exact: true }).waitFor()
   // Dependent follow-ups (critic's sequences, deterministic against the broken model host): a
   // pronoun-only question carries no terms of its own, so retrieval widens to the thread's recent
   // questions and the answer keeps the anchored subject's citations.
@@ -178,8 +196,12 @@ try {
     await firstLive.waitFor()
     await firstLive.getByText('Answer · qwen4', { exact: true }).waitFor({ timeout: 70_000 })
     assert.ok(await firstLive.locator('[data-testid="oracle-citation"]').count() > 0)
-    await firstLive.locator('[data-testid="oracle-citation"]').first().click()
-    await page.getByRole('button', { name: 'Open source', exact: true }).first().waitFor()
+    // The model may cite local evidence before a link. Check the actual summary control,
+    // not the accordion wrapper, and verify the linked catalog result separately below.
+    const card = firstLive.getByTestId('oracle-citation').first()
+    await card.locator('[aria-expanded]').click()
+    await card.locator('[aria-expanded="true"]').waitFor()
+    await card.locator('[role="region"]').waitFor()
     // The follow-up that cannot succeed on its own text: retrieval widens to the thread's recent
     // questions, so the context carries and the answer is grounded, not a no-evidence fallback
     // (critic's exact probe).

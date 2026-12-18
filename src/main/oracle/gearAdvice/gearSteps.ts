@@ -43,11 +43,12 @@ export async function characterStep(run: GearRun): Promise<void> {
     return
   }
   const cls = await run.facts.classEvidence()
+  recordOutcome(run, cls)
   const lines = [`Character: ${character.value.name.trim()}@${character.value.server.trim()}`]
   if (charId.status === 'ok' && charId.value !== 'none') lines.push(`Store id: ${charId.value}`)
-  lines.push(cls.classes.length === 0
-    ? 'Classes on record: unknown (no loadout book classes and no saved exaltation plan states any)'
-    : `Classes on record: ${cls.classes.join(', ')} (from the ${cls.provenance})`)
+  lines.push(cls.status === 'ok'
+    ? `Active classes: ${cls.value.classes.join(', ')} from the ${cls.value.provenance}`
+    : 'Active classes: unknown (no resolved active combo)')
   run.add(makeRecord({
     kind: 'character',
     title: 'Active character',
@@ -81,7 +82,7 @@ export async function equippedStep(run: GearRun): Promise<void> {
     attribution: 'EQ Oracle inventory dump (src/main/outputs/index.ts) folded by src/shared/planner/inventorySlots.ts equippedHosts() and src/shared/planner/ownership.ts ownershipPayload()',
     date: evidence.loadedAt,
     url: null
-  }))
+  }), 'front')
   await wornFocusRecord(run)
 }
 
@@ -119,11 +120,12 @@ export async function upgradesStep(run: GearRun): Promise<void> {
   const index = await run.facts.gearIndex()
   recordOutcome(run, index)
   if (index.status !== 'ok') return
-  const cls = await run.facts.classEvidence()
-  if (cls.classes.length === 0) {
-    run.gap('class evidence', 'no loadout book classes and no saved exaltation plan states a class, so slot and class eligibility cannot be computed faithfully; ranked upgrades are withheld rather than guessed')
+  const combo = await run.facts.classEvidence()
+  if (combo.status !== 'ok') {
+    run.gap('class evidence', 'no resolved active combo; ranked upgrades are withheld rather than guessed')
     return
   }
+  const cls = combo.value
   const evidence = await equippedEvidence(run)
   const byKey = rowsByKey(index.value.rows)
   const hosts = wornHosts(evidence)
@@ -139,6 +141,9 @@ export async function upgradesStep(run: GearRun): Promise<void> {
     perCell: 3
   }
   const ranked = rankUpgrades(upgradesFor(index.value.rows, reading.worn, BUILD_CELLS, ctx), 12)
+  // Keep the ranking, farm locations and dated equipment together at the front.
+  // A combined question may have room for only three gear citations.
+  addFarmRecord(run, ranked, byKey)
   addRankedRecord({ run, ranked, cls, evidence, unknownCount: reading.unknown.length, hostCount: hosts.length })
   addVerdictRecord({
     run,
@@ -152,7 +157,6 @@ export async function upgradesStep(run: GearRun): Promise<void> {
     // item would read as "not worn" to the verdict's own comparison.
     wornKeys
   })
-  addFarmRecord(run, ranked, byKey)
   addTierRecord(run, hosts, byKey)
   addProcRecord(run, ranked)
 }
@@ -188,7 +192,7 @@ interface RankedRecordArgs {
 function addRankedRecord(a: RankedRecordArgs): void {
   const { run, ranked, cls, evidence } = a
   const header = [
-    `Classes: ${cls.classes.join(', ')} (from the ${cls.provenance}).`,
+    `Classes: ${cls.classes.join(', ')} from the ${cls.provenance}.`,
     `Weights: ${buildProfile(cls)} profile.`,
     evidence === null
       ? 'Worn set: UNKNOWN (no inventory dump); these rank against empty cells, which is a different and weaker claim.'
@@ -208,7 +212,7 @@ function addRankedRecord(a: RankedRecordArgs): void {
     attribution: GEAR_ATTRIBUTION,
     date: null,
     url: null
-  }))
+  }), 'front')
 }
 
 interface VerdictRecordArgs {
@@ -265,7 +269,7 @@ function addFarmRecord(run: GearRun, ranked: readonly CellUpgrade[], byKey: Map<
     attribution: GEAR_ATTRIBUTION,
     date: null,
     url: null
-  }))
+  }), 'front')
 }
 
 function sourcesFor(row: GearRow | undefined): FarmSource[] {

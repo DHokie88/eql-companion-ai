@@ -34,7 +34,15 @@ function ConversationRow({ convo, active, onSelect, onRename, onArchive, onDelet
   const [editValue, setEditValue] = useState(convo.title)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
 
-  const startRename = (): void => { setEditValue(convo.title); setEditing(true); setAnchor(null) }
+  // Opening an auto-focus field while the menu still owns focus causes an immediate blur/save.
+  const [renamePending, setRenamePending] = useState(false)
+  const startRename = (): void => { setRenamePending(true); setAnchor(null) }
+  const menuClosed = (): void => {
+    if (!renamePending) return
+    setRenamePending(false)
+    setEditValue(convo.title)
+    setEditing(true)
+  }
   const commitRename = (): void => {
     setEditing(false)
     const title = editValue.trim()
@@ -75,7 +83,8 @@ function ConversationRow({ convo, active, onSelect, onRename, onArchive, onDelet
           <MoreVertIcon fontSize="small" />
         </IconButton>
       </Stack>}
-    <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
+    <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}
+      onClick={e => e.stopPropagation()} slotProps={{ transition: { onExited: menuClosed } }}>
       <MenuItem onClick={startRename}><DriveFileRenameOutlineIcon fontSize="small" sx={{ mr: 1 }} />Rename</MenuItem>
       <MenuItem onClick={() => { setAnchor(null); onArchive(convo.id) }}><ArchiveIcon fontSize="small" sx={{ mr: 1 }} />Archive</MenuItem>
       <MenuItem onClick={() => { setAnchor(null); onDelete(convo.id) }}><DeleteIcon fontSize="small" sx={{ mr: 1 }} />Delete</MenuItem>

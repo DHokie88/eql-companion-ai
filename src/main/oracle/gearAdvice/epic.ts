@@ -35,11 +35,12 @@ export async function epicStep(run: GearRun): Promise<void> {
   const quests = await run.facts.quests()
   recordOutcome(run, quests)
   if (quests.status !== 'ok') return
-  const cls = await run.facts.classEvidence()
-  if (cls.classes.length === 0) {
-    run.gap('epic classes', 'no class is on record, so the epic pages for this character cannot be chosen; the epic step is withheld rather than guessed at')
+  const combo = await run.facts.classEvidence()
+  if (combo.status !== 'ok') {
+    run.gap('epic classes', 'no resolved active combo; class-specific epic pages are withheld')
     return
   }
+  const cls = combo.value
   const mine = myEpicClasses(cls.classes)
   if (mine.length === 0) {
     run.gap('epic classes', `the classes on record (${cls.classes.join(', ')}) resolve to no canonical epic class, so no epic page can be chosen`)

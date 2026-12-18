@@ -1,15 +1,10 @@
 // ============================================================================
 // gearAdvice progression — the leveling read, computed by the REAL pure query
 // `rangeStats` (src/shared/progressionStats.ts) over the engine's ProgressionSnap.
-// The snapshot is served by the engine fold to renderer modules, so the default
-// dep answers a gap and this step discloses it; a caller that can reach the fold
-// injects a dep that does, and the arithmetic below is then the app's own.
-//
-// The range is the WHOLE retained window, stated as such: t0 is the retention
-// floor when the caps have dropped anything (0 otherwise) and t1 is the fold's
-// last event. No wall clock is read, so the same snapshot always reads the same.
+// The retention floor is zero until a cap bites; it is not a start date.
 // ============================================================================
 
+import { TAIL_MS } from '../../../shared/timeslice'
 import { rangeStats } from '../../../shared/progressionStats'
 import type { ProgressionSnap } from '../../../shared/progressionTypes'
 import { recordOutcome } from './equipped'
@@ -28,10 +23,9 @@ export async function progressionStep(run: GearRun): Promise<void> {
     run.gap('progression fold', 'the progression snapshot carries no events yet (lastTs is 0), so there is no range to query')
     return
   }
-  const t0 = snap.windowStart > 0 ? snap.windowStart : 0
-  const stats = rangeStats({ snap, range: { t0, t1: snap.lastTs } })
+  const stats = rangeStats({ snap, range: progressionRange(snap) })
   const lines = [
-    `Window: ${formatHours(stats.durationMs)} retained${stats.clipped ? ' (the caps have dropped older samples; rates below this floor under-count)' : ''}`,
+    `Window: ${formatHours(stats.durationMs)} retained${snap.dropped > 0 ? ' (older samples were dropped)' : ''}`,
     `Active ${formatHours(stats.activeMs)}, idle ${formatHours(stats.idleMs)}, logged out ${formatHours(stats.offlineMs)}`,
     `Credited kills: ${String(stats.kills)} (self ${String(stats.killsSelf)}, pet ${String(stats.killsPet)}); witnessed ${String(stats.killsWitnessed)}`,
     `Level dings: ${String(stats.levelUps.length)}; levels of progress: ${stats.levelEquiv.toFixed(2)}`,
@@ -58,7 +52,10 @@ function zoneLines(zones: readonly { zone: string; kills: number; spanMs: number
   return [`Zones by credited kills: ${top.map((z) => `${z.zone} (${String(z.kills)})`).join(', ')}`]
 }
 
-/** Exported for the test seam: the range this step would query for a snapshot. */
+/** Columns are ascending. rangeStats uses a half-open interval, so include the last event. */
 export function progressionRange(snap: ProgressionSnap): { t0: number; t1: number } {
-  return { t0: snap.windowStart > 0 ? snap.windowStart : 0, t1: snap.lastTs }
+  const columns = [snap.expTs, snap.killTs, snap.witnessTs, snap.lootTs, snap.doorTs,
+    snap.zoneStart, snap.offlineStart, snap.levelTs, snap.aaGainTs, snap.rebirthTs ?? []]
+  const first = Math.min(snap.lastTs, ...columns.map(column => column[0] ?? Infinity))
+  return { t0: Math.max(snap.windowStart, first), t1: snap.lastTs + TAIL_MS }
 }

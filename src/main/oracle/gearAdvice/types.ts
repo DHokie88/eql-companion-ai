@@ -15,7 +15,7 @@
 //      store, corpus, engine/renderer-owned snapshots).
 // ============================================================================
 
-import type { ClassAbbr } from '../../../shared/classCombo'
+import type { ClassAbbr, ComboSnap } from '../../../shared/classCombo'
 import type { LootDisposition } from '../../../shared/logEvents'
 import type { AaCatalogData } from '../../../shared/aaCatalog'
 import type { AaLedgerLike, AaPlanContext, AaPlanStep } from '../../../shared/aaPlanner'
@@ -29,7 +29,7 @@ import type { QuestData } from '../../../shared/questTypes'
 import type { SkyOverlayPayload } from '../../../shared/skyQuestOverlay'
 import type { WishList } from '../../../shared/planner/wishlist'
 import type { WornFocus } from '../../../shared/wornFocus'
-import type { CharacterRef } from '../../../shared/types'
+import type { CharacterRef, LevelingSnap } from '../../../shared/types'
 import type { InventoryHost } from '../../../shared/planner/inventorySlots'
 import type { GearEvidenceFacts } from './facts'
 import type { GearEvidenceRecord } from './records'
@@ -63,12 +63,11 @@ export interface PlanFacts {
   wishlist: WishList
 }
 
-/**
- * The AA runtime state: the ledger and stated ranks the engine/renderer own.
- * Grouped as ONE dep because they only mean something together (heldRanks
- * joins ledger + stated against the catalog index).
- */
-export interface AaRuntimeState {
+/** Engine history is useful independently of the renderer-only plan and respec history. */
+export type LoggedAa = Pick<LevelingSnap, 'aaGains' | 'aaSpends'>
+export type AaRuntimeState = LoggedAa | AaPlanState
+
+interface AaPlanState {
   ledger: readonly AaLedgerLike[]
   stated: Readonly<Record<string, number>>
   planSteps: readonly AaPlanStep[]
@@ -84,7 +83,7 @@ export interface LootRowFact {
 /** The classes on record, and where they came from (or that they are unknown). */
 export interface ClassEvidence {
   classes: ClassAbbr[]
-  /** 'loadout book', 'saved exaltation plan', or '' when nothing states any */
+  /** Engine slot provenance and resolution coverage. */
   provenance: string
 }
 
@@ -108,7 +107,7 @@ export interface GearRun {
   readonly sources: string[]
   readonly gaps: string[]
   equipped: EquippedEvidence | null
-  add(record: GearEvidenceRecord): void
+  add(record: GearEvidenceRecord, position?: 'front'): void
   used(source: string): void
   gap(source: string, reason: string): void
 }
@@ -123,6 +122,7 @@ export interface GearRun {
 export interface GearEvidenceDeps {
   /** src/main/session.ts: getActiveCharacter */
   getActiveCharacter(): Promise<DepOutcome<CharacterRef | null>>
+  readActiveCombo(): Promise<DepOutcome<ComboSnap['current']>>
   /** src/main/session.ts: activeCharId */
   activeCharId(): Promise<DepOutcome<string>>
   /** src/main/outputs/index.ts: outputStatus('inventory') */
@@ -145,7 +145,7 @@ export interface GearEvidenceDeps {
   loadQuestCatalog(): Promise<DepOutcome<QuestData>>
   /** the committed AA catalog snapshot (renderer data, bundled like catalog.ts reads it) */
   loadAaCatalog(): Promise<DepOutcome<AaCatalogData>>
-  /** engine AA ledger + renderer AA plan store: heldRanks/evaluatePlan inputs */
+  /** Engine AA history or full planner inputs when available. */
   readAaState(): Promise<DepOutcome<AaRuntimeState>>
   /** the engine progression fold's ProgressionSnap: rangeStats input */
   readProgressionSnap(): Promise<DepOutcome<ProgressionSnap>>

@@ -23,8 +23,8 @@
 //     rewritten file can therefore never survive next to fresh ones.
 
 import { createHash } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { lstatSync, mkdirSync } from 'node:fs'
+import { dirname, join, parse, resolve, sep } from 'node:path'
 import { DatabaseSync, type StatementSync } from 'node:sqlite'
 import type { ArchiveFact, SourceCursor } from './types'
 
@@ -129,12 +129,30 @@ export interface FactRow extends ArchiveFact {
   lineNo: number
 }
 
+// Check in the worker at open time, not when main queues the job. A junction
+// must never be followed, including by directory creation on first startup.
+function guardArchiveStorage(databasePath: string): void {
+  if (databasePath !== resolve(databasePath)) throw new Error('Unsafe Oracle archive path.')
+  const dir = dirname(databasePath)
+  let folder = parse(dir).root
+  for (const part of dir.slice(folder.length).split(sep)) {
+    folder = join(folder, part)
+    const st = lstatSync(folder, { throwIfNoEntry: false })
+    if (!st) mkdirSync(folder, { recursive: true })
+    if (!(st ?? lstatSync(folder)).isDirectory()) throw new Error('Unsafe Oracle archive directory.')
+  }
+  for (const suffix of ['', '-wal', '-shm', '-journal']) {
+    const st = lstatSync(databasePath + suffix, { throwIfNoEntry: false })
+    if (st && (!st.isFile() || st.nlink !== 1)) throw new Error('Unsafe Oracle archive database.')
+  }
+}
+
 export class ArchiveStore {
   readonly db: DatabaseSync
   private readonly statements = new Map<string, StatementSync>()
 
   constructor(readonly databasePath: string) {
-    mkdirSync(dirname(databasePath), { recursive: true })
+    guardArchiveStorage(databasePath)
     this.db = new DatabaseSync(databasePath)
     this.db.exec('PRAGMA busy_timeout=5000;')
     const version = Number(this.db.prepare('PRAGMA user_version').get()?.user_version ?? 0)

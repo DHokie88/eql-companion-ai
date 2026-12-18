@@ -1,7 +1,7 @@
 /** Ask data D: the research entry point EQO calls.
  *
  *  researchEvidence(plan, net, signal) runs the approved sources ONE AT A TIME, in order:
- *  the wiki (authoritative knowledge and loot report shares) first, then the EQ Legends
+ *  for patch questions the official source goes first. Otherwise visit the wiki, then EQ Legends
  *  Tools zones page, the ordered preferred specialists (eqprogression, everquestguides,
  *  lab1702), the forum, and the official patch notes last. Sequential means the injected
  *  seam's pacing is never raced by D, and the abort signal is honored between every call.
@@ -49,7 +49,11 @@ export async function researchEvidence(
   const out: ResearchEvidence[] = []
   const deps: AdapterDeps = { entity, terms, net, signal, out, calls: { count: 0 } }
   if (entity.length > 0 || terms.length > 0) {
-    for (const run of SOURCES) {
+    // A patch question needs the official article before the network or citation budget fills.
+    const ordered = /\bpatch notes$/i.test(plan.query)
+      ? [runOfficialNews, ...SOURCES.filter(source => source !== runOfficialNews)]
+      : SOURCES
+    for (const run of ordered) {
       if (signal.aborted) break
       try {
         await run(deps)

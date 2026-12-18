@@ -81,6 +81,9 @@ async function regenerate(event: IpcMainInvokeEvent, input: unknown): Promise<Or
   const conv = conversations.getConversation(id)
   if (!conv) return null
   const target = regenerationTarget(conv.messages, upTo)
+  if (target && (!conv.messages[upTo].binding || conv.messages[upTo - 1].binding !== conv.messages[upTo].binding)) {
+    throw new Error('This older exchange has no matching context. Ask the question again.')
+  }
   if (!target) throw new Error('Pick one of the answers to regenerate')
   const abort = new AbortController()
   const cancel = (): void => abort.abort()

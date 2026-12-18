@@ -12,6 +12,24 @@ const deps = (): AnswerDependencies => ({
   model: 'test', complete: async () => 'Observed damage: 411 [1]'
 })
 
+test('legacy answers cannot regenerate into a different session, even with an explicit undefined binding', async () => {
+  let read = false
+  await assert.rejects(answerTurn({ ...input, regenerateBinding: undefined }, {
+    ...deps(), readers: { character: async () => { read = true; return [field] } }
+  }), /changed|older/i)
+  assert.equal(read, false)
+})
+
+test('switching model or research mode inside an awaited combo lookup invalidates the snapshot', async () => {
+  const { stableContext } = await import('../src/main/oracle/answerPipeline.ts')
+  for (const changed of ['model', 'mode'] as const) {
+    const settings = { model: 'one', mode: 'off' }
+    const result = stableContext(() => JSON.stringify(settings), async () => 'combo-binding')
+    settings[changed] = 'different'
+    await assert.rejects(result, /changed/i)
+  }
+})
+
 test('a new profile without a trusted model never sends a question or evidence', async () => {
   let calls = 0
   const result = await answerTurn(input, { ...deps(), model: null, complete: async () => { calls++; return 'no' } })

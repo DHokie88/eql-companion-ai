@@ -1,5 +1,6 @@
 import type { OracleSource } from '../../shared/oracle'
 import { mergeEvidence, type EvidenceRequest, type Readers } from './evidenceBroker'
+import { NO_ACTIVE_CHARACTER_GAP } from './personal'
 
 type Lane = 'personal' | 'gear' | 'files' | 'spells' | 'mcp' | 'archive' | 'notes' | 'web' | 'saved'
 type Read = (req: EvidenceRequest) => Promise<OracleSource[]>
@@ -24,7 +25,17 @@ export function oracleReaders(sources: Record<Lane, Read>): Readers {
     return (await walk).filter(row => row.kind === kind)
   }
   return {
-    character: req => combine('character', [sources.personal(req), sources.gear(req), files(req, 'character')]),
+    character: req => {
+      const personal = sources.personal(req)
+      return personal.then(
+        (rows) => rows.some((row) => row.text === NO_ACTIVE_CHARACTER_GAP)
+          // Unbound: the gear and file walks could belong to any character, so
+          // the disclosure is the only character-lane evidence this turn.
+          ? mergeEvidence([rows.map((row) => ({ ...row, kind: 'character' as const }))])
+          : combine('character', [Promise.resolve(rows), sources.gear(req), files(req, 'character')]),
+        () => combine('character', [personal, sources.gear(req), files(req, 'character')])
+      )
+    },
     client: req => combine('client', [sources.spells(req), sources.mcp(req), files(req, 'client')]),
     history: req => combine('history', [sources.archive(req), files(req, 'history')]),
     notes: sources.notes, web: sources.web, saved: sources.saved

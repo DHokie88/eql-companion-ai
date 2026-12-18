@@ -5,9 +5,11 @@
 // fixtures where a line shape matters).
 
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import {
+  existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, sep } from 'node:path'
 import { test } from 'node:test'
 import {
   ArchiveStore, archiveInstallId, cursorKey
@@ -18,6 +20,57 @@ function tempDb(): { path: string; cleanup: () => void } {
   const dir = mkdtempSync(join(tmpdir(), 'oracle-archive-test-'))
   return { path: join(dir, 'oracle', 'archive-index.sqlite'), cleanup: () => rmSync(dir, { recursive: true, force: true }) }
 }
+
+for (const subdir of ['profile', 'profile/nested']) {
+  test(`never creates an archive through a junction in ${subdir}`, t => {
+    const db = tempDb()
+    t.after(db.cleanup)
+    const root = dirname(dirname(db.path))
+    const outside = join(root, 'outside')
+    mkdirSync(outside)
+    symlinkSync(outside, join(root, 'profile'), 'junction')
+    const path = join(root, subdir, 'oracle', 'archive-index.sqlite')
+    assert.throws(() => new ArchiveStore(path).close(), /Unsafe Oracle archive/)
+    assert.deepEqual(readdirSync(outside), [])
+  })
+}
+
+test('rejects parent traversal instead of opening a database outside oracle', t => {
+  const db = tempDb()
+  t.after(db.cleanup)
+  const folder = dirname(db.path)
+  mkdirSync(folder)
+  const path = [folder, '..', 'archive-index.sqlite'].join(sep)
+  assert.throws(() => new ArchiveStore(path).close(), /Unsafe Oracle archive/)
+  assert.deepEqual(readdirSync(dirname(folder)), ['oracle'])
+})
+
+// SQLite can touch any of these while opening or recovering a database, even
+// before the first archive write. A rejected sidecar must leave no new DB.
+for (const suffix of ['', '-wal', '-shm', '-journal']) {
+  for (const link of process.platform === 'win32' ? [linkSync] : [linkSync, symlinkSync]) {
+    test(`rejects ${link.name} on archive-index.sqlite${suffix} before opening SQLite`, t => {
+      const db = tempDb()
+      t.after(db.cleanup)
+      const folder = dirname(db.path)
+      const outside = join(dirname(folder), 'outside')
+      mkdirSync(folder)
+      writeFileSync(outside, '')
+      link(outside, db.path + suffix)
+      assert.throws(() => new ArchiveStore(db.path).close(), /Unsafe Oracle archive/)
+      assert.equal(readFileSync(outside).length, 0)
+      assert.deepEqual(readdirSync(folder), [`archive-index.sqlite${suffix}`])
+    })
+  }
+}
+
+test('rejects a non-file sidecar without creating the archive database', t => {
+  const db = tempDb()
+  t.after(db.cleanup)
+  mkdirSync(`${db.path}-wal`, { recursive: true })
+  assert.throws(() => new ArchiveStore(db.path).close(), /Unsafe Oracle archive/)
+  assert.equal(existsSync(db.path), false)
+})
 
 function fact(kind: ArchiveFact['kind'], ts: number, name: string, extra?: Partial<ArchiveFact>): ArchiveFact {
   return { kind, ts, name, ...extra }

@@ -102,4 +102,3 @@ export interface EqlBuildsMode {
   message: string;
   description: string;
 }
-

@@ -168,8 +168,8 @@ export function AssistantMessage({ thread, message, onOpenError, index, onRegene
       <ReadAloudButton text={message.text} />
       <CopyIconButton text={message.text} label="Copy answer" testid="oracle-msg-copy" icon={<ContentCopyIcon fontSize="small" />} />
       <CopyIconButton text={threadText} label="Copy full thread" testid="oracle-msg-copy-thread" icon={<ForumIcon fontSize="small" />} />
-      <Tooltip title="Regenerate this answer">
-        <IconButton size="small" disabled={busy} onClick={() => onRegenerate(index)} sx={footerIconSx} aria-label="Regenerate this answer" data-testid="oracle-msg-regenerate">
+      <Tooltip title={message.binding ? 'Regenerate this answer' : 'Older answer - ask the question again'}>
+        <IconButton size="small" disabled={busy || !message.binding} onClick={() => onRegenerate(index)} sx={footerIconSx} aria-label="Regenerate this answer" data-testid="oracle-msg-regenerate">
           <AutorenewIcon fontSize="small" />
         </IconButton>
       </Tooltip>

@@ -1,6 +1,6 @@
 // Exercise the real worker with synthetic roots, a private test database and no Electron app.
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
@@ -42,8 +42,23 @@ async function harness(t: TestContext) {
       return worker
     }
   })
-  return { lane, current, selected, one, two, workers }
+  return { lane, current, selected, one, two, workers, dir }
 }
+
+test('archive worker refuses a redirected Oracle directory and recovers on the next job', async t => {
+  const { dir, lane } = await harness(t)
+  const folder = join(dir, 'oracle')
+  const target = join(dir, 'outside')
+  mkdirSync(target)
+  symlinkSync(target, folder, 'junction')
+  await assert.rejects(lane.indexArchives(signal), /Archive indexing stopped/)
+  assert.deepEqual(readdirSync(target), [])
+  assert.equal(lane.archiveIndexCoverage().sourceCount, 0)
+  unlinkSync(folder)
+  const run = await lane.indexArchives(signal)
+  assert.equal(run.outcomes.length, 2)
+  assert.ok(readdirSync(folder).includes('archive-index.sqlite'))
+})
 
 test('the archive entry runs indexing and evidence in a worker bound to the active log', async t => {
   const config = readFileSync(new URL('../electron.vite.config.ts', import.meta.url), 'utf8')

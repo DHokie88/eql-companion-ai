@@ -7,6 +7,31 @@ import type { OracleSource } from '../src/shared/oracle.ts'
 const row = (id: string, kind: OracleSource['kind']): OracleSource => ({
   id, kind, title: id, text: id, date: null, url: null, attribution: 'test'
 })
+test('an unbound personal question never spends a citation on another character or a combat segment', async () => {
+  const { personalEvidence } = await import('../src/main/oracle/personal/index.ts')
+  const { MOCK_LOADOUT_BOOK } = await import('./oraclePersonalFixtures.mts')
+  const readers = oracleReaders({
+    personal: req => personalEvidence(req.question, req.signal, {
+      getActiveCharacter: () => null,
+      buildCharacterSheet: async () => null,
+      matchingLoadout: () => MOCK_LOADOUT_BOOK,
+      getComboCorrections: () => [],
+      serveCombat: async () => { throw new Error('Combat unavailable without a character') },
+      serveModule: async () => null,
+      serveModuleOnly: async () => null,
+      loadInventoryDump: () => { throw new Error('Inventory unavailable without a character') },
+    } as never),
+    gear: async () => [row('unbound-inventory', 'character')],
+    files: async () => [row('unbound-dump', 'character')],
+    archive: async () => [row('unbound-fight', 'history')]
+  })
+  const result = await gatherEvidence({ ...request, question: 'What was I wearing?', scope: 'character' }, readers)
+  assert.ok(result.citations.length > 0)
+  assert.ok(!result.citations.some(c => c.id === 'unbound-inventory' || c.id === 'unbound-dump' || c.id === 'unbound-fight'))
+  assert.ok(result.citations.some(c => /no active character/i.test(c.text)))
+  const character = await gatherEvidence({ ...request, question: 'Who am I?', scope: 'character' }, readers)
+  assert.ok(character.citations.every(c => /no active character/i.test(c.text)))
+})
 const request = { question: 'What spells am I missing?', signal: new AbortController().signal }
 test('the combined broker runs each source once, partitions file facts and preserves scopes', async () => {
   let walks = 0

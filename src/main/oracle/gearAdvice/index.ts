@@ -82,8 +82,9 @@ function makeRun(deps: GearEvidenceDeps, signal: AbortSignal): GearRun {
     sources,
     gaps,
     equipped: null,
-    add(record) {
-      records.push(record)
+    add(record, position) {
+      if (position === 'front') records.unshift(record)
+      else records.push(record)
     },
     used(source) {
       if (!sources.includes(source)) sources.push(source)

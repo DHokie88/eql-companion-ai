@@ -293,4 +293,3 @@ export function getEqlClientZone(zoneKey: string):
   const suggestions = all.filter((z) => z.zone.includes(key)).map((z) => z.zone);
   return { found: false, suggestions };
 }
-

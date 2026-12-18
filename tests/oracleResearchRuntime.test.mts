@@ -136,6 +136,7 @@ test('aw discovery requires a trusted SSH alias; the fixed command takes only ga
   const { args, input } = calls[0]
   assert.ok(args.includes('BatchMode=yes') && args.includes('StrictHostKeyChecking=yes'))
   assert.equal(args.at(-2), 'aw')
+  assert.match(args.at(-1)!, /127\.0\.0\.1", 8082,/)
   assert.match(args.at(-1)!, /127\.0\.0\.1/)
   assert.doesNotMatch(args.join(' '), /Bard|Song|fixture/)
   assert.equal(JSON.parse(input), "EverQuest Legends Bard's Song")
@@ -213,4 +214,13 @@ test('live actual source smoke never accepts an altered selected URL', live, asy
     return { ...result, url: 'https://eqlwiki.com/Golden_Ring' }
   }))('read https://eqlwiki.com/api.php?action=parse&page=Golden_Ring&prop=text&format=json&formatversion=2&redirects=1',
     AbortSignal.timeout(15_000), discover, { getCache: async () => [], putCache: async () => { assert.fail('No writes without good evidence') } }), /unavailable/i)
+})
+
+test('a patch question puts the official article before wiki hits competing for limited citation space', async () => {
+  const { ask, calls } = fixture()
+  const rows = await ask('Did the latest patch change Golden Ring?')
+  assert.match(rows[0].attribution, /official patch notes/)
+  assert.match(rows[0].text, /Golden Ring changed/)
+  assert.ok(rows.some(row => row.url?.startsWith('https://eqlwiki.com/')))
+  assert.match(calls[0], /everquestlegends.com\/patch-notes$/)
 })

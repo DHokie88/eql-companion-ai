@@ -30,6 +30,13 @@ import { producePetEvidence } from './pet'
 import { produceCombatLastFightEvidence } from './combatLastFight'
 import { produceCombatComparisonEvidence } from './combatComparison'
 
+/**
+ * The exact gap text published when no character is selected. Exported so the
+ * evidence broker can recognise the unbound state and refuse to spend
+ * character-lane citations on sources that could belong to any character.
+ */
+export const NO_ACTIVE_CHARACTER_GAP = 'No active character - cannot produce personal evidence'
+
 let cachedSources: PersonalEvidenceSources | null = null
 
 async function getRealSources(): Promise<PersonalEvidenceSources> {
@@ -70,7 +77,7 @@ async function getRealSources(): Promise<PersonalEvidenceSources> {
       roster: { seen: false, members: [], lastSignalTs: 0 },
     })),
     serveSearchFights: (query: string, limit: number | undefined) =>
-      serveSearchFights(query, limit, () => ({ hits: [], corpus: 0 })),
+      serveSearchFights(query, limit, () => { throw new Error('Fight search unavailable') }),
     getActiveCharacter,
     buildCharacterSheet: () => Promise.resolve(buildCharacterSheet()),
     loadInventoryDump: (characterName?: string, server?: string) => {
@@ -91,7 +98,7 @@ function validateCharacterRef(
   gaps: string[]
 ): character is CharacterRef {
   if (!character) {
-    gaps.push('No active character - cannot produce personal evidence')
+    gaps.push(NO_ACTIVE_CHARACTER_GAP)
     return false
   }
   if (!character.name?.trim() || !character.server?.trim()) {

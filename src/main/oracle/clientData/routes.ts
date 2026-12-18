@@ -9,6 +9,7 @@ import { DETAIL_CANDIDATE_CAP, PAGE_SIZE, SEARCH_CAP, type ClientEvidenceIntent,
 
 interface Resolution {
   matches: SpellSummary[]
+  nameFound: boolean
   date: string | null
   snapshotId?: string
 }
@@ -20,14 +21,18 @@ async function resolveName(query: ClientEvidenceQuery, target: SpellNameQuery, s
     seedSnapshotId
   })
   const wanted = target.name.toLowerCase()
-  const matches = collected.rows
-    .filter((row) => stripRank(row.name).toLowerCase() === wanted && rankEquals(row.rank, target.rank))
+  const named = collected.rows.filter(row => stripRank(row.name).toLowerCase() === wanted)
+  const matches = named.filter(row => rankEquals(row.rank, target.rank))
     .sort((a, b) => a.id - b.id)
-  return { matches, date: datasetDate(collected.dataset), snapshotId: collected.dataset?.snapshotId }
+  return { matches, nameFound: named.length > 0, date: datasetDate(collected.dataset), snapshotId: collected.dataset?.snapshotId }
 }
 
 function nameNotes(target: SpellNameQuery, resolution: Resolution, usage: 'each' | 'first' = 'each'): ClientEvidenceRecord[] {
   const key = target.name.toLowerCase()
+  if (!resolution.matches.length && resolution.nameFound && target.rank) {
+    return [noteRecord(`missing:${key}:${target.rank}`, 'Spell rank not in catalog',
+      `The catalog includes ${target.name}, but not rank ${target.rank}.`, resolution.date)]
+  }
   if (resolution.matches.length === 0) {
     return [noteRecord(`missing:${key}`, 'Spell not in catalog',
       `The current spell catalog has no spell named "${target.name}".`, resolution.date)]

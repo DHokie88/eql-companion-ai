@@ -8,7 +8,7 @@ import { asArray, asRecord, asString, parseJson } from './research/evidence'
 const program = `python3 -c 'import http.client,json,sys,urllib.parse
 q = json.load(sys.stdin)
 params = urllib.parse.urlencode({"format":"json", "q":q, "engines":"duckduckgo,bing"})
-conn = http.client.HTTPConnection("127.0.0.1", 8081, timeout=4)
+conn = http.client.HTTPConnection("127.0.0.1", 8082, timeout=4)
 conn.request("GET", "/search?" + params)
 res = conn.getresponse()
 if res.status != 200: sys.exit(1)

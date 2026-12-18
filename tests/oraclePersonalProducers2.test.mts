@@ -10,180 +10,10 @@ import { produceResistProcsEvidence } from '../src/main/oracle/personal/resistPr
 import { producePetEvidence } from '../src/main/oracle/personal/pet'
 import { produceCombatLastFightEvidence } from '../src/main/oracle/personal/combatLastFight'
 import { produceCombatComparisonEvidence } from '../src/main/oracle/personal/combatComparison'
-import type { CharacterRef } from '../src/shared/types'
-import type { BuffsSnap, BuffClass } from '../src/shared/buffTypes'
-import type { ProgressionSnap } from '../src/shared/progressionTypes'
-import type { CombatSnapshot, SegmentView } from '../src/shared/combat'
-
-const MOCK_CHARACTER: CharacterRef = {
-  name: 'Primitive',
-  server: 'Freeport',
-  logPath: '/fake/logs/eqlog_Primitive_freeport.txt',
-}
-
-// Mock LevelingSnap matching real shared/types.ts (state only, no seq)
-const MOCK_LEVELING_STATE = {
-  levels: [{ ts: 1_700_000_000_000, level: 50 }],
-  aaGains: [
-    { ts: 1_700_000_000_000, amount: 10, nowHave: 100 },
-    { ts: 1_700_000_000_001, amount: 5, nowHave: 105 },
-  ],
-  aaSpends: [
-    { ts: 1_700_000_000_002, ability: 'Mnemonic Retention 5', cost: 25 },
-  ],
-  aaPotions: [{ ts: 1_700_000_000_003 }],
-  reincarnations: [],
-}
-
-// Mock ProgressionSnap matching real shared/progressionTypes.ts
-const MOCK_PROGRESSION_SNAP: ProgressionSnap = {
-  expTs: [1_700_000_000_000, 1_700_000_000_001],
-  expPct: [1.5, 2.0],
-  expFlag: [0, 2],
-  killTs: [1_700_000_000_000],
-  killZone: [0],
-  killCredit: [0],
-  witnessTs: [],
-  recentKills: [
-    {
-      ts: 1_700_000_000_000,
-      name: 'Lord Nagafen',
-      credit: 0,
-      zone: 'Solusek A',
-      expFlag: 0,
-      expPct: 1.5,
-    },
-  ],
-  lootTs: [1_700_000_000_010],
-  doorTs: [],
-  zoneStart: [1_700_000_000_000],
-  zoneEnd: [0],
-  zoneName: ['Solusek A'],
-  offlineStart: [],
-  offlineEnd: [],
-  offlineCamped: [],
-  levelTs: [1_700_000_000_000],
-  levelValue: [50],
-  aaGainTs: [1_700_000_000_000, 1_700_000_000_001],
-  aaGainAmount: [10, 5],
-  lastTs: 1_700_000_000_001,
-  windowStart: 0,
-  dropped: 0,
-}
-
-// Mock BuffsSnap matching real shared/buffTypes.ts
-const MOCK_BUFFS_SNAP: BuffsSnap = {
-  active: [
-    {
-      spell: 'Armor of Experience',
-      cls: 'buff' as BuffClass,
-      self: true,
-      startedTs: 1_700_000_000_000,
-      estimatedMs: 3600000,
-      p25: 3500000,
-      p75: 3700000,
-      n: 10,
-      target: undefined,
-      inferredTarget: false,
-      durationSource: 'db',
-      overlayDurationMs: 3600000,
-      overlaySource: 'db',
-      permanent: false,
-      messageDriven: true,
-      count: 1,
-    },
-    {
-      spell: 'Swift Like the Wind',
-      cls: 'buff' as BuffClass,
-      self: true,
-      startedTs: 1_700_000_000_001,
-      estimatedMs: 1800000,
-      p25: 1700000,
-      p75: 1900000,
-      n: 5,
-      target: undefined,
-      inferredTarget: false,
-      durationSource: 'db',
-      overlayDurationMs: 1800000,
-      overlaySource: 'db',
-      permanent: false,
-      messageDriven: true,
-      count: 1,
-    },
-  ],
-  stats: {},
-  overlay: undefined,
-}
-
-// Mock CombatSnapshot matching real shared/combat.ts
-const MOCK_COMBAT_STATE: CombatSnapshot = {
-  selectedId: 'fight-5',
-  selected: {
-    id: 'fight-5',
-    kind: 'fight',
-    name: 'Lord Nagafen +2',
-    durationSec: 120,
-    activeSec: 95,
-    outTotal: 2_500_000,
-    outDps: 26315,
-    activeDps: 31578,
-    entities: [
-      { id: 'you', name: 'Primitive', kind: 'you', total: 1_800_000, dps: 18947, pct: 72, hits: 100, crits: 20, critPct: 20, resists: 5, skills: [] },
-      { id: 'pet:1', name: 'A loyal warder', kind: 'pet', total: 700_000, dps: 7368, pct: 28, hits: 50, crits: 10, critPct: 20, resists: 2, skills: [] },
-    ],
-    inTotal: 500_000,
-    inDps: 5263,
-    incoming: [{ id: 'enemy:1', name: 'Lord Nagafen', kind: 'enemy', total: 500_000, dps: 5263, hits: 80, resists: 0 }],
-    defense: { swings: 100, hits: 60, avoided: { miss: 10, dodge: 10, parry: 5, riposte: 5, block: 5, absorb: 5 }, avoidedTotal: 40, avoidedPct: 40, defended: 25, defendedPct: 25, rates: { miss: 10, dodge: 10, parry: 5, riposte: 5, block: 5, absorb: 5 }, riposte: { events: 5, swings: 5, hits: 3, damage: 15000, pctOfSwingDamage: 2.5, taken: 2 } },
-    enemyHealTotal: 0,
-    incomingHealTotal: 100_000,
-    incomingHealers: [{ name: 'Cleric Friend', total: 100_000, count: 10 }],
-    healing: { healers: [], total: 0, hps: 0, restoredTotal: 0, absorbedTotal: 0, overheal: 0, fullOverheal: 0, enemyHealers: [], enemyTotal: 0, mitigation: { runeTotal: 0, runeCount: 0, runeMax: 0, absorbedSwings: 0, absorbedDamageShields: 0 } },
-  },
-  segments: [
-    { id: 'fight-5', kind: 'fight', name: 'Lord Nagafen +2', durationSec: 120, total: 2_500_000, dps: 26315, activeSec: 95, activeDps: 31578, startTs: 1_700_000_000_000, active: false, zone: 'Solusek A', enemyHealTotal: 0 },
-    { id: 'fight-4', kind: 'fight', name: 'a fire elemental +3', durationSec: 45, total: 800_000, dps: 17777, activeSec: 40, activeDps: 20000, startTs: 1_700_000_000_200, active: false, zone: 'Solusek A', enemyHealTotal: 0 },
-  ],
-  inCombat: false,
-  zone: 'Solusek A',
-  recent: [],
-  stance: {},
-  poison: { coat: { utility: undefined, combat: [] }, slow: { pulls: 0, landed: 0, noLand: 0, window: 0 } },
-  zoneSessions: [{ id: 'zone', zone: 'Solusek A', startTs: 1_700_000_000_000, endTs: 0, total: 3_300_000, dps: 20000, live: true }],
-  hydrating: false,
-  roster: { seen: true, members: [] },
-  petNudge: { summonedTs: 1_700_000_000_005, expiresTs: 1_700_000_000_305 },
-}
-
-// Mock factory functions
-function createMockServeModule(snapshots: Record<string, { seq: number; state: unknown }>) {
-  return async (moduleId: string) => {
-    await new Promise((r) => setTimeout(r, 1))
-    return snapshots[moduleId] ?? null
-  }
-}
-
-function createMockServeCombat(data: CombatSnapshot) {
-  return async () => {
-    await new Promise((r) => setTimeout(r, 1))
-    return data
-  }
-}
-
-function createMockServeSearchFights(data: { hits: { summary: SegmentView }[]; corpus: number }) {
-  return async () => {
-    await new Promise((r) => setTimeout(r, 1))
-    return data
-  }
-}
-
-function createMockGetActiveCharacter(character: CharacterRef | null = MOCK_CHARACTER) {
-  return () => character
-}
-
-// ============================================================================
-// EVIDENCE PRODUCER TESTS (Synthetic - using mocks) — Part 2
-// ============================================================================
+import {
+  MOCK_COMBAT_STATE, MOCK_PROGRESSION_SNAP, MOCK_LEVELING_STATE,
+  createMockGetActiveCharacter, createMockServeCombat, createMockServeModule, createMockServeSearchFights,
+} from './oraclePersonalFixtures.mts'
 
 describe('personal/progression.ts — produceProgressionEvidence', () => {
   it('returns AA and leveling records', async () => {
@@ -200,7 +30,7 @@ describe('personal/progression.ts — produceProgressionEvidence', () => {
     const aaRecord = records.find((r) => r.id === 'progression:aa')
     ok(aaRecord)
     strictEqual(aaRecord.kind, 'character')
-    ok(aaRecord.text.includes('105') || aaRecord.text.includes('unspent'))
+    ok(/^80 unspent\b/.test(aaRecord.text))
   })
 
   it('includes recent level ups', async () => {
@@ -224,7 +54,7 @@ describe('personal/deaths.ts — produceDeathsEvidence', () => {
     const getActiveCharacter = createMockGetActiveCharacter()
 
     const { records } = await produceDeathsEvidence({ serveModule, getActiveCharacter })
-    ok(records.length >= 0)
+    strictEqual(records[0]?.id, 'deaths:none')
   })
 })
 
@@ -234,7 +64,7 @@ describe('personal/resistProcs.ts — produceResistProcsEvidence', () => {
     const getActiveCharacter = createMockGetActiveCharacter()
 
     const { records } = await produceResistProcsEvidence({ serveCombat, getActiveCharacter })
-    ok(records.length >= 0)
+    ok(records.some(r => r.id === 'resist:you:you' && r.text.includes('5 resisted') && r.text.includes('25%')))
   })
 })
 
@@ -242,10 +72,9 @@ describe('personal/pet.ts — producePetEvidence', () => {
   it('returns pet info records', async () => {
     const serveCombat = createMockServeCombat(MOCK_COMBAT_STATE)
     const getActiveCharacter = createMockGetActiveCharacter()
-    const serveModule = createMockServeModule({ buffs: { seq: 30, state: MOCK_BUFFS_SNAP } })
 
-    const { records } = await producePetEvidence({ serveCombat, getActiveCharacter, serveModule })
-    ok(records.length >= 0)
+    const { records } = await producePetEvidence({ serveCombat, getActiveCharacter })
+    ok(records.some(r => r.text.includes('A loyal warder: 700,000 total; 5,833 DPS')))
   })
 })
 
@@ -260,7 +89,8 @@ describe('personal/combatLastFight.ts — produceCombatLastFightEvidence', () =>
     const dpsRecord = records.find((r) => r.id.startsWith('combat:last-fight-dps'))
     ok(dpsRecord)
     strictEqual(dpsRecord.kind, 'character')
-    ok(dpsRecord.text.includes('26') || dpsRecord.text.includes('31'))
+    ok(dpsRecord.text.includes('2,500,000; 20,833 DPS over 120s'))
+    strictEqual(dpsRecord.date, new Date(MOCK_COMBAT_STATE.segments[0].startTs).toISOString())
   })
 
   it('includes entity breakdown', async () => {
@@ -270,7 +100,8 @@ describe('personal/combatLastFight.ts — produceCombatLastFightEvidence', () =>
     const { records } = await produceCombatLastFightEvidence({ serveCombat, getActiveCharacter })
     const entityRecord = records.find((r) => r.id === 'combat:last-fight-personal')
     ok(entityRecord)
-    ok(entityRecord.text.includes('1,800,000') || entityRecord.text.includes('Personal Damage'))
+    ok(entityRecord.text.includes('1,800,000 total; 15,000 DPS'))
+    ok(records.some(r => r.text.includes('A loyal warder: 700,000 total; 5,833 DPS')))
   })
 })
 
@@ -289,10 +120,12 @@ describe('personal/combatComparison.ts — produceCombatComparisonEvidence', () 
       getActiveCharacter,
     })
 
-    ok(records.length > 0)
-    const compareRecord = records.find((r) => r.id.startsWith('combat:fight:'))
-    ok(compareRecord)
-    strictEqual(compareRecord.kind, 'character')
-    ok(compareRecord.text.includes('Lord Nagafen') || compareRecord.text.includes('fire elemental'))
+    strictEqual(records.length, 2)
+    ok(records[0].text.includes('Lord Nagafen +2: 2,500,000 total; 20,833 DPS'))
+    ok(records[1].text.includes('a fire elemental +3: 800,000 total; 17,777 DPS'))
+    for (const [i, row] of records.entries()) {
+      strictEqual(row.kind, 'character')
+      strictEqual(row.date, new Date(MOCK_COMBAT_STATE.segments[i].startTs).toISOString())
+    }
   })
 })
