@@ -10,7 +10,7 @@ function Research({ options, busy, update }: { options: DataOptions; busy: boole
       <MenuItem value="preferred">Preferred EQL sources</MenuItem>
       <MenuItem value="public">Preferred sources and public websites</MenuItem>
     </TextField>
-    <Typography variant="body2" color="text.secondary">Research checks EQLWiki, EQ Legends Tools and official news first. Only public game terms go into searches. In public mode, paste a public page URL to read it. Never paste private or signed links. These settings do not change where your model runs.</Typography>
+    <Typography variant="body2" color="text.secondary">Research checks EQLWiki, EQ Legends Tools and official news first. Only public game terms go into searches. In public mode, paste a public page URL to read it. Never paste private or signed links. Your question and relevant character data are sent to the selected model. Use a model you trust; these settings do not change where it runs.</Typography>
     {options.mode === 'public' && <FormControlLabel label="Discover other sources with SearXNG on aw (requires your trusted aw SSH connection)"
       control={<Checkbox checked={options.discovery === 'aw'} disabled={busy} onChange={e => update({ ...options, discovery: e.target.checked ? 'aw' : 'none' })} />} />}
   </>

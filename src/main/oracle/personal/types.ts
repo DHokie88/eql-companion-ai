@@ -83,6 +83,8 @@ export interface ClassifiedQuestion {
 
 /** High-level question intents. */
 export type QuestionIntent =
+  | 'clarification'          // ambiguous next step
+  | 'personal-unknown'       // personal topic with no suitable reader
   | 'character-summary'      // level, class, combo, zone
   | 'gear'                   // equipped slots, bags, bank
   | 'loot'                   // recent loot, notable drops
@@ -93,6 +95,7 @@ export type QuestionIntent =
   | 'deaths'                 // recent deaths, recaps
   | 'resist-procs'           // resist rates, proc analytics
   | 'pet'                    // pet info, charm status
+  | 'combat-best-dps'        // highest personal fight DPS
   | 'combat-last-fight'      // last fight DPS/details
   | 'combat-fight-comparison' // compare recent fights
   | 'general'                // fallback
@@ -125,7 +128,7 @@ export interface PersonalEvidenceSources {
   /** Module snapshot reader with projection (module.snapshot with only) */
   serveModuleOnly: (moduleId: string, only: readonly string[]) => Promise<ModuleSnapshot | null>
   /** Combat snapshot reader (combat.snapshot) */
-  serveCombat: (opts?: { maxSegments?: number }) => Promise<CombatSnapshot>
+  serveCombat: (opts?: { maxSegments?: number; selectedId?: string }) => Promise<CombatSnapshot>
   /** Fight search reader (combat.searchFights) */
   serveSearchFights: (query: string, limit: number | undefined) => Promise<FightSearchResult>
   /** Active character reference */

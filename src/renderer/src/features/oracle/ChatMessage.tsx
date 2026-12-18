@@ -157,7 +157,7 @@ export function AssistantMessage({ thread, message, onOpenError, index, onRegene
   return <Box data-testid="oracle-msg-assistant" data-msg-index={index}>
     <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
       <AutoAwesomeIcon fontSize="small" color="primary" />
-      <Chip size="small" variant="outlined" label={message.mode === 'ai' ? `Answer · ${message.model ?? 'local model'}` : 'Reference search'} />
+      <Chip size="small" variant="outlined" label={message.mode === 'ai' ? `Answer · ${message.model ?? 'local model'}` : (message.mode === 'local' ? 'Your data' : 'Reference search')} />
     </Stack>
     <AssistantText text={message.text} />
     {message.notice && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>{message.notice}</Typography>}

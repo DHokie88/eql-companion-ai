@@ -19,7 +19,7 @@ export interface OracleChatMessage {
   role: 'user' | 'assistant'
   text: string
   citations: OracleCitation[]
-  mode?: 'ai' | 'sources'
+  mode?: 'ai' | 'sources' | 'local'
   model?: string
   notice?: string
   createdAt: number

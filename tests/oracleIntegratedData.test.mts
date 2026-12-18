@@ -50,3 +50,14 @@ test('the combined broker runs each source once, partitions file facts and prese
   assert.deepEqual(local.citations.map(c => c.id).sort(), ['dump', 'gear', 'profile'])
   assert.equal(network, 1)
 })
+
+test('personal reader failure cannot expose unverified character data', async () => {
+  const readers = oracleReaders({
+    personal: async () => { throw new Error('subject validation failed') },
+    gear: async () => [row('unverified-gear', 'character')],
+    files: async () => [row('unverified-file', 'character')]
+  })
+  const result = await gatherEvidence({ ...request, scope: 'character' }, readers)
+  assert.ok(result.citations.some(c => /could not be read/i.test(c.text)))
+  assert.ok(result.citations.every(c => !c.id.startsWith('unverified-')))
+})

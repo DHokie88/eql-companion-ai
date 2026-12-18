@@ -3,6 +3,7 @@ import { followupCandidates, type OracleChatAttachment, type OracleChatMessage }
 import { gatherEvidence, historyFor, type EvidenceRequest, type Readers } from './evidenceBroker'
 import { groundedAnswer, oracleChatMessages, sourcesAnswer } from './prompt'
 import { terms } from './search'
+import { classifyQuestion } from './personal/router'
 
 export interface Context { binding: string; epoch: string }
 export interface TurnInput extends EvidenceRequest {
@@ -49,6 +50,24 @@ async function retrieve(input: TurnInput, deps: AnswerDependencies, initial: Con
 async function answer(input: TurnInput, deps: AnswerDependencies, history: OracleChatMessage[],
   evidence: Awaited<ReturnType<typeof gatherEvidence>>): Promise<OracleAnswer> {
   const { citations } = evidence
+  if (!input.attachment && input.scope !== 'all' && input.scope !== 'character') {
+    return answerFromModel(input, deps, history, citations)
+  }
+  const intent = classifyQuestion(input.question).intent
+  if (!input.attachment && intent === 'clarification') {
+    return { mode: 'local', citations: [], answer: 'Which next step do you mean: a quest, epic, level, AA, or gear upgrade?' }
+  }
+  if (!input.attachment && intent === 'combat-best-dps') {
+    const personal = citations.find(c => c.id.startsWith('combat:personal-best:'))
+    const gap = citations.find(c => c.attribution === 'personal oracle' && /data gap/i.test(c.title))
+    const result = personal ?? gap
+    if (result) return { mode: 'local', citations: [result], answer: `${result.text} [${result.number}]` }
+    return { mode: 'local', citations: [], answer: 'I could not read enough of your combat history to determine your personal best DPS.' }
+  }
+  return answerFromModel(input, deps, history, citations)
+}
+
+async function answerFromModel(input: TurnInput, deps: AnswerDependencies, history: OracleChatMessage[], citations: Awaited<ReturnType<typeof gatherEvidence>>['citations']): Promise<OracleAnswer> {
   if (!citations.length && !input.attachment) return sourcesAnswer([])
   if (!deps.model) return sourcesAnswer(citations, 'Configure a trusted model in Preferences under Assistant for AI answers.')
   try {

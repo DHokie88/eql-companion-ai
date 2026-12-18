@@ -26,6 +26,17 @@ try {
     id: 'combat', scope: 'character', question: 'What was my DPS in the last fight?'
   }))
   assert.ok(fight.citations.some(row => row.id.startsWith('combat:last-fight-dps:') && row.text.includes('Nagafen')), JSON.stringify(fight.citations.map(row => row.text.slice(0, 100))))
+  const personalBest = await page.evaluate(() => window.eq.chatOracle({
+    conversationId: null, text: 'what is my highest dps on any mob?', scope: 'all'
+  }))
+  const bestAnswer = personalBest.conversation?.messages.at(-1)
+  assert.equal(bestAnswer?.mode, 'local')
+  assert.match(bestAnswer?.text ?? '', /personal fight DPS/i)
+  assert.match(bestAnswer?.text ?? '', /not per-mob damage/i)
+  const vague = await page.evaluate(() => window.eq.chatOracle({
+    conversationId: null, text: 'what is my next step?', scope: 'all'
+  }))
+  assert.match(vague.conversation?.messages.at(-1)?.text ?? '', /which next step/i)
   const noteId = await page.evaluate(subject => window.eq.saveOracleData({
     subject, kind: 'note', title: 'Fixture plan', text: 'Zebracrystal research'
   }), status.key)

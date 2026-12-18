@@ -55,7 +55,7 @@ export function AskOracle({ initialScope = 'all', initialQuestion = '' }: { init
     {error && <Alert severity="error">{error}</Alert>}
     {answer && <Box data-testid="oracle-answer" sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}>
       <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>{asked}</Typography>
-      <Chip size="small" label={answer.mode === 'ai' ? `Answer · ${answer.model ?? 'local model'}` : 'Reference search'} sx={{ mb: 1 }} />
+      <Chip size="small" label={answer.mode === 'ai' ? `Answer · ${answer.model ?? 'local model'}` : (answer.mode === 'local' ? 'Your data' : 'Reference search')} sx={{ mb: 1 }} />
       <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{answer.answer}</Typography>
       {answer.notice && <Alert severity={answer.mode === 'ai' ? 'info' : 'warning'} sx={{ my: 2 }}>{answer.notice}</Alert>}
       <OracleCitations citations={answer.citations} onOpenError={setError} />

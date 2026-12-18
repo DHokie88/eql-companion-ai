@@ -28,7 +28,7 @@ export interface OracleQuestion {
 export interface OracleAnswer {
   answer: string
   citations: OracleCitation[]
-  mode: 'ai' | 'sources'
+  mode: 'ai' | 'sources' | 'local'
   model?: string
   notice?: string
 }

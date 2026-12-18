@@ -36,6 +36,8 @@ const INTENT_PATTERNS: { intent: QuestionIntent; patterns: RegExp[] }[] = [
     patterns: [
       /^(?:do i (?:have|own|carry) [a-z]|where (?:is|are) my (?:gear|equipment|items|bags|bank)|what.s in my (?:bank|bags|inventory))/i,
       /^(what|show|tell).*(gear|equip|worn|slot|bag|bank|inventory).*$/i,
+      /\b(?:what|which|list|show)\b.*\bitems?\b.*\b(?:i own|i have|i carry)\b/i,
+      /^(?:i own|i have) [a-z]/i,
       /^what.*(?:(?:am|was) i wearing|equipped)\b/i,
       /^(gear|equipment|inventory).*$/i,
     ],
@@ -187,9 +189,31 @@ export function detectFightTarget(question: string): string {
   return [name, target.replace(/ (?:in|at) /i, ' ')].filter(Boolean).join(' ')
 }
 
+function isUnscopedBestDps(text: string): boolean {
+  return /\b(?:my|i|me)\b/.test(text) && /\b(?:highest|best|maximum|top)\b/.test(text)
+    && /\bdps\b/.test(text)
+    && !/\b(?:today|yesterday|last|past|recent|during|in|for)\b/.test(text)
+    && !/\b(?:on|against|versus|vs)\s+(?!any\b|a mob\b|a fight\b|mobs?\b|enemies\b|fights?\b)/.test(text)
+}
+
+function isUnrecognizedPersonalQuestion(text: string): boolean {
+  return /\b(?:my|i own|do i have)\b/.test(text)
+    && /\b(?:gear|inventory|equipment|loot|kills?|fights?|combat|dps|buffs?|timers?|quests?|progression|level|aas?)\b/.test(text)
+}
+
 /** Classify a natural-language question into an intent and extract entities. */
 export function classifyQuestion(question: string): ClassifiedQuestion {
   const normalized = question.trim().toLowerCase().replace(/\s+/g, ' ')
+
+  if (/^(?:what(?:'s| is) )?(?:my )?next step[?!.]*$/.test(normalized)) {
+    return { original: question, normalized, intent: 'clarification', entities: extractEntities(question) }
+  }
+
+  // A best personal DPS question is a history query, not a selected fight or public search.
+  // Restrict this route to unqualified / generic targets; a named opponent needs separate handling.
+  if (isUnscopedBestDps(normalized)) {
+    return { original: question, normalized, intent: 'combat-best-dps', entities: extractEntities(question) }
+  }
 
   // Match intent patterns in order.
   let intent: QuestionIntent = 'general'
@@ -204,6 +228,10 @@ export function classifyQuestion(question: string): ClassifiedQuestion {
   // selected-encounter summaries cannot answer a target-scoped question.
   if (intent === 'combat-last-fight' && detectFightTarget(question)) {
     intent = 'combat-fight-comparison'
+  }
+
+  if (intent === 'general' && isUnrecognizedPersonalQuestion(normalized)) {
+    intent = 'personal-unknown'
   }
 
   // Extract entities.

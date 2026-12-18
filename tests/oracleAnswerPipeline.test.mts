@@ -80,3 +80,32 @@ test('personal context is isolated for model and retrieval and mismatched regene
   assert.doesNotMatch(seen.join(' '), /private alt/)
   await assert.rejects(answerTurn({ ...input, regenerateBinding: 'other' }, deps()), /changed/i)
 })
+
+
+test('personal best uses the player evidence rather than unrelated public sources or model text', async () => {
+  let called = false
+  const personal = { ...field, id: 'combat:personal-best:e1', title: 'Personal fight DPS', text: 'Highest personal fight DPS: 123 DPS. This is not per-mob damage.' }
+  const result = await answerTurn({ ...input, question: 'what is my highest dps on any mob?' }, {
+    ...deps(), readers: { character: async () => [personal], saved: async () => [{ ...field, kind: 'discord', id: 'other' }] },
+    complete: async () => { called = true; return 'unrelated [2]' }
+  })
+  assert.equal(called, false)
+  assert.equal(result.answer.mode, 'local')
+  assert.match(result.answer.answer, /123 DPS/)
+  assert.match(result.answer.answer, /not per-mob/)
+  assert.deepEqual(result.answer.citations.map(c => c.id), ['combat:personal-best:e1'])
+})
+
+test('an unspecified next step asks for a subject instead of answering from unrelated evidence', async () => {
+  let called = false
+  const result = await answerTurn({ ...input, question: 'what is my next step?' }, { ...deps(), complete: async () => { called = true; return 'guess [1]' } })
+  assert.equal(called, false)
+  assert.equal(result.answer.mode, 'local')
+  assert.match(result.answer.answer, /quest|epic/i)
+})
+
+test('personal best does not claim a value when personal evidence is unavailable', async () => {
+  const result = await answerTurn({ ...input, question: 'what is my highest dps on any mob?' }, { ...deps(), readers: { saved: async () => [field] } })
+  assert.equal(result.answer.mode, 'local')
+  assert.match(result.answer.answer, /could not read enough/i)
+})

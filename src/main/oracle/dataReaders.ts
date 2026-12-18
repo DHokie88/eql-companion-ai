@@ -33,7 +33,8 @@ export function oracleReaders(sources: Record<Lane, Read>): Readers {
           // the disclosure is the only character-lane evidence this turn.
           ? mergeEvidence([rows.map((row) => ({ ...row, kind: 'character' as const }))])
           : combine('character', [Promise.resolve(rows), sources.gear(req), files(req, 'character')]),
-        () => combine('character', [personal, sources.gear(req), files(req, 'character')])
+        // If the personal reader cannot validate the subject, do not expose other character data.
+        () => combine('character', [personal])
       )
     },
     client: req => combine('client', [sources.spells(req), sources.mcp(req), files(req, 'client')]),

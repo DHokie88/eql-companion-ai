@@ -21,6 +21,7 @@ export const UPSTREAM_BASE = {
 } as const
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
+  { version: '0.39.0', date: '2026-12-18', entries: [{ kind: 'new', text: 'Ask EQ Oracle can use your active character, inventory, combat, progression, and saved notes to help answer personal questions. Sources identify the information available and any gaps.' }] },
   { version: '0.38.0', date: '2026-12-17', entries: [{ kind: 'new', text: 'Organize the sidebar with collapsible sections and up to three favorite destinations. Find New tools in Preferences.' }] },
   { version: '0.37.0', date: '2026-12-16', entries: [{ kind: 'new', text: 'Compare bow and arrow combinations in Gear with Archery Compare. Pin one arrow across all bows or one bow across all arrows, see combined ratio with upgraded damage, and filter by your existing Gear filters.' }] },
   { version: '0.36.1', date: '2026-12-15', entries: [{ kind: 'fixed', text: 'Refresh the spell catalog and mob resist estimates using the latest EverQuest Legends spell file.' }] },

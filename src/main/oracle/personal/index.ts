@@ -29,6 +29,7 @@ import { produceResistProcsEvidence } from './resistProcs'
 import { producePetEvidence } from './pet'
 import { produceCombatLastFightEvidence } from './combatLastFight'
 import { produceCombatComparisonEvidence } from './combatComparison'
+import { produceCombatBestEvidence } from './combatBest'
 
 /**
  * The exact gap text published when no character is selected. Exported so the
@@ -175,6 +176,12 @@ export async function personalEvidence(
     return []
   }
 
+  if (intent === 'clarification' || intent === 'personal-unknown') {
+    const batch = await PRODUCERS[intent]({} as PersonalEvidenceSources, {}, question)
+    addGapRecords(allRecords, batch.gaps)
+    return allRecords
+  }
+
   // Resolve sources: use injected ones or load real app sources
   const resolvedSources = sources ?? await getRealSources()
 
@@ -228,6 +235,8 @@ const PRODUCERS: Record<
     question: string
   ) => Promise<EvidenceBatch>
 > = {
+  clarification: () => Promise.resolve({ records: [], gaps: ['Which next step do you mean: gear, quests, leveling, AAs, or something else?'] }),
+  'personal-unknown': () => Promise.resolve({ records: [], gaps: ['No matching personal data reader was found for this question. Please specify the character data or tab you mean.'] }),
   'character-summary': (_sources, _options, _question) =>
     produceCharacterEvidence(
       {
@@ -313,6 +322,7 @@ const PRODUCERS: Record<
       },
       _options
     ),
+  'combat-best-dps': (_sources, _options) => produceCombatBestEvidence(_sources, _options),
   'combat-last-fight': (_sources, _options, _question) =>
     produceCombatLastFightEvidence(
       {

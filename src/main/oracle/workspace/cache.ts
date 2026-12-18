@@ -26,11 +26,15 @@ export class CacheStore {
       if (!isWorkspaceRecord(row)) throw new TypeError('Every cached row must match the workspace record shape')
     }
     const payload = JSON.stringify(rows)
-    if (payload.length > MAX_CACHE_ENTRY_BYTES) throw new RangeError('Cache entry exceeds the size cap')
+    const bytes = Buffer.byteLength(payload, 'utf8')
+    if (bytes > MAX_CACHE_ENTRY_BYTES) throw new RangeError('Cache entry exceeds the size cap')
     this.db.transaction(() => {
+      // Writes in the same millisecond still have a deterministic, true insertion order.
+      const latest = this.db.statement('SELECT COALESCE(MAX(stored_ms), 0) AS latest FROM cache').get() as unknown as { latest: number }
+      const stored = Math.max(Date.now(), latest.latest + 1)
       this.db.statement(`INSERT INTO cache (key, rows, bytes, stored_ms) VALUES (?, ?, ?, ?)
         ON CONFLICT(key) DO UPDATE SET rows=excluded.rows, bytes=excluded.bytes, stored_ms=excluded.stored_ms`)
-        .run(clean, payload, payload.length, Date.now())
+        .run(clean, payload, bytes, stored)
       this.evict()
     })
   }
