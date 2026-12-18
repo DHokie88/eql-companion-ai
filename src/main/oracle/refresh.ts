@@ -6,10 +6,14 @@ import { createOracleRefreshController } from './refreshController'
 import { requestDiscordRefresh } from './refreshTransport'
 import { E2E } from '../e2e'
 
-export function registerOracleRefresh(connection: () => OracleConnection): void {
+export function registerOracleRefresh(connection: () => OracleConnection | null): void {
   const recipients = new Set<number>()
   const controller = createOracleRefreshController({
-    remote: (command, force, signal) => requestDiscordRefresh(connection(), command, force, signal),
+    remote: async (command, force, signal) => {
+      const host = connection()
+      if (host?.host !== 'aw') throw new Error('Automatic refresh requires the configured aw host. Saved references remain available.')
+      return requestDiscordRefresh(host, command, force, signal)
+    },
     publish: status => {
       for (const window of BrowserWindow.getAllWindows()) {
         if (recipients.has(window.webContents.id)) window.webContents.send(ORACLE_REFRESH_IPC.changed, status)

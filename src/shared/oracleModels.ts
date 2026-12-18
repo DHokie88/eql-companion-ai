@@ -18,14 +18,10 @@ export const ORACLE_MODELS_IPC = {
 } as const
 
 /** One saved model: a display name, where it lives, and what to call. */
-export interface OracleModelConfig {
+export interface OracleModelConfig extends OracleConnection {
   id: string
   /** Shows in the picker. 1-60 characters. */
   label: string
-  host: string
-  /** Optional address override, retaining the host alias's SSH identity and key. */
-  address: string
-  model: string
 }
 export interface OracleModelList {
   models: OracleModelConfig[]
@@ -33,7 +29,37 @@ export interface OracleModelList {
 }
 export interface OracleModelTestResult { available: boolean; message: string }
 /** The Settings card's form: no id = add, an id = update that row. */
-export interface OracleModelForm { id?: string; label: string; host: string; address: string; model: string }
+export interface OracleModelForm extends OracleConnection { id?: string; label: string }
+
+// Never discard an unrecognized route field and then interpret what remains as SSH.
+const modelFields = new Set(['id', 'label', 'host', 'address', 'model', 'loopbackPort'])
+
+function checkModelFields(input: object): void {
+  if (Object.keys(input).some(key => !modelFields.has(key))) throw new Error('Unsupported model connection.')
+}
+
+/** Saved routes must already be canonical. Only the edit form may have stale hidden SSH fields. */
+export function oracleModelConnection(input: unknown): OracleConnection {
+  const checked = oracleConnection(input)
+  const raw = input as OracleConnection
+  checkModelFields(raw)
+  if (raw.host !== checked.host || raw.address !== checked.address) {
+    throw new Error('Check the model connection in Preferences under Assistant models.')
+  }
+  return checked
+}
+
+/**
+ * Personal-safe is an explicit on-device selection, not a blanket network permission: the
+ * validator requires host 127.0.0.1, a loopback port and no address override. An SSH alias or
+ * address pointing at loopback is still SSH. Check the exact snapshot before sending personal
+ * evidence. A local proxy or evidence reader may still need its own access rules.
+ */
+export function isPersonalSafeModel(input: unknown): input is OracleConnection & { loopbackPort: number } {
+  try {
+    return oracleModelConnection(input).loopbackPort !== undefined
+  } catch { return false }
+}
 
 /** A sane ceiling on the list; the picker is a short dropdown, not an inventory. */
 export const MAX_ORACLE_MODELS = 12
@@ -60,12 +86,13 @@ function optionalId(o: Record<string, unknown>): string | undefined {
 export function oracleModelInput(input: unknown): OracleModelForm {
   if (!input || typeof input !== 'object') throw new Error('Enter a model')
   const o = input as Record<string, unknown>
+  checkModelFields(o)
   const conn = oracleConnection(o)
   const id = optionalId(o)
   if (typeof o.label !== 'string') throw new Error('Give the model a name')
   const label = o.label.trim()
   if (!label || label.length > 60 || hasControlChar(label)) throw new Error('Model name: 1 to 60 characters')
-  return { ...(id === undefined ? {} : { id }), label, host: conn.host, address: conn.address, model: conn.model }
+  return { ...(id === undefined ? {} : { id }), label, ...conn }
 }
 
 /** Validate a bare model id (the delete / setActive / test arguments). */
@@ -97,5 +124,5 @@ export function listAfterDelete(models: OracleModelConfig[], activeId: string | 
  * can rename it in Settings.
  */
 export function seedModelsFromLegacy(legacy: OracleConnection, id: string): OracleModelList {
-  return { models: [{ id, label: legacy.model, host: legacy.host, address: legacy.address, model: legacy.model }], activeId: id }
+  return { models: [{ id, label: legacy.model, ...legacy }], activeId: id }
 }

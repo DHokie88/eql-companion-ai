@@ -39,7 +39,7 @@ export function AskOracle({ initialScope = 'all', initialQuestion = '' }: { init
   }
   return <Stack spacing={2} data-testid="oracle-ask">
     <Stack direction="row" spacing={1} alignItems="center"><AutoAwesomeIcon color="primary" /><Typography variant="h6">Ask EQ Oracle</Typography><Chip size="small" label="Local AI" variant="outlined" /></Stack>
-    <Typography variant="body2" color="text.secondary">Ask about EQL. Answers use saved references and cite the evidence. Your live character, inventory and combat state are not included yet. Each question is independent.</Typography>
+    <Typography variant="body2" color="text.secondary">Ask about your last fight, your exported gear, or a spell. Check the source dates - exports are snapshots. Web research is optional in Preferences under Assistant. Each question is independent.</Typography>
     <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} alignItems="flex-start">
       <TextField multiline minRows={2} maxRows={6} fullWidth label="Your EQL question" placeholder="What does Pillar of Fire do? Where does this item drop?" value={question}
         slotProps={{ htmlInput: { maxLength: 2000, 'data-testid': 'oracle-question' } }} disabled={busy} onChange={e => setQuestion(e.target.value)}
@@ -51,7 +51,7 @@ export function AskOracle({ initialScope = 'all', initialQuestion = '' }: { init
         <Button variant="contained" disabled={busy || !question.trim()} onClick={() => void ask()} data-testid="oracle-submit">Ask Oracle</Button>
       </Stack>
     </Stack>
-    {busy && <Stack direction="row" spacing={2} alignItems="center" role="status"><CircularProgress size={18} /><Typography variant="body2">Searching references and asking the local model…</Typography><Button onClick={() => { if (current.current) void window.eq.cancelOracle(current.current).catch(() => setError('Could not cancel the question.')) }}>Cancel</Button></Stack>}
+    {busy && <Stack direction="row" spacing={2} alignItems="center" role="status"><CircularProgress size={18} /><Typography variant="body2">Checking the selected sources…</Typography><Button onClick={() => { if (current.current) void window.eq.cancelOracle(current.current).catch(() => setError('Could not cancel the question.')) }}>Cancel</Button></Stack>}
     {error && <Alert severity="error">{error}</Alert>}
     {answer && <Box data-testid="oracle-answer" sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}>
       <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>{asked}</Typography>

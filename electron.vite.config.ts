@@ -93,6 +93,7 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, 'src/main/index.ts'),
           oracleWorker: resolve(__dirname, 'src/main/oracle/worker.ts'),
+          oracleArchiveWorker: resolve(__dirname, 'src/main/oracle/archive/worker.ts'),
           speechWorker: resolve(__dirname, 'src/main/speech/worker.ts'),
           presenceWorker: resolve(__dirname, 'src/main/presenceWorker.ts'),
           perfProbeWorker: resolve(__dirname, 'src/main/perfProbeWorker.ts'),

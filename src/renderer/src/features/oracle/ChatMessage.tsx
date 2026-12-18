@@ -6,6 +6,7 @@ import AutorenewIcon from '@mui/icons-material/Autorenew'
 import CallSplitIcon from '@mui/icons-material/CallSplit'
 import CheckIcon from '@mui/icons-material/Check'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined'
 import ForumIcon from '@mui/icons-material/Forum'
 import VolumeOffIcon from '@mui/icons-material/VolumeOff'
 import VolumeUpIcon from '@mui/icons-material/VolumeUp'
@@ -75,6 +76,21 @@ function AssistantText({ text }: { text: string }): JSX.Element {
  * utterance at a time - starting a new read cancels any previous one, and leaving the list
  * cancels ours. The icon flips to the stop state while speaking.
  */
+function SaveAnswer({ thread, index, message }: { thread: string; index: number; message: string }): JSX.Element {
+  const [state, setState] = useState<'ready' | 'saving' | 'saved' | 'error'>('ready')
+  const label = { ready: 'Save report', saving: 'Saving report', saved: 'Saved to Oracle reports', error: 'Save failed - check the active character and folder' }[state]
+  const save = async (): Promise<void> => {
+    setState('saving')
+    try { await window.eq.saveOracleData({ kind: 'report', thread, index, message }); setState('saved') }
+    catch { setState('error') }
+  }
+  return <Tooltip title={label}>
+    <IconButton size="small" onClick={() => { if (state === 'ready' || state === 'error') void save() }} sx={footerIconSx} aria-label={label} data-testid="oracle-msg-save">
+      {state === 'saved' ? <CheckIcon fontSize="small" /> : <SaveOutlinedIcon color={state === 'error' ? 'error' : 'inherit'} fontSize="small" />}
+    </IconButton>
+  </Tooltip>
+}
+
 function ReadAloudButton({ text }: { text: string }): JSX.Element {
   const [speaking, setSpeaking] = useState(false)
   useEffect(() => () => { window.speechSynthesis.cancel() }, [])
@@ -130,8 +146,8 @@ function CopyIconButton({ text, label, testid, icon }: { text: string; label: st
  * the timestamp plus READ ALOUD, COPY ANSWER, COPY FULL THREAD, REGENERATE, and BRANCH. The box
  * stretches to the column so the bar's right edge is deterministic at every message length.
  */
-export function AssistantMessage({ message, onOpenError, index, onRegenerate, onBranch, busy, threadText }: {
-  message: OracleChatMessage; onOpenError: (message: string) => void; index: number; busy: boolean
+export function AssistantMessage({ thread, message, onOpenError, index, onRegenerate, onBranch, busy, threadText }: {
+  thread?: string; message: OracleChatMessage; onOpenError: (message: string) => void; index: number; busy: boolean
   /** The action bar's thread edits: regenerate re-answers this answer in place (replacing it and
    *  anything after), branch forks a new thread at it. Both are main-side edits (Ruling 4). */
   onRegenerate: (index: number) => void; onBranch: (index: number) => void
@@ -148,6 +164,7 @@ export function AssistantMessage({ message, onOpenError, index, onRegenerate, on
     {message.citations.length > 0 && <Box sx={{ mt: 0.5 }}><OracleCitations citations={message.citations} onOpenError={onOpenError} /></Box>}
     <Stack direction="row" spacing={0.25} alignItems="center" justifyContent="flex-end" sx={{ mt: 0.75 }} data-testid="oracle-message-actions">
       <Typography variant="caption" sx={{ fontSize: '0.6875rem', color: 'text.secondary', mr: 0.75 }}>{messageTime(message.createdAt)}</Typography>
+      {thread && message.binding && <SaveAnswer thread={thread} index={index} message={message.id} />}
       <ReadAloudButton text={message.text} />
       <CopyIconButton text={message.text} label="Copy answer" testid="oracle-msg-copy" icon={<ContentCopyIcon fontSize="small" />} />
       <CopyIconButton text={threadText} label="Copy full thread" testid="oracle-msg-copy-thread" icon={<ForumIcon fontSize="small" />} />
@@ -171,8 +188,8 @@ export function AssistantMessage({ message, onOpenError, index, onRegenerate, on
  * the newest turn is always in sight - and so the pin can never yank an ancestor scroller the way
  * scrollIntoView does (owner report, 2026-12-17).
  */
-export function MessageList({ messages, busy, onCancel, onOpenError, onRegenerate, onBranch, listRef }: {
-  messages: OracleChatMessage[]; busy: boolean; onCancel: () => void; onOpenError: (message: string) => void
+export function MessageList({ thread, messages, busy, onCancel, onOpenError, onRegenerate, onBranch, listRef }: {
+  thread?: string; messages: OracleChatMessage[]; busy: boolean; onCancel: () => void; onOpenError: (message: string) => void
   onRegenerate: (index: number) => void; onBranch: (index: number) => void
   /** The list element, owned by OracleChat so the ThreadTracker can measure and jump within it -
    *  every jump is this list's OWN scrollTo; no ancestor scroller is ever touched. */
@@ -195,13 +212,13 @@ export function MessageList({ messages, busy, onCancel, onOpenError, onRegenerat
   // padding keeps text clear of the edge bars on narrow windows.
   return <Box ref={listRef} sx={{ flex: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain', position: 'relative', ...faintScrollbarSx }} data-testid="oracle-messages">
     <Box sx={{ ...contentColumnSx, display: 'flex', flexDirection: 'column', gap: 2 }}>
-      {messages.length === 0 && !busy && <Typography color="text.secondary" sx={{ mt: 1 }}>Ask about EQL. Answers use saved references and cite the evidence. Your live character, inventory and combat state are not included.</Typography>}
+      {messages.length === 0 && !busy && <Typography color="text.secondary" sx={{ mt: 1 }}>Ask about your last fight, your exported gear, or a spell. Check the source dates - exports are snapshots. Web research is optional in Preferences under Assistant.</Typography>}
       {messages.map((m, index) => m.role === 'user'
         ? <UserMessage key={m.id} text={m.text} index={index} />
-        : <AssistantMessage key={m.id} message={m} onOpenError={onOpenError} index={index} busy={busy} onRegenerate={onRegenerate} onBranch={onBranch} threadText={transcript} />)}
+        : <AssistantMessage key={m.id} thread={thread} message={m} onOpenError={onOpenError} index={index} busy={busy} onRegenerate={onRegenerate} onBranch={onBranch} threadText={transcript} />)}
       {busy && <Stack direction="row" spacing={1} alignItems="center" role="status" data-testid="oracle-chat-waiting">
         <CircularProgress size={16} />
-        <Typography variant="body2" color="text.secondary">Searching references and asking the local model…</Typography>
+        <Typography variant="body2" color="text.secondary">Checking the selected sources…</Typography>
         <Button size="small" onClick={onCancel}>Stop</Button>
       </Stack>}
     </Box>

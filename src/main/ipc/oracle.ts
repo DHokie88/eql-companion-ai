@@ -1,9 +1,9 @@
 import { app, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import { ORACLE_IPC, oracleQuestion, oracleSourceUrl, type CommunityQuery } from '../../shared/oracle'
-import { closeOracleWorker, communityFeed, searchReferences } from '../oracle/client'
+import { closeOracleWorker, communityFeed } from '../oracle/client'
 import { connection } from '../oracle/connection'
-import { completionText, requestLocalModel } from '../oracle/provider'
-import { groundedAnswer, oracleMessages, sourcesAnswer } from '../oracle/prompt'
+import { askWithEvidence } from '../oracle/answerRuntime'
+import { registerOracleData } from './oracleData'
 import { registerOracleRefresh } from '../oracle/refresh'
 
 const active = new Map<number, { id: string; abort: AbortController }>()
@@ -32,23 +32,13 @@ async function ask(event: IpcMainInvokeEvent, input: unknown): Promise<import('.
   active.set(sender, { id: q.id, abort })
   event.sender.once('destroyed', cancel)
   try {
-    const citations = await searchReferences(q.question, q.scope)
-    if (abort.signal.aborted) throw new Error('Question cancelled.')
-    if (!citations.length) return sourcesAnswer([])
-    try {
-      const c = connection()
-      const response = await requestLocalModel(c, { body: { model: c.model, messages: oracleMessages(q.question, citations),
-        temperature: 0.15, max_tokens: 1200, chat_template_kwargs: { enable_thinking: false } } }, abort.signal)
-      if (abort.signal.aborted) throw new Error('Question cancelled.')
-      return groundedAnswer(completionText(response), citations, c.model)
-    } catch (error) {
-      if (abort.signal.aborted) throw new Error('Question cancelled.')
-      return sourcesAnswer(citations, error instanceof Error ? error.message : 'The local model is unavailable.')
-    }
+    const result = await askWithEvidence({ ...q, history: [], signal: abort.signal })
+    return result.answer
   } finally { active.delete(sender); event.sender.removeListener('destroyed', cancel) }
 }
 
 export function registerOracleIpc(): void {
+  registerOracleData()
   registerOracleRefresh(connection)
   ipcMain.handle(ORACLE_IPC.feed, (event, input: unknown) => { mainFrame(event); return communityFeed(feedQuery(input)) })
   ipcMain.handle(ORACLE_IPC.ask, ask)

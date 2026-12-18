@@ -5,7 +5,7 @@ export const ORACLE_IPC = {
   feed: 'oracle:feed', ask: 'oracle:ask', cancel: 'oracle:cancel', open: 'oracle:open'
 } as const
 
-export const ORACLE_KINDS = ['all', 'discord', 'items', 'spells', 'quests', 'mobs', 'classes', 'help'] as const
+export const ORACLE_KINDS = ['all', 'discord', 'items', 'spells', 'quests', 'mobs', 'classes', 'help', 'character', 'history', 'client', 'web', 'notes'] as const
 export type OracleScope = typeof ORACLE_KINDS[number]
 export type OracleKind = Exclude<OracleScope, 'all'>
 export interface OracleSource {
@@ -33,6 +33,7 @@ export interface OracleAnswer {
   notice?: string
 }
 export interface OracleConnection {
+  loopbackPort?: number
   host: string
   /** Optional address override, retaining the host alias's SSH identity and key. */
   address: string
@@ -84,7 +85,12 @@ export function oracleConnection(input: unknown): OracleConnection {
   if (typeof c.host !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(c.host)) throw new Error('Use an SSH host alias')
   if (typeof c.address !== 'string' || !/^[a-zA-Z0-9.:-]{0,120}$/.test(c.address)) throw new Error('Use a host name or IP address')
   if (typeof c.model !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9/._:-]{0,119}$/.test(c.model)) throw new Error('Invalid model name')
+  if (c.loopbackPort !== undefined) return localConnection(c.model, c.loopbackPort)
   return { host: c.host, address: c.address, model: c.model }
+}
+function localConnection(model: string, port: unknown): OracleConnection {
+  if (typeof port !== 'number' || !Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Use a local model port from 1024 to 65535.')
+  return { host: '127.0.0.1', address: '', model, loopbackPort: port }
 }
 export function oracleQuestion(input: unknown): Required<OracleQuestion> {
   if (!input || typeof input !== 'object') throw new Error('Enter a question')

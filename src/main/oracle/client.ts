@@ -28,7 +28,7 @@ function start(): Worker {
   current.on('exit', () => { if (worker === current) { worker = undefined; rejectAll() } })
   return current
 }
-function call(method: 'search' | 'feed', args: unknown): Promise<unknown> {
+function call(method: 'search' | 'feed' | 'plan', args: unknown): Promise<unknown> {
   if (pending.size >= 16) return Promise.reject(new Error('Reference search is busy. Please try again.'))
   const current = start()
   current.ref()
@@ -42,6 +42,9 @@ function call(method: 'search' | 'feed', args: unknown): Promise<unknown> {
     pending.set(id, { resolve, reject, timer })
     current.postMessage({ id, method, args, referenceRoot: join(effectiveEqRoot(), 'reference', 'discord') })
   })
+}
+export async function planResearch(question: string, names: string[]): Promise<import('./publicPlan').PublicPlan> {
+  return await call('plan', { question, names }) as import('./publicPlan').PublicPlan
 }
 export async function searchReferences(question: string, scope: OracleScope): Promise<OracleCitation[]> {
   return await call('search', { question, scope }) as OracleCitation[]

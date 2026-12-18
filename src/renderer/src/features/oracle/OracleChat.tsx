@@ -154,7 +154,7 @@ export function OracleChat({ conversation, busy, pending, error, onError, onSend
       <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 320 }}>{conversation.title}</Typography>
     </Box>}
     <Box sx={{ flex: 1, minHeight: 0, display: 'flex', position: 'relative' }}>
-      <MessageList messages={messages} busy={busy} onCancel={onCancel} onOpenError={onError} onRegenerate={onRegenerate} onBranch={onBranch} listRef={listRef} />
+      <MessageList thread={conversation?.id} messages={messages} busy={busy} onCancel={onCancel} onOpenError={onError} onRegenerate={onRegenerate} onBranch={onBranch} listRef={listRef} />
       <ThreadTracker listRef={listRef} messages={messages} />
     </Box>
     {error && <Box sx={contentColumnSx}>

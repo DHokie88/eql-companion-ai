@@ -1,17 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
-import type { OracleAnswer, OracleCitation, OracleScope } from '../../shared/oracle'
+import type { OracleAnswer } from '../../shared/oracle'
 import {
-  ORACLE_CHAT_IPC, branchSlice, branchTitle, followupCandidates, oracleChatRequest, oracleConversationId, oracleConversationTitle,
+  ORACLE_CHAT_IPC, branchSlice, branchTitle, oracleChatRequest, oracleConversationId, oracleConversationTitle,
   oracleTurnPointRequest, regenerationTarget,
-  type OracleChatAttachment, type OracleChatMessage, type OracleChatTurnResult, type OracleConversation, type OracleConversationSummary
+  type OracleChatMessage, type OracleChatTurnResult, type OracleConversation, type OracleConversationSummary
 } from '../../shared/oracleChat'
-import { searchReferences } from '../oracle/client'
-import { terms } from '../oracle/search'
+import { askWithEvidence } from '../oracle/answerRuntime'
 import { connection } from '../oracle/connection'
 import * as conversations from '../oracle/conversations'
-import { completionText, requestLocalModel } from '../oracle/provider'
-import { groundedAnswer, oracleChatMessages, sourcesAnswer } from '../oracle/prompt'
 import { generateTitle } from '../oracle/titleNaming'
 import { sendToMain } from '../windows'
 
@@ -21,54 +18,8 @@ const active = new Map<number, AbortController>()
 function mainFrame(event: IpcMainInvokeEvent): void {
   if (event.senderFrame !== event.sender.mainFrame) throw new Error('Assistant requests must come from the main window')
 }
-function assistantMessage(answer: OracleAnswer): OracleChatMessage {
-  return { id: randomUUID(), role: 'assistant', text: answer.answer, citations: answer.citations, mode: answer.mode, model: answer.model, notice: answer.notice, createdAt: Date.now() }
-}
-
-// Retrieve-then-answer for one turn. Kept separate from chat() so each stays well under the
-// complexity ceiling: the search/cancel flow here and the thread bookkeeping there.
-// One retrieve-then-answer turn. The options object keeps the signature inside max-params now
-// that a pasted screenshot can ride the turn (owner, 2026-12-17).
-async function answerFor(turn: {
-  history: OracleChatMessage[]; question: string; citations: OracleCitation[]
-  abort: AbortController; attachment?: OracleChatAttachment
-}): Promise<OracleAnswer> {
-  const { history, question, citations, abort, attachment } = turn
-  // A pasted screenshot is evidence even when the question retrieved nothing: the image turn
-  // reaches the model, and groundedAnswer's image path stands the reading on the screenshot.
-  if (!citations.length && !attachment) return sourcesAnswer([])
-  try {
-    const c = connection()
-    const response = await requestLocalModel(c, {
-      body: { model: c.model, messages: oracleChatMessages(history, question, citations, attachment), temperature: 0.15, max_tokens: 1200, chat_template_kwargs: { enable_thinking: false } }
-    }, abort.signal)
-    if (abort.signal.aborted) throw new Error('Answer cancelled.')
-    return groundedAnswer(completionText(response), citations, c.model, Boolean(attachment))
-  } catch (error) {
-    if (abort.signal.aborted) throw new Error('Answer cancelled.')
-    return sourcesAnswer(citations, error instanceof Error ? error.message : 'The local model is unavailable.')
-  }
-}
-
-// How many of the thread's recent user questions a term-less follow-up may ride, newest first.
-const FOLLOWUP_LOOKBACK = 3
-
-/**
- * Retrieve this turn's citations. The question searches itself; a follow-up that carries NO
- * searchable terms of its own ("And what about that?" after "And what about it?") widens to the
- * thread's recent user questions, bounded, stopping at the first hit - so a pronoun chain keeps
- * the anchored subject (critic, 2026-12-17). A self-contained question that misses is a genuine
- * miss: a search miss alone is never permission to attach earlier evidence, and the widening
- * stays inside the scope the user picked. Citation numbering stays turn-local by construction.
- */
-async function retrieveCitations(question: string, scope: OracleScope, history: OracleChatMessage[]): Promise<OracleCitation[]> {
-  const direct = await searchReferences(question, scope)
-  if (direct.length || !history.length || terms(question).length) return direct
-  for (const widened of followupCandidates(question, history, FOLLOWUP_LOOKBACK)) {
-    const results = await searchReferences(widened, scope)
-    if (results.length) return results
-  }
-  return direct
+function assistantMessage(answer: OracleAnswer, binding: string): OracleChatMessage {
+  return { id: randomUUID(), role: 'assistant', binding, text: answer.answer, citations: answer.citations, mode: answer.mode, model: answer.model, notice: answer.notice, createdAt: Date.now() }
 }
 
 // Name a thread in the background after its first exchange. Best-effort and non-blocking: the chat
@@ -76,7 +27,9 @@ async function retrieveCitations(question: string, scope: OracleScope, history: 
 // only while the thread is still auto-titled, then pushed to the renderer so the sidebar updates.
 async function nameThread(conv: OracleConversation): Promise<void> {
   try {
-    const title = await generateTitle(conv.messages, connection())
+    const selected = connection()
+    if (!selected) return
+    const title = await generateTitle(conv.messages, selected)
     if (!title) return
     const updated = conversations.applyAutoTitle(conv.id, title)
     if (updated) sendToMain(ORACLE_CHAT_IPC.renamed, { conversationId: conv.id, title: updated.title })
@@ -97,16 +50,15 @@ async function chat(event: IpcMainInvokeEvent, input: unknown): Promise<OracleCh
   try {
     const existing = req.conversationId ? conversations.getConversation(req.conversationId) : undefined
     const history = existing?.messages ?? []
-    const citations = await retrieveCitations(req.text, req.scope, history)
-    if (abort.signal.aborted) throw new Error('Answer cancelled.')
-    const assistant = await answerFor({ history, question: req.text, citations, abort, attachment: req.attachment })
-    const userMessage: OracleChatMessage = { id: randomUUID(), role: 'user', text: req.text, citations: [], createdAt: Date.now() }
+    const { answer, binding } = await askWithEvidence({ history, question: req.text, scope: req.scope,
+      signal: abort.signal, attachment: req.attachment })
+    const userMessage: OracleChatMessage = { id: randomUUID(), role: 'user', binding, text: req.text, citations: [], createdAt: Date.now() }
     // The turn commits against the LATEST stored record (critic, 2026-12-17): a rename, an archive
     // or an AI title that landed mid-turn survives the commit, and a thread deleted mid-turn is
     // never resurrected. The thread itself is created only here, after a successful answer, so a
     // cancelled or failed turn leaves no empty "New conversation" row for latestConversation() to
     // auto-resume. The header's scope picker is authoritative for this turn.
-    const commit = conversations.commitTurn(req.conversationId, req.scope, [userMessage, assistantMessage(assistant)])
+    const commit = conversations.commitTurn(req.conversationId, req.scope, [userMessage, assistantMessage(answer, binding)])
     // Phase 3: after the first real exchange (two messages), name the thread in the background so
     // the answer is never delayed for it. Only while auto-titled - a user rename is never overwritten.
     if (commit.conversation && commit.conversation.titleSource !== 'user' && commit.conversation.messages.length === 2) void nameThread(commit.conversation)
@@ -135,10 +87,14 @@ async function regenerate(event: IpcMainInvokeEvent, input: unknown): Promise<Or
   active.set(sender, abort)
   event.sender.once('destroyed', cancel)
   try {
-    const citations = await retrieveCitations(target.question, conv.scope, target.history)
-    if (abort.signal.aborted) throw new Error('Answer cancelled.')
-    const assistant = await answerFor({ history: target.history, question: target.question, citations, abort })
-    const updated: OracleConversation = { ...conv, messages: [...target.prefix, assistantMessage(assistant)], updatedAt: Date.now() }
+    const { answer, binding } = await askWithEvidence({ question: target.question, scope: conv.scope,
+      history: target.history, signal: abort.signal, regenerateBinding: conv.messages[upTo].binding })
+    const latest = conversations.getConversation(id)
+    if (!latest) return null
+    if (latest.messages.length !== conv.messages.length || latest.messages.some((m, i) => m.id !== conv.messages[i].id)) {
+      throw new Error('The conversation changed. Reopen it before regenerating.')
+    }
+    const updated: OracleConversation = { ...latest, messages: [...target.prefix, assistantMessage(answer, binding)], updatedAt: Date.now() }
     conversations.saveConversation(updated)
     return updated
   } finally {

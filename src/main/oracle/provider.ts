@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import type { OracleConnection } from '../../shared/oracle'
-import { oracleConnection } from '../../shared/oracle'
+import { oracleModelConnection } from '../../shared/oracleModels'
+import { requestLoopbackModel } from './portable/loopbackModel'
 
 // Fixed remote program. Questions are stdin JSON, NEVER shell code. The model remains on aw's loopback.
 const remoteProgram = `import sys,json,urllib.request
@@ -13,13 +14,16 @@ with urllib.request.urlopen(r,timeout=55) as response:
 `
 const command = `python3 -c "import base64;exec(base64.b64decode('${Buffer.from(remoteProgram).toString('base64')}'))"`
 export function providerArgs(connection: OracleConnection): string[] {
-  const c = oracleConnection(connection)
+  const c = oracleModelConnection(connection)
+  if (c.loopbackPort !== undefined) throw new Error('On-device models cannot use SSH.')
   return ['-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', '-o', 'StrictHostKeyChecking=yes',
     ...(c.address ? ['-o', `HostName=${c.address}`] : []), c.host, command]
 }
-export function requestLocalModel(connection: OracleConnection, payload: unknown, signal?: AbortSignal): Promise<unknown> {
+export async function requestLocalModel(connection: OracleConnection, payload: unknown, signal?: AbortSignal): Promise<unknown> {
+  const selected = oracleModelConnection(connection)
+  if (selected.loopbackPort !== undefined) return requestLoopbackModel(selected.loopbackPort, payload, signal)
   return new Promise((resolve, reject) => {
-    const child = spawn('ssh', providerArgs(connection), { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] })
+    const child = spawn('ssh', providerArgs(selected), { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] })
     let output = ''
     let diagnostics = ''
     let settled = false
@@ -47,9 +51,9 @@ export function requestLocalModel(connection: OracleConnection, payload: unknown
 }
 function connectionError(diagnostics: string): string {
   if (/resolve hostname/i.test(diagnostics)) return 'The model computer could not be found. Check the model address in Preferences under Assistant models.'
-  if (/permission denied|authentication|host key/i.test(diagnostics)) return 'The model connection was refused. Check the VPN route and your existing SSH access.'
-  if (/refused|HTTPError|URLError/i.test(diagnostics)) return 'The model service on aw is unavailable. Reference search still works.'
-  return 'Could not reach the local model. Check that aw and its model service are running.'
+  if (/permission denied|authentication|host key/i.test(diagnostics)) return 'The model connection was refused. Check the route to the configured computer and your existing SSH access.'
+  if (/refused|HTTPError|URLError/i.test(diagnostics)) return 'The model service is unavailable. Check the configured computer and reference search still works.'
+  return 'Could not reach the configured local model. Check that the computer and its model service are running.'
 }
 export function completionText(response: unknown): string {
   if (!response || typeof response !== 'object') throw new Error('Empty local model response.')

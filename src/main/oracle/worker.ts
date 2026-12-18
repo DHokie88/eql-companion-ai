@@ -1,4 +1,5 @@
 import { parentPort } from 'node:worker_threads'
+import { publicPlan } from './publicPlan'
 import { catalogSources } from './catalog'
 import { createRuntimeDiscord } from './runtimeDiscord'
 import { OracleIndex } from './search'
@@ -29,8 +30,15 @@ export function selectFeed(feed: CommunityFeed, query: CommunityQuery): Communit
   return { entries: entries.slice(offset, offset + limit).map(e => ({ ...e, body: e.body.slice(0, 16000),
     caveat: e.body.length > 16000 ? `${e.caveat} Preview shortened; open the original post for the full thread.` : e.caveat })), total: entries.length, snapshot: feed.snapshot }
 }
-type Request = { id: number; referenceRoot: string } & ({ method: 'search'; args: { question: string; scope: OracleScope } } | { method: 'feed'; args: CommunityQuery })
+type Request = { id: number; referenceRoot: string } & ({ method: 'plan'; args: { question: string; names: string[] } } | { method: 'search'; args: { question: string; scope: OracleScope } } | { method: 'feed'; args: CommunityQuery })
 parentPort?.on('message', (request: Request) => {
+  if (request.method === 'plan') {
+    catalog ??= catalogSources().catch((error: unknown) => { catalog = undefined; throw error })
+    void catalog.then(rows => publicPlan(request.args.question, rows, request.args.names))
+      .then(result => parentPort?.postMessage({ id: request.id, result }))
+      .catch(() => parentPort?.postMessage({ id: request.id, error: 'Public catalog unavailable.' }))
+    return
+  }
   void corpus(request.referenceRoot).then(({ index, feed }) => {
     const result = request.method === 'search' ? index.search(request.args.question, request.args.scope) : selectFeed(feed, request.args)
     parentPort?.postMessage({ id: request.id, result })

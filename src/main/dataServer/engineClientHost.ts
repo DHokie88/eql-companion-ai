@@ -151,6 +151,9 @@ let tsWorldPath: string | null = null
  *  rebuild. Read after every `await` — see the header. */
 let gen = 0
 
+/** A read spanning a reconnect or a new attachment cannot combine the two worlds. */
+export function engineGeneration(): number { return gen }
+
 /**
  * THE LOG THE ENGINE HAS BEEN OBSERVED LIVE ON, in THIS turn — null until a `session.health` in
  * this generation came back `live` (JOS-489).

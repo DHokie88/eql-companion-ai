@@ -2,7 +2,7 @@ import type { JSX } from 'react'
 import { Accordion, AccordionDetails, AccordionSummary, Button, Stack, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import type { OracleCitation } from '@shared/oracle'
+import { oracleSourceUrl, type OracleCitation } from '@shared/oracle'
 import { scopeLabels, sourceDate } from './oracleUi'
 
 /**
@@ -31,9 +31,9 @@ export function OracleCitations({ citations, onOpenError }: { citations: OracleC
       <AccordionDetails>
         <Typography variant="caption" color="text.secondary">{c.attribution}</Typography>
         <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', my: 1 }}>{c.text}</Typography>
-        {c.url
+        {oracleSourceUrl(c.url)
           ? <Button size="small" onClick={() => void window.eq.openOracleSource(c.url ?? '').catch(() => onOpenError('The source link could not be opened.'))}>Open source</Button>
-          : <Typography variant="caption">Source link unavailable</Typography>}
+          : <Typography variant="caption" sx={{ overflowWrap: 'anywhere', userSelect: 'text' }}>{c.url ?? 'Local evidence'}</Typography>}
       </AccordionDetails>
     </Accordion>)}
   </>

@@ -57,6 +57,9 @@
  */
 let generation = 0
 
+/** Read-only fence for long-running queries; unlike beginSwitch this never preempts a replay. */
+export function switchGeneration(): number { return generation }
+
 /** One character switch's claim on the world, captured at the moment the switch began. */
 export interface SwitchTurn {
   /** This turn's generation. Diagnostics only — it is what the log line names when a pick loses. */

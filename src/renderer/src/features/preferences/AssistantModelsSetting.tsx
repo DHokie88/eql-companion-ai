@@ -12,14 +12,21 @@
 // main says - the same division every other card in this pane follows.
 
 import { useEffect, useState, type JSX } from 'react'
-import { Button, Chip, Paper, Stack, TextField, Typography } from '@mui/material'
+import { Button, Checkbox, Chip, FormControlLabel, Paper, Stack, TextField, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import SmartToyIcon from '@mui/icons-material/SmartToy'
 import type { OracleModelConfig, OracleModelForm, OracleModelList, OracleModelTestResult } from '@shared/oracleModels'
+import { OracleDataSetting } from './OracleDataSetting'
 import type { PrefSection } from './PreferencesView'
 
-/** The blank form: the owner's usual setup as the starting point (the aw alias, the local model). */
-const BLANK: OracleModelForm = { label: '', host: 'aw', address: '', model: 'qwen4' }
+/** A suggestion only: no connection exists until the user names and saves a model. */
+const BLANK: OracleModelForm = { label: '', host: '127.0.0.1', address: '', model: '', loopbackPort: 8080 }
+
+function newModel(list: OracleModelList | null): OracleModelForm {
+  const selected = list?.models.find(m => m.id === list.activeId)
+  if (selected && selected.loopbackPort === undefined) return { label: '', host: '', address: '', model: selected.model }
+  return BLANK
+}
 
 /** One model's editable form. `initial` decides add vs update; for an update the id rides along. */
 function ModelForm({ initial, busy, onSave, onCancel }: {
@@ -30,17 +37,23 @@ function ModelForm({ initial, busy, onSave, onCancel }: {
     <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
       <TextField size="small" label="Name" value={form.label} disabled={busy} onChange={e => setForm({ ...form, label: e.target.value })} helperText="Shows in the picker"
         slotProps={{ htmlInput: { 'data-testid': 'pref-assistant-form-name' } }} />
-      <TextField size="small" label="Model" value={form.model} disabled={busy} onChange={e => setForm({ ...form, model: e.target.value })} helperText="The name the server serves, usually qwen4"
+      <TextField size="small" label="Model" value={form.model} disabled={busy} onChange={e => setForm({ ...form, model: e.target.value })} helperText="The model ID shown by your server"
         slotProps={{ htmlInput: { 'data-testid': 'pref-assistant-form-model' } }} />
     </Stack>
-    <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
-      <TextField size="small" label="Computer alias" value={form.host} disabled={busy} onChange={e => setForm({ ...form, host: e.target.value })} helperText="Existing SSH alias, usually aw"
+    <FormControlLabel label="Use a server on this computer (OpenAI-compatible, no key)" control={<Checkbox checked={form.loopbackPort !== undefined} disabled={busy}
+      onChange={e => setForm(e.target.checked
+        ? { ...form, host: BLANK.host, address: '', loopbackPort: initial.loopbackPort ?? BLANK.loopbackPort }
+        : { ...form, host: initial.loopbackPort === undefined ? initial.host : '', address: initial.address, loopbackPort: undefined })} />} />
+    {form.loopbackPort !== undefined ? <TextField label="Local port" size="small" type="number" disabled={busy} value={form.loopbackPort || ''}
+      helperText="Only 127.0.0.1, ports 1024 to 65535" onChange={e => setForm({ ...form, loopbackPort: Number(e.target.value) })} />
+      : <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
+      <TextField size="small" label="Computer alias" value={form.host} disabled={busy} onChange={e => setForm({ ...form, host: e.target.value })} helperText="An existing SSH alias"
         slotProps={{ htmlInput: { 'data-testid': 'pref-assistant-form-host' } }} />
       <TextField size="small" label="Address override (optional)" value={form.address} disabled={busy} onChange={e => setForm({ ...form, address: e.target.value })} helperText="For example, its Tailscale or LAN address"
         slotProps={{ htmlInput: { 'data-testid': 'pref-assistant-form-address' } }} />
-    </Stack>
+    </Stack>}
     <Stack direction="row" spacing={1}>
-      <Button size="small" variant="contained" disabled={busy || !form.label.trim()} onClick={() => onSave(form)} data-testid="pref-assistant-save">Save model</Button>
+      <Button size="small" variant="contained" disabled={busy || !form.label.trim() || !form.model.trim() || !form.host.trim()} onClick={() => onSave(form)} data-testid="pref-assistant-save">Save model</Button>
       <Button size="small" disabled={busy} onClick={onCancel}>Cancel</Button>
     </Stack>
   </Stack>
@@ -59,7 +72,7 @@ function ModelRow({ model, active, busy, test, onUse, onEdit, onRemove, onTest }
           <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{model.label}</Typography>
           {active && <Chip size="small" color="primary" label="Active" data-testid="pref-assistant-active" />}
         </Stack>
-        <Typography variant="caption" color="text.secondary" noWrap>{model.model} - {model.host}{model.address ? ` (${model.address})` : ''}</Typography>
+        <Typography variant="caption" color="text.secondary" noWrap>{model.model} - {model.host}{model.loopbackPort ? `:${model.loopbackPort}` : ''}{model.address ? ` (${model.address})` : ''}</Typography>
       </Stack>
       {!active && <Button size="small" disabled={busy} onClick={onUse} data-testid="pref-assistant-use">Use</Button>}
       <Button size="small" disabled={busy} onClick={onTest} data-testid="pref-assistant-test">Test</Button>
@@ -114,12 +127,12 @@ export function AssistantModelsSetting(): JSX.Element {
   const activeId = list?.activeId ?? null
 
   return <Stack spacing={1} data-testid="pref-assistant-models">
-    <Typography variant="body2" color="text.secondary">The local models Ask EQ Oracle can answer through. Each turn sends your question, the selected reference excerpts, and - in a continuing conversation - a bounded amount of your recent chat text; naming a thread sends a short excerpt of your first question in a separate call. No paid AI service is used. The picker under the chat switches between them; this card is where they are set up.</Typography>
+    <Typography variant="body2" color="text.secondary">Use only a server you trust. Each turn can send your question, attached image, relevant character facts, notes, references and - in a continuing conversation - a bounded amount of your recent chat text; naming a thread sends a short excerpt of your first question in a separate call. No paid AI service is used. The picker under the chat switches between them; this card is where they are set up.</Typography>
     {list?.models.length === 0 && <Typography variant="body2" color="text.secondary" data-testid="pref-assistant-empty">No models saved yet. Add the computer and the model name your assistant answers through.</Typography>}
     {(list?.models ?? []).map(m => <ModelRow key={m.id} model={m} active={m.id === activeId} busy={busy} test={tests[m.id]}
       onUse={() => void use(m.id)} onEdit={() => { setAdding(false); setEditing(m) }} onRemove={() => void remove(m.id)} onTest={() => void test(m.id)} />)}
     {adding
-      ? <ModelForm key="new" initial={BLANK} busy={busy} onSave={form => void save(form)} onCancel={() => setAdding(false)} />
+      ? <ModelForm key="new" initial={newModel(list)} busy={busy} onSave={form => void save(form)} onCancel={() => setAdding(false)} />
       : <Button size="small" variant="outlined" startIcon={<AddIcon />} disabled={busy} onClick={() => { setEditing(null); setAdding(true) }} sx={{ alignSelf: 'flex-start' }} data-testid="pref-assistant-add">Add model</Button>}
     {editing && <ModelForm key={editing.id ?? 'edit'} initial={editing} busy={busy} onSave={form => void save(form)} onCancel={() => setEditing(null)} />}
     {status.text && <Typography variant="body2" color={status.bad ? 'error' : 'success.main'} data-testid="pref-assistant-status">{status.text}</Typography>}
@@ -142,6 +155,10 @@ export function assistantModelsSection(): PrefSection {
         label: 'Assistant models',
         keywords: 'ai model models picker oracle local qwen ssh host address connection manage add edit remove test active assistant',
         content: <AssistantModelsSetting />
+      }, {
+        id: 'oracle-data', label: 'Oracle data and research',
+        keywords: 'eql character knowledge files oracle folder cache sqlite reports notebook research web wiki public',
+        content: <OracleDataSetting />
       }
     ]
   }

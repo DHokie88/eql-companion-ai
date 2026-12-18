@@ -14,7 +14,8 @@ export const scopeLabels: Record<OracleScope, string> = {
   quests: 'Quests',
   mobs: 'Mobs',
   classes: 'Classes',
-  help: 'EQ Oracle help'
+  help: 'EQ Oracle help',
+  character: 'My character', history: 'Log history', client: 'Client data', web: 'Web research', notes: 'Saved notes and reports'
 }
 
 /**
@@ -32,7 +33,8 @@ export const scopeShortLabels: Record<OracleScope, string> = {
   quests: 'Quests',
   mobs: 'Mobs',
   classes: 'Classes',
-  help: 'Help'
+  help: 'Help',
+  character: 'Character', history: 'History', client: 'Client', web: 'Web', notes: 'Notes'
 }
 
 export function sourceDate(date: string | null): string {

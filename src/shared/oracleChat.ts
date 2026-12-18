@@ -13,6 +13,8 @@ import { ORACLE_KINDS, type OracleCitation, type OracleScope } from './oracle'
  * the old one-shot answer draw from exactly the same data.
  */
 export interface OracleChatMessage {
+  /** Opaque context fingerprint, never an installation path. Legacy turns remain display-only. */
+  binding?: string
   id: string
   role: 'user' | 'assistant'
   text: string

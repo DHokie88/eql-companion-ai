@@ -9,7 +9,7 @@
 import type { OracleConnection } from '../../shared/oracle'
 import { activeConnection } from './models'
 
-/** The active model's connection: the stored choice while it still exists, else the first saved. */
-export function connection(): OracleConnection {
+/** The active model's connection: the stored choice while it still exists, else the first saved, never a guessed destination. */
+export function connection(): OracleConnection | null {
   return activeConnection()
 }

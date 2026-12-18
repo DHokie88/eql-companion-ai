@@ -7,9 +7,9 @@
  */
 import { randomUUID } from 'node:crypto'
 import Store from 'electron-store'
-import { DEFAULT_ORACLE_CONNECTION, migrateOracleConnection, type OracleConnection } from '../../shared/oracle'
+import { migrateOracleConnection, type OracleConnection } from '../../shared/oracle'
 import {
-  MAX_ORACLE_MODELS, listAfterDelete, oracleModelId, oracleModelInput, resolveActiveModel, seedModelsFromLegacy,
+  MAX_ORACLE_MODELS, listAfterDelete, oracleModelConnection, oracleModelId, oracleModelInput, resolveActiveModel, seedModelsFromLegacy,
   type OracleModelConfig, type OracleModelList, type OracleModelTestResult
 } from '../../shared/oracleModels'
 import { requestLocalModel } from './provider'
@@ -32,7 +32,7 @@ function legacyConnection(): OracleConnection | null {
   try {
     const legacy = new Store<{ connection?: unknown }>({ name: 'oracle-connection', defaults: {} })
     const raw = legacy.get('connection')
-    return raw === undefined || raw === null ? null : migrateOracleConnection(raw)
+    return raw === undefined || raw === null ? null : migrateOracleConnection(oracleModelConnection(raw))
   } catch { return null }
 }
 
@@ -63,10 +63,11 @@ function current(): OracleModelList {
 }
 
 /** The active model as a plain connection - the ONE answer the ask and chat handlers consume. */
-export function activeConnection(): OracleConnection {
+export function activeConnection(): OracleConnection | null {
   const { models, activeId } = current()
   const active = resolveActiveModel(models, activeId)
-  return active ? { host: active.host, address: active.address, model: active.model } : DEFAULT_ORACLE_CONNECTION
+  if (!active) return null
+  try { return oracleModelConnection(active) } catch { return null }
 }
 
 export function listModels(): OracleModelList {
@@ -85,10 +86,10 @@ export function saveModel(input: unknown): OracleModelList {
   if (form.id) {
     const i = models.findIndex(m => m.id === form.id)
     if (i < 0) throw new Error('That model is no longer in your list.')
-    models[i] = { ...models[i], label: form.label, host: form.host, address: form.address, model: form.model }
+    models[i] = { ...form, id: form.id }
   } else {
     if (models.length >= MAX_ORACLE_MODELS) throw new Error(`You can save up to ${MAX_ORACLE_MODELS} models.`)
-    models.push({ id: randomUUID(), label: form.label, host: form.host, address: form.address, model: form.model })
+    models.push({ ...form, id: randomUUID() })
   }
   s.set('models', models)
   const activeId = s.get('activeId') ?? null
@@ -130,7 +131,7 @@ export async function testModel(input: unknown): Promise<OracleModelTestResult> 
   const model = (modelsStore().get('models') ?? []).find(m => m.id === id)
   if (!model) throw new Error('That model is no longer in your list.')
   try {
-    const response = await requestLocalModel({ host: model.host, address: model.address, model: model.model }, { probe: true }) as { data?: { id: string }[] }
+    const response = await requestLocalModel(oracleModelConnection(model), { probe: true }) as { data?: { id: string }[] }
     const available = response.data?.some(m => m.id === model.model) ?? false
     return { available, message: available ? `${model.model} is ready on ${model.host}.` : `The computer responded, but ${model.model} is not loaded.` }
   } catch (error) {

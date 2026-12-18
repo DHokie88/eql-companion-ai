@@ -199,6 +199,7 @@ const SPAWNERS = new Set([
   'main/dataServer/engineHost.ts',
   'main/oracle/provider.ts',
   'main/oracle/refreshTransport.ts',
+  'main/oracle/researchAw.ts',
   'main/luclin/launch.ts'
 ])
 

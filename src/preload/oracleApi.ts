@@ -1,3 +1,4 @@
+import { DATA_IPC, type DataOptions, type DataStatus, type SaveRequest } from '../shared/oracleData'
 import { ipcRenderer } from 'electron'
 import { ORACLE_IPC, type CommunityFeed, type CommunityQuery, type OracleAnswer, type OracleQuestion } from '../shared/oracle'
 import { ORACLE_MODELS_IPC, type OracleModelForm, type OracleModelList, type OracleModelTestResult } from '../shared/oracleModels'
@@ -5,6 +6,12 @@ import { ORACLE_REFRESH_IPC, type OracleRefreshStatus } from '../shared/oracleRe
 import { ORACLE_CHAT_IPC, type ConversationRenamed, type OracleChatInput, type OracleChatTurnResult, type OracleConversation, type OracleConversationSummary } from '../shared/oracleChat'
 
 export const oracleApi = {
+  oracleDataStatus: (): Promise<DataStatus> => ipcRenderer.invoke(DATA_IPC.status),
+  configureOracleData: (options: DataOptions): Promise<DataStatus> => ipcRenderer.invoke(DATA_IPC.options, options),
+  saveOracleData: (request: SaveRequest): Promise<string> => ipcRenderer.invoke(DATA_IPC.save, request),
+  installOracleSnapshot: (): Promise<DataStatus> => ipcRenderer.invoke(DATA_IPC.install),
+  openOracleFolder: (): Promise<void> => ipcRenderer.invoke(DATA_IPC.folder),
+  rebuildOracleData: (): Promise<DataStatus> => ipcRenderer.invoke(DATA_IPC.rebuild),
   getOracleRefreshStatus: (): Promise<OracleRefreshStatus> => ipcRenderer.invoke(ORACLE_REFRESH_IPC.status),
   requestOracleRefresh: (): Promise<OracleRefreshStatus> => ipcRenderer.invoke(ORACLE_REFRESH_IPC.request),
   onOracleRefresh: (listener: (status: OracleRefreshStatus) => void): (() => void) => {
